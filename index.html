@@ -2,11 +2,17 @@
 <html lang="id" data-paper="58">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#24170F">
 <title>Dapur Cilok · Kasir</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Dapur Cilok">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -38,9 +44,12 @@
 }
 *{box-sizing:border-box}
 html{height:100%}
-body{margin:0; font-family:var(--sans); font-size:14px; line-height:1.45; color:var(--ink); background:var(--bg); height:100dvh; overflow:hidden; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility}
+body{margin:0; font-family:var(--sans); font-size:14px; line-height:1.45; color:var(--ink); background:var(--bg); height:100vh; height:100dvh; overflow:hidden; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; -webkit-text-size-adjust:100%}
+body::before{content:''; position:fixed; inset:-15%; z-index:-1; pointer-events:none; background:radial-gradient(38% 42% at 12% 14%, rgba(242,160,61,.20), transparent 70%), radial-gradient(42% 46% at 90% 86%, rgba(209,59,30,.15), transparent 70%), radial-gradient(34% 36% at 78% 6%, rgba(255,255,255,.65), transparent 70%); animation:auraDrift 24s ease-in-out infinite alternate}
+@keyframes auraDrift{from{transform:translate3d(-2.5%,-1.5%,0) scale(1)}to{transform:translate3d(2.5%,2%,0) scale(1.08)}}
 button,input,select,textarea{font:inherit; color:inherit}
-button{cursor:pointer; -webkit-tap-highlight-color:transparent}
+button{cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
+a{touch-action:manipulation}
 [hidden]{display:none !important}
 :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 ::selection{background:var(--accent-soft)}
@@ -49,7 +58,7 @@ kbd{font-family:var(--sans); font-size:10.5px; font-weight:600; line-height:1.5;
 body.modal-open{overflow:hidden}
 
 /* ---------- App shell ---------- */
-.app{height:100dvh; display:flex; flex-direction:column}
+.app{height:100vh; height:100dvh; display:flex; flex-direction:column; position:relative}
 .topbar{flex:none; height:var(--topbar-h); display:flex; align-items:center; justify-content:space-between; gap:14px; padding:0 26px; background:var(--ink); color:#F8EFE4; border-bottom:1px solid #3B2B21; position:relative; z-index:30}
 .brand{display:flex; align-items:center; gap:12px; min-width:0}
 .brand-logo{height:44px; width:auto; display:block; flex:none; filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
@@ -60,7 +69,8 @@ body.modal-open{overflow:hidden}
 .since-tag{flex:none; padding:2px 7px; border:1px solid rgba(242,160,61,.42); border-radius:999px; color:var(--ember); font-size:9px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; line-height:1.35; white-space:nowrap}
 .topbar-right{display:flex; align-items:center; gap:6px; flex:none}
 .save-state{display:inline-flex; align-items:center; gap:6px; margin-right:8px; font-size:11.5px; color:rgba(248,239,228,.6); white-space:nowrap}
-.save-dot{width:6px; height:6px; border-radius:50%; background:#7FC08F; flex:none}
+.save-dot{width:6px; height:6px; border-radius:50%; background:#7FC08F; flex:none; animation:dotPulse 3s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 rgba(127,192,143,.5)}50%{box-shadow:0 0 0 4px rgba(127,192,143,0)}}
 .save-state.offline .save-dot{background:#E5B454}
 .clock{display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; margin-right:10px; padding-right:14px; border-right:1px solid rgba(255,255,255,.14); font-variant-numeric:tabular-nums}
 .clock strong{font-size:13px; font-weight:700; color:#FFF8EE}
@@ -68,8 +78,19 @@ body.modal-open{overflow:hidden}
 .btn-ghost{height:36px; padding:0 13px; border-radius:10px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.06); font-size:12.5px; font-weight:600; color:#F6EADD; white-space:nowrap; transition:background .12s, border-color .12s}
 .btn-ghost:hover{background:rgba(255,255,255,.13); border-color:rgba(255,255,255,.22)}
 .btn-ghost:active{transform:translateY(1px)}
+.btn-install{height:36px; display:inline-flex; align-items:center; gap:6px; padding:0 12px; border-radius:10px; border:1px solid var(--ember); background:var(--ember); color:#2A1708; font-size:12.5px; font-weight:800; white-space:nowrap; transition:transform .15s, background .15s; animation:installPulse 2.6s ease-in-out infinite}
+.btn-install:hover{background:#FFB452; transform:translateY(-1px)}
+.btn-install svg{flex:none}
+@keyframes installPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,160,61,.35)}50%{box-shadow:0 0 0 6px rgba(242,160,61,0)}}
 
-.pos{flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 388px}
+.ticker{flex:none; height:32px; overflow:hidden; background:#35170D; color:#FFE3C9; position:relative; z-index:25; border-bottom:1px solid rgba(255,255,255,.06)}
+.ticker-track{display:flex; width:max-content; height:100%; animation:tickerMove 34s linear infinite}
+.ticker:hover .ticker-track{animation-play-state:paused}
+.ticker-group{display:flex; align-items:center; gap:16px; padding:0 8px 0 16px; font-size:11px; font-weight:600; letter-spacing:.03em; white-space:nowrap}
+.ticker-group i{font-style:normal; color:var(--ember); font-size:12px; line-height:1}
+@keyframes tickerMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+.pos{flex:1; min-height:0; width:100%; max-width:1840px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr) clamp(300px, 30vw, 388px)}
 
 /* ---------- Catalog ---------- */
 .catalog{--pad-x:26px; min-height:0; overflow-y:auto; padding:22px var(--pad-x) 36px}
@@ -100,6 +121,8 @@ body.modal-open{overflow:hidden}
 .p-foot{width:100%; margin-top:auto; padding-top:9px; display:flex; align-items:center; justify-content:space-between; gap:8px}
 .p-price{font-size:13px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
 .p-qty{min-width:21px; height:21px; padding:0 6px; border-radius:999px; background:var(--accent); color:#fff; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; display:inline-flex; align-items:center; justify-content:center}
+.grid.anim .product{animation:cardIn .42s cubic-bezier(.2,.7,.3,1) backwards; animation-delay:calc(var(--i, 0) * 22ms)}
+@keyframes cardIn{from{opacity:0; transform:translateY(12px) scale(.985)}to{opacity:1; transform:none}}
 
 .empty-results{margin-top:4px; padding:34px 20px; border:1px dashed var(--line-strong); border-radius:var(--radius-m); display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; color:var(--muted); font-size:12.5px}
 .empty-results strong{font-family:var(--display); font-size:16px; font-weight:700; color:var(--ink)}
@@ -155,6 +178,12 @@ body.modal-open{overflow:hidden}
 .cart-empty strong{font-family:var(--display); font-size:17px; font-weight:700}
 .cart-empty p{margin:0; max-width:240px; font-size:12.5px; line-height:1.55; color:var(--muted); text-wrap:pretty}
 .cart-empty .hint{margin-top:8px; display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--muted)}
+.empty-bowl{margin-bottom:2px}
+.empty-bowl svg{width:108px; height:auto; display:block}
+.empty-bowl .steam{opacity:0; transform-box:fill-box; transform-origin:50% 100%; animation:steamRise 2.8s ease-in-out infinite}
+.empty-bowl .s2{animation-delay:.9s}
+.empty-bowl .s3{animation-delay:1.8s}
+@keyframes steamRise{0%{opacity:0; transform:translateY(5px)}35%{opacity:.9}100%{opacity:0; transform:translateY(-9px)}}
 
 .cart-foot{flex:none; padding:14px 20px 18px; border-top:1px dashed var(--line-strong); background:var(--surface)}
 .sum-row{display:flex; align-items:center; justify-content:space-between; padding:3px 0; font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums}
@@ -166,12 +195,18 @@ body.modal-open{overflow:hidden}
 .total-row{display:flex; align-items:baseline; justify-content:space-between; margin-top:9px; padding-top:11px; border-top:1px solid var(--line)}
 .total-row span{font-size:13px; font-weight:700}
 .total-row strong{font-family:var(--display); font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums}
-.btn-pay{width:100%; height:54px; margin-top:13px; padding:0 16px; border:0; border-radius:14px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:space-between; font-size:14.5px; font-weight:700; letter-spacing:-.01em; box-shadow:0 8px 18px rgba(209,59,30,.26); transition:background .14s, transform .08s}
+.btn-pay{position:relative; overflow:hidden; width:100%; height:54px; margin-top:13px; padding:0 16px; border:0; border-radius:14px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:space-between; font-size:14.5px; font-weight:700; letter-spacing:-.01em; box-shadow:0 8px 18px rgba(209,59,30,.26); transition:background .14s, transform .08s}
 .btn-pay:hover{background:var(--accent-hover)}
 .btn-pay:active{transform:scale(.985)}
 .btn-pay:disabled{background:#D8CCBC; color:#8F8071; box-shadow:none; cursor:not-allowed}
 .btn-pay .pay-right{display:inline-flex; align-items:center; gap:9px; font-variant-numeric:tabular-nums}
 .btn-pay kbd{background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.25); color:rgba(255,255,255,.85)}
+.btn-pay::after{content:''; position:absolute; top:0; left:-70%; width:38%; height:100%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.3), transparent); transform:skewX(-18deg); animation:payShine 5.2s ease-in-out infinite; pointer-events:none}
+.btn-pay:disabled::after{display:none}
+@keyframes payShine{0%,55%{left:-70%}80%,100%{left:140%}}
+.fly-dot{position:fixed; z-index:400; width:32px; height:32px; border-radius:50%; background:var(--accent); color:#fff; font-size:12px; font-weight:800; display:grid; place-items:center; box-shadow:0 6px 16px rgba(209,59,30,.4); pointer-events:none; will-change:transform,opacity}
+.bump{animation:badgePop .38s cubic-bezier(.3,1.5,.5,1)}
+@keyframes badgePop{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:scale(1)}}
 
 /* ---------- Scrollbars ---------- */
 .catalog, .cart-items, .modal-backdrop, .pm-list{scrollbar-width:thin; scrollbar-color:#D8C7B1 transparent}
@@ -229,10 +264,21 @@ body.modal-open{overflow:hidden}
 .change-line.bad{color:var(--danger)}
 .change-line.muted{color:var(--muted); font-weight:500}
 .pay-confirm{width:100%; height:50px; margin-top:12px}
-.qris-box{padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); display:flex; flex-direction:column; gap:8px}
-.qris-badge{align-self:flex-start; padding:3px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase}
-.qris-box p{margin:0; font-size:12.5px; line-height:1.55; color:var(--ink-soft)}
-.qris-box strong{font-size:13.5px; font-weight:700}
+.qris-card{position:relative; display:flex; justify-content:center; max-height:340px; margin-bottom:10px; padding:10px; border:1px solid var(--line); border-radius:14px; background:#fff; overflow:hidden; cursor:zoom-in; transition:border-color .15s, transform .15s}
+.qris-card:hover{border-color:var(--line-strong)}
+.qris-card:active{transform:scale(.99)}
+.qris-card img{display:block; width:auto; max-width:100%; max-height:306px; object-fit:contain}
+.qris-zoom-tag{position:absolute; right:8px; bottom:8px; padding:4px 8px; border-radius:999px; background:rgba(36,23,15,.78); color:#FFF8EE; font-size:10px; font-weight:700; letter-spacing:.02em; pointer-events:none}
+.qris-help{margin:0 0 2px; font-size:12.5px; line-height:1.55; color:var(--ink-soft)}
+.qris-help strong{color:var(--ink)}
+.qris-zoom{position:fixed; inset:0; z-index:150; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(18,10,5,.94); animation:fadeIn .18s ease-out}
+.qris-zoom-inner{display:flex; flex-direction:column; align-items:center; gap:8px; max-height:100%; text-align:center}
+.qris-zoom-label{margin:0; font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--ember)}
+.qris-zoom-inner img{display:block; width:auto; max-width:min(88vw, 430px); max-height:62vh; height:auto; border-radius:16px; background:#fff; box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.qris-zoom-total{margin:2px 0 0; font-family:var(--display); font-size:28px; font-weight:800; letter-spacing:-.02em; color:#FFF8EE; font-variant-numeric:tabular-nums}
+.qris-zoom-hint{margin:0; max-width:320px; font-size:11.5px; line-height:1.5; color:rgba(255,248,238,.72)}
+.qris-zoom-close{position:absolute; top:max(14px, env(safe-area-inset-top)); right:max(14px, env(safe-area-inset-right)); width:40px; height:40px; border:1px solid rgba(255,255,255,.25); border-radius:12px; background:rgba(255,255,255,.1); color:#fff; font-size:22px; line-height:1; display:grid; place-items:center}
+.qris-zoom-close:hover{background:rgba(255,255,255,.2)}
 .pay-note{margin:10px 0 0; font-size:11.5px; line-height:1.5; color:var(--muted)}
 
 /* Receipt */
@@ -253,10 +299,10 @@ body.modal-open{overflow:hidden}
 .rcpt-row{display:flex; justify-content:space-between; gap:10px; margin:2px 0}
 .rcpt-total-box{margin:8px 0 5px; padding:5px 0; border-top:1.5px solid #1B1B19; border-bottom:1.5px solid #1B1B19}
 .rcpt-total{margin:0; font-size:1.2em; font-weight:700; letter-spacing:.01em}
-.rcpt-paid{width:max-content; margin:11px auto 0; padding:2px 11px; border:1.5px solid #1B1B19; border-radius:3px; font-size:.9em; font-weight:700; letter-spacing:.2em; transform:rotate(-2deg)}
+.rcpt-paid{width:max-content; margin:11px auto 0; padding:2px 11px; border:1.5px solid #1B1B19; border-radius:3px; font-size:.9em; font-weight:700; letter-spacing:.2em; transform:rotate(-2deg); animation:stampIn .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:.25s}
 .rcpt-footer{margin-top:10px; text-align:center; font-size:.9em; line-height:1.5; color:#55534D; white-space:pre-line}
 .rcpt-wifi{margin-top:8px; padding-top:7px; border-top:1px dashed #B9B2A4; text-align:center; font-size:.88em; font-weight:700; line-height:1.5; color:#33312C; white-space:pre-line}
-.rcpt-qr{width:118px; margin:12px auto 5px}
+.rcpt-qr{width:118px; margin:12px auto 5px; animation:qrIn .45s cubic-bezier(.2,.7,.3,1) both; animation-delay:.32s}
 .rcpt-qr svg{display:block; width:100%; height:auto}
 .rcpt-qr-cap{text-align:center; font-size:.82em; line-height:1.4; color:#55534D}
 .receipt-actions{display:flex; gap:9px; margin-top:12px}
@@ -265,6 +311,10 @@ body.modal-open{overflow:hidden}
 .receipt-actions .btn-secondary:hover{background:#F0E7D8; border-color:#F0E7D8}
 .receipt-actions .btn-primary{background:var(--ember); color:#2A1708}
 .receipt-actions .btn-primary:hover{background:#E68F27}
+.receipt-alt{display:block; width:100%; margin:9px auto 0; padding:8px 10px; border:0; background:none; color:rgba(255,247,236,.85); font-size:11.5px; font-weight:600; text-align:center; text-decoration:underline; text-underline-offset:3px; text-decoration-color:rgba(255,247,236,.4)}
+.receipt-alt:hover{color:#fff}
+@keyframes stampIn{0%{opacity:0; transform:rotate(-10deg) scale(1.7)}60%{opacity:1; transform:rotate(-2deg) scale(.94)}100%{opacity:1; transform:rotate(-2deg) scale(1)}}
+@keyframes qrIn{from{opacity:0; transform:scale(.9)}to{opacity:1; transform:none}}
 
 /* History */
 .stats{display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:12px}
@@ -324,6 +374,18 @@ select.input{padding-right:8px}
 .field-grid .span-2{grid-column:1/-1}
 .field label{display:block; margin-bottom:5px; font-size:11.5px; font-weight:600; color:var(--ink-soft)}
 .field .hint{margin:4px 0 0; font-size:10.5px; color:var(--muted); line-height:1.45}
+.printer-pane .hint{margin-top:0}
+.bt-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+.bt-row .hint{margin:0; flex:1 1 180px}
+.btn-sm{height:36px; padding:0 12px; border-radius:10px; font-size:12px; text-decoration:none}
+.bt-status{font-size:11.5px; font-weight:600; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.bt-status.on{color:var(--green)}
+.bt-status.busy{color:var(--ember)}
+.bt-status.err{color:var(--danger)}
+.bt-status.off{color:var(--muted)}
+.install-steps{font-size:13px; line-height:1.6; color:var(--ink-soft)}
+.install-list{margin:0 0 12px; padding-left:20px; display:flex; flex-direction:column; gap:6px}
+.install-list li::marker{color:var(--accent); font-weight:700}
 .settings .btn-primary{align-self:flex-start; height:42px; padding:0 18px; font-size:13px}
 .settings .pay-note{margin:0}
 .danger-zone{margin-top:20px; padding-top:16px; border-top:1px solid var(--line)}
@@ -343,19 +405,21 @@ select.input{padding-right:8px}
 @media (max-width:1120px){
   .save-state{display:none}
 }
-@media (min-width:861px) and (max-width:1040px){
-  .pos{grid-template-columns:minmax(0,1fr) 344px}
-  .catalog{--pad-x:20px; padding:20px var(--pad-x) 32px}
-}
-@media (min-width:961px){
+@media (min-width:820px){
   .catalog{padding-top:12px}
   .filter-bar{position:sticky; top:0; z-index:8; margin:0 calc(var(--pad-x) * -1) 12px; padding:10px var(--pad-x) 11px; background:var(--bg); box-shadow:0 14px 16px -14px rgba(36,23,15,.32)}
 }
-@media (max-width:960px){
+@media (min-width:820px) and (max-width:1100px){
+  .catalog{--pad-x:20px}
+}
+@media (min-width:820px) and (max-width:1024px){
+  .grid{grid-template-columns:repeat(auto-fill, minmax(138px,1fr))}
+}
+@media (max-width:819px){
   :root{--topbar-h:62px}
   body{height:auto; min-height:100dvh; overflow:auto}
   .app{height:auto; min-height:100dvh}
-  .topbar{position:sticky; top:0; padding:0 16px; gap:8px; z-index:35}
+  .topbar{position:sticky; top:0; padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right)); gap:8px; z-index:35}
   .brand{gap:9px}
   .brand-logo{height:38px}
   .brand-kicker{font-size:9px}
@@ -363,15 +427,16 @@ select.input{padding-right:8px}
   .clock{padding-right:10px; margin-right:4px}
   .clock span{display:none}
   .btn-ghost{height:34px; padding:0 10px; font-size:12px}
-  .pos{display:block; height:auto}
-  .catalog{overflow:visible; padding:15px 16px 104px}
+  .btn-install{height:34px; padding:0 10px}
+  .pos{display:block; height:auto; max-width:none}
+  .catalog{overflow:visible; padding:15px 16px calc(110px + env(safe-area-inset-bottom))}
   .filter-bar{gap:10px}
-  .chips{flex-wrap:nowrap; overflow-x:auto; margin:0 -16px; padding:2px 16px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .chips{flex-wrap:nowrap; overflow-x:auto; margin:0 -16px; padding:2px 16px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity}
   .chips::-webkit-scrollbar{display:none}
-  .chip{flex:none}
-  .grid{grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:9px}
+  .chip{flex:none; scroll-snap-align:start}
+  .grid{grid-template-columns:repeat(auto-fill, minmax(146px,1fr)); gap:9px}
   .product{min-height:112px; padding:11px 12px}
-  .cart{position:fixed; top:0; right:0; height:100dvh; width:min(390px,94vw); z-index:55; border-left:1px solid var(--line); transform:translateX(103%); transition:transform .26s cubic-bezier(.22,.7,.22,1); box-shadow:-16px 0 44px rgba(20,15,9,.24)}
+  .cart{position:fixed; top:0; right:0; height:100vh; height:100dvh; width:min(390px,94vw); z-index:55; border-left:1px solid var(--line); transform:translateX(103%); transition:transform .28s cubic-bezier(.22,.7,.22,1); box-shadow:-16px 0 44px rgba(20,15,9,.24); padding-bottom:env(safe-area-inset-bottom); padding-right:env(safe-area-inset-right)}
   .cart.open{transform:none}
   .cart-close{display:grid}
   .btn-pay kbd{display:none}
@@ -380,41 +445,76 @@ select.input{padding-right:8px}
   .scrim{display:block; position:fixed; inset:0; z-index:50; background:rgba(24,14,8,.5); opacity:0; pointer-events:none; transition:opacity .2s}
   .scrim.show{opacity:1; pointer-events:auto}
   body.drawer-open{overflow:hidden}
-  .mobile-bar{position:fixed; left:14px; right:14px; bottom:14px; z-index:40; display:flex; align-items:center; justify-content:space-between; gap:12px; height:58px; padding:0 9px 0 18px; border:0; border-radius:16px; background:var(--ink); color:#fff; box-shadow:0 12px 28px rgba(20,10,4,.32); text-align:left}
+  body.drawer-open .mobile-bar{visibility:hidden}
+  .mobile-bar{position:fixed; bottom:max(14px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(560px, calc(100vw - 28px)); z-index:40; display:flex; align-items:center; justify-content:space-between; gap:12px; height:58px; padding:0 9px 0 18px; border:0; border-radius:16px; background:var(--ink); color:#fff; box-shadow:0 12px 28px rgba(20,10,4,.32); text-align:left}
   .mb-left{display:flex; flex-direction:column; line-height:1.25}
   .mb-count{font-size:11px; font-weight:600; color:rgba(255,255,255,.62)}
   .mb-total{font-size:15px; font-weight:700; font-variant-numeric:tabular-nums}
   .mb-cta{padding:10px 14px; border-radius:10px; background:var(--accent); color:#fff; font-size:12.5px; font-weight:700; white-space:nowrap}
-  .modal-backdrop{padding:12px}
+  .modal-backdrop{padding:12px; padding-top:max(12px, env(safe-area-inset-top)); padding-bottom:max(12px, env(safe-area-inset-bottom))}
   .modal{padding:18px; border-radius:17px; max-height:calc(100dvh - 24px)}
   .receipt-modal{max-width:340px}
-  #toast{bottom:84px}
-}
-@media (max-width:560px){
-  .grid{grid-template-columns:repeat(auto-fill, minmax(142px,1fr))}
-  .modal-head h2{font-size:22px}
-  .keypad button{height:42px}
-  .brand h1{font-size:16px}
-  .brand-logo{height:34px}
-  .since-tag{display:none}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .ticker{height:28px}
+  .ticker-group{font-size:10px; gap:12px; padding-left:12px; padding-right:4px}
+  .search input{font-size:16px}
+  .input,.note-input,.disc-box input{font-size:16px}
+  .note-input{height:38px}
+  .disc-box input{width:84px}
+  .cash-field input{font-size:24px}
   .field-grid{grid-template-columns:1fr}
   .field-grid .span-2{grid-column:auto}
+  .modal-head h2{font-size:22px}
+  .keypad button{height:44px}
+  .qris-card img{max-height:292px}
+  .qris-zoom-inner img{max-height:56vh}
+}
+@media (max-width:560px){
+  .brand h1{font-size:15px}
+  .brand-logo{height:33px}
+  .since-tag{display:none}
+  .btn-install span{display:none}
+  .btn-install{padding:0 9px}
+  .modal-head h2{font-size:21px}
+  .chips{gap:6px}
+  .chip{padding:0 11px; font-size:12px}
 }
 @media (max-width:430px){
   .clock{display:none}
-  .btn-ghost{padding:0 9px}
-  .topbar{padding:0 13px}
+  .btn-ghost{padding:0 8px}
+  .topbar{padding-left:max(13px, env(safe-area-inset-left)); padding-right:max(13px, env(safe-area-inset-right))}
+  .brand h1{font-size:14.5px}
+  .brand-logo{height:31px}
 }
-@media (max-width:350px){
+@media (max-width:360px){
   .grid{grid-template-columns:repeat(2,1fr)}
+  .btn-ghost{padding:0 7px}
+}
+@media (hover:none) and (pointer:coarse){
+  .chip{height:40px}
+  .icon-btn{width:40px; height:40px}
+  .stepper button{width:38px; height:38px}
+  .stepper{height:38px}
+  .quick button{height:40px}
+  .seg button{height:40px}
+  .lvl-btn,.flv-btn{height:34px; min-width:34px}
+  .flv-btn{padding:0 11px}
+  .note-btn{padding:7px 8px}
+  .btn-ghost,.btn-install{height:38px}
+  .qris-zoom-close{width:44px; height:44px}
+  .search input,.input,.note-input,.disc-box input{font-size:16px}
+  .note-input{height:38px}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms !important; transition-duration:.001ms !important; scroll-behavior:auto !important}
+  *,*::before,*::after{animation-duration:.001ms !important; animation-delay:0s !important; transition-duration:.001ms !important; scroll-behavior:auto !important}
+  .ticker-track,.save-dot,.btn-pay::after,.empty-bowl .steam,.btn-install,.rcpt-paid,.rcpt-qr,.grid.anim .product,.fly-dot{animation:none !important}
+  .empty-bowl .steam{opacity:0}
 }
 @media print{
   @page{margin:4mm}
   html, body{height:auto !important; overflow:visible !important; background:#fff !important}
-  .app, .mobile-bar, .scrim, .modal-backdrop, #toast{display:none !important}
+  body::before{display:none !important}
+  .app, .ticker, .mobile-bar, .scrim, .modal-backdrop, #toast, .qris-zoom{display:none !important}
   #printArea{display:block !important}
   #printArea .receipt-paper{width:48mm; margin:0 auto; padding:0; border-radius:0; background:#fff; color:#000; box-shadow:none; font-family:var(--mono); font-size:8.5pt; line-height:1.5}
   html[data-paper="76"] #printArea .receipt-paper{width:64mm; font-size:9.5pt}
@@ -446,10 +546,24 @@ select.input{padding-right:8px}
     <div class="topbar-right">
       <span class="save-state" id="saveState" title="Data tersimpan otomatis di browser ini"><span class="save-dot"></span><span id="saveText">Tersimpan di perangkat</span></span>
       <div class="clock" aria-label="Waktu sekarang"><strong id="clockTime">--:--</strong><span id="clockDate">—</span></div>
+      <button class="btn-install" id="btnInstall" type="button" hidden aria-label="Pasang aplikasi">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+        <span>Pasang app</span>
+      </button>
       <button class="btn-ghost" id="btnHistory" type="button">Riwayat</button>
       <button class="btn-ghost" id="btnManage" type="button">Kelola</button>
     </div>
   </header>
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <div class="ticker-group">
+        <span>Seblak Bandung asli</span><i>•</i><span>Cilok · Mie Pedas · Nasi Lalapan</span><i>•</i><span>Since 2022</span><i>•</i><span>Wifi DAPUR CILOK : followdapurcilok</span><i>•</i><span>Orderan besar? Chat 0821-3716-0256</span><i>•</i>
+      </div>
+      <div class="ticker-group">
+        <span>Seblak Bandung asli</span><i>•</i><span>Cilok · Mie Pedas · Nasi Lalapan</span><i>•</i><span>Since 2022</span><i>•</i><span>Wifi DAPUR CILOK : followdapurcilok</span><i>•</i><span>Orderan besar? Chat 0821-3716-0256</span><i>•</i>
+      </div>
+    </div>
+  </div>
 
   <main class="pos">
     <section class="catalog" aria-label="Katalog menu">
@@ -483,6 +597,20 @@ select.input{padding-right:8px}
       </header>
       <ul class="cart-items" id="cartItems"></ul>
       <div class="cart-empty" id="cartEmpty">
+        <div class="empty-bowl" aria-hidden="true">
+          <svg viewBox="0 0 120 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#D13B1E" stroke-width="3" stroke-linecap="round">
+              <path class="steam s1" d="M42 34c-5-7 5-9 0-16"/>
+              <path class="steam s2" d="M60 30c-5-7 5-9 0-16"/>
+              <path class="steam s3" d="M78 34c-5-7 5-9 0-16"/>
+            </g>
+            <path d="M22 48h76c0 17-14 29-38 29S22 65 22 48Z" fill="#FBE3D8" stroke="#D13B1E" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M17 48h86" stroke="#24170F" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="44" cy="60" r="4" fill="#F2A03D"/>
+            <circle cx="60" cy="64" r="4" fill="#D13B1E"/>
+            <circle cx="76" cy="59" r="4" fill="#F2A03D"/>
+          </svg>
+        </div>
         <strong>Keranjang masih kosong</strong>
         <p>Ketuk menu buat mulai pesanan. Totalnya nanti muncul di sini.</p>
         <span class="hint"><kbd>/</kbd> untuk cari menu</span>
@@ -543,15 +671,26 @@ select.input{padding-right:8px}
         <div class="change-line muted" id="changeLine" aria-live="polite">Masukkan uang yang diterima</div>
       </div>
       <div id="payQrisPane" hidden>
-        <div class="qris-box">
-          <span class="qris-badge">Mode demo</span>
-          <strong>Terima lewat QRIS</strong>
-          <p>Tampilkan QRIS toko Anda (stiker atau layar lain), pastikan dana sudah masuk, lalu konfirmasi di sini.</p>
+        <div class="qris-card" id="qrisCard" role="button" tabindex="0" aria-label="Perbesar QRIS Dapur Cilok">
+          <img src="assets/qris-dapur-cilok.jpg" alt="QRIS Dapur Cilok — scan untuk membayar" width="874" height="1240">
+          <span class="qris-zoom-tag">Ketuk untuk perbesar</span>
         </div>
-        <p class="pay-note">Pembayaran QRIS dicatat manual tanpa nomor referensi. Belum ada integrasi otomatis ke penyedia pembayaran.</p>
+        <p class="qris-help">Minta pelanggan scan <strong>QRIS Dapur Cilok</strong>, lalu tekan tombol konfirmasi setelah dana masuk.</p>
+        <p class="pay-note">Pembayaran QRIS dicatat manual (tanpa nomor referensi). Cek notifikasi dana masuk sebelum konfirmasi.</p>
       </div>
       <button class="btn-primary pay-confirm" id="confirmPay" type="submit" disabled>Terima pembayaran</button>
     </form>
+  </div>
+</div>
+
+<!-- QRIS zoom -->
+<div class="qris-zoom" id="qrisZoom" hidden role="dialog" aria-modal="true" aria-label="QRIS Dapur Cilok">
+  <button class="qris-zoom-close" id="btnQrisZoomClose" type="button" aria-label="Tutup QRIS">×</button>
+  <div class="qris-zoom-inner">
+    <p class="qris-zoom-label">Scan QRIS Dapur Cilok</p>
+    <img src="assets/qris-dapur-cilok.jpg" alt="QRIS Dapur Cilok">
+    <p class="qris-zoom-total" id="qrisZoomTotal">Rp 0</p>
+    <p class="qris-zoom-hint">Setelah dana masuk, kembali dan tekan “Konfirmasi pembayaran diterima”.</p>
   </div>
 </div>
 
@@ -563,6 +702,7 @@ select.input{padding-right:8px}
       <button class="btn-secondary" id="btnPrint" type="button">Cetak struk</button>
       <button class="btn-primary" id="btnReceiptDone" type="button">Transaksi baru</button>
     </div>
+    <button class="receipt-alt" id="btnPrintAlt" type="button" hidden>Cetak lewat dialog browser</button>
   </div>
 </div>
 
@@ -650,6 +790,44 @@ select.input{padding-right:8px}
             </div>
           </div>
         </div>
+        <div class="set-section">
+          <h3 class="set-title">Printer struk</h3>
+          <div class="field-grid">
+            <div class="field span-2">
+              <label for="stPrinterMode">Cara cetak struk</label>
+              <select class="input" id="stPrinterMode">
+                <option value="browser">Dialog cetak browser (semua perangkat)</option>
+                <option value="bluetooth">Bluetooth langsung — Web Bluetooth (Chrome/Edge)</option>
+                <option value="rawbt">RawBT — Android + printer Bluetooth</option>
+              </select>
+            </div>
+            <div class="field span-2 printer-pane" id="panePrinterBrowser">
+              <p class="hint">Cetak lewat dialog print bawaan perangkat. Cocok untuk iPhone/iPad, komputer dengan driver printer, atau printer AirPrint. Ukuran kertas mengikuti pilihan di bagian Struk &amp; QR.</p>
+            </div>
+            <div class="field span-2 printer-pane" id="panePrinterBluetooth" hidden>
+              <div class="bt-row">
+                <button type="button" class="btn-secondary btn-sm" id="btnBtConnect">Hubungkan printer</button>
+                <button type="button" class="btn-secondary btn-sm" id="btnBtTest">Tes cetak</button>
+                <span class="bt-status" id="btStatus">Belum terhubung</span>
+              </div>
+              <p class="hint">Untuk printer thermal Bluetooth yang mendukung BLE &amp; ESC/POS. Pakai Chrome/Edge di Android atau komputer. Pastikan printer menyala dan belum terhubung ke aplikasi lain.</p>
+            </div>
+            <div class="field span-2 printer-pane" id="panePrinterRawbt" hidden>
+              <div class="bt-row">
+                <a class="btn-secondary btn-sm" href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener">Buka RawBT di Play Store</a>
+                <button type="button" class="btn-secondary btn-sm" id="btnRawbtTest">Tes cetak</button>
+              </div>
+              <p class="hint">Cara paling kompatibel untuk printer Bluetooth 58mm (termasuk ALGOO AT-58CT) di HP/tablet Android. Install RawBT, pilih printer di dalamnya, lalu kembali ke sini. Teks + QR struk dikirim ke RawBT sebagai perintah ESC/POS.</p>
+            </div>
+          </div>
+        </div>
+        <div class="set-section">
+          <h3 class="set-title">Aplikasi</h3>
+          <div class="bt-row">
+            <button type="button" class="btn-secondary btn-sm" id="btnInstall2">Pasang aplikasi</button>
+            <span class="hint">Pasang di layar utama biar buka kayak app.</span>
+          </div>
+        </div>
         <p class="pay-note">Perubahan diterapkan pada struk transaksi berikutnya. Data tersimpan otomatis di browser ini.</p>
         <button class="btn-primary" id="btnSaveStore" type="button">Simpan pengaturan</button>
       </div>
@@ -659,6 +837,20 @@ select.input{padding-right:8px}
         <button class="btn-danger" id="btnResetDemo" type="button">Reset ke data demo</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Install app -->
+<div class="modal-backdrop" id="installModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <header class="modal-head">
+      <div>
+        <p class="eyebrow">Aplikasi</p>
+        <h2 class="h-md" id="installTitle">Pasang jadi aplikasi</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Tutup">×</button>
+    </header>
+    <div class="install-steps" id="installSteps"></div>
   </div>
 </div>
 
@@ -761,7 +953,8 @@ select.input{padding-right:8px}
     qrSsid: 'DAPUR CILOK',
     qrPass: 'followdapurcilok',
     qrUrl: 'https://dapurcilok.lovable.app',
-    paper: '58'
+    paper: '58',
+    printerMode: 'browser'
   };
   const PAPERS = ['58', '76', '80', 'a4'];
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -781,6 +974,7 @@ select.input{padding-right:8px}
       base.store.qrPass = typeof raw.store.qrPass === 'string' ? raw.store.qrPass : base.store.qrPass;
       base.store.qrUrl = typeof raw.store.qrUrl === 'string' ? raw.store.qrUrl : base.store.qrUrl;
       base.store.paper = PAPERS.includes(raw.store.paper) ? raw.store.paper : '58';
+      base.store.printerMode = ['browser', 'bluetooth', 'rawbt'].includes(raw.store.printerMode) ? raw.store.printerMode : 'browser';
     }
     if (Array.isArray(raw.products)) {
       base.products = raw.products
@@ -860,6 +1054,13 @@ select.input{padding-right:8px}
   let resetArmed = false;
   let resetTimer = null;
   let toastTimer = null;
+  let deferredPrompt = null;
+  let btDevice = null;
+  let btChar = null;
+  let btName = '';
+  let btBusy = false;
+  let btError = '';
+  const btHooked = new WeakSet();
 
   const productById = (id) => state.products.find((p) => p.id === id);
   const modalStack = [];
@@ -942,6 +1143,22 @@ select.input{padding-right:8px}
   const stQrUrl = $('#stQrUrl');
   const btnSaveStore = $('#btnSaveStore');
   const btnResetDemo = $('#btnResetDemo');
+  const btnInstall = $('#btnInstall');
+  const btnInstall2 = $('#btnInstall2');
+  const btnPrintAlt = $('#btnPrintAlt');
+  const qrisZoom = $('#qrisZoom');
+  const qrisZoomTotal = $('#qrisZoomTotal');
+  const btnQrisZoomClose = $('#btnQrisZoomClose');
+  const qrisCard = $('#qrisCard');
+  const stPrinterMode = $('#stPrinterMode');
+  const panePrinterBrowser = $('#panePrinterBrowser');
+  const panePrinterBluetooth = $('#panePrinterBluetooth');
+  const panePrinterRawbt = $('#panePrinterRawbt');
+  const btnBtConnect = $('#btnBtConnect');
+  const btnBtTest = $('#btnBtTest');
+  const btnRawbtTest = $('#btnRawbtTest');
+  const btStatus = $('#btStatus');
+  const installSteps = $('#installSteps');
   const toastEl = $('#toast');
 
   /* ---------- persistence ---------- */
@@ -1009,14 +1226,18 @@ select.input{padding-right:8px}
       note = note.replace(flavorRe, ' ');
       if (!already) note += ', Mie ' + value;
     }
-    const rank = (s) => (/^level\s*[0-5]$/i.test(s) ? 0 : /^mie\s+(njedir|juara|jawara|anak)$/i.test(s) ? 1 : 2);
-    const parts = note.split(',').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    parts.sort((a, b) => rank(a) - rank(b));
-    note = parts.join(', ');
+    note = sortNote(note);
     if (note) state.notes[id] = note; else delete state.notes[id];
     editingNoteId = id;
     persist();
     renderCart();
+  }
+
+  function sortNote(note) {
+    const rank = (s) => (/^level\s*[0-5]$/i.test(s) ? 0 : /^mie\s+(njedir|juara|jawara|anak)$/i.test(s) ? 1 : 2);
+    const parts = String(note || '').split(',').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    parts.sort((a, b) => rank(a) - rank(b));
+    return parts.join(', ');
   }
 
   /* ---------- totals ---------- */
@@ -1061,7 +1282,7 @@ select.input{padding-right:8px}
     chipsEl.innerHTML = html;
   }
 
-  function renderProducts() {
+  function renderProducts(animate = false) {
     const q = searchInput.value.trim().toLowerCase();
     const list = state.products.filter((p) => {
       const matchCat = activeCat === 'Semua' || p.cat === activeCat;
@@ -1069,12 +1290,13 @@ select.input{padding-right:8px}
       return matchCat && matchQ;
     });
     catNote.hidden = activeCat !== 'Mie';
+    gridEl.classList.toggle('anim', !!animate && list.length > 0);
     if (list.length) {
       gridEl.hidden = false;
       emptyResults.hidden = true;
-      gridEl.innerHTML = list.map((p) => {
+      gridEl.innerHTML = list.map((p, idx) => {
         const qty = state.cart[p.id] || 0;
-        return `<button type="button" class="product${qty > 0 ? ' in-cart' : ''}" data-id="${esc(p.id)}" aria-label="${esc(p.name)}, ${fmtRp(p.price)}${qty > 0 ? ', ' + qty + ' di keranjang' : ''}">
+        return `<button type="button" class="product${qty > 0 ? ' in-cart' : ''}" data-id="${esc(p.id)}" style="--i:${Math.min(idx, 14)}" aria-label="${esc(p.name)}, ${fmtRp(p.price)}${qty > 0 ? ', ' + qty + ' di keranjang' : ''}">
           <span class="p-cat">${esc(p.cat)}</span>
           <span class="p-name">${esc(p.name)}</span>
           ${p.desc ? `<span class="p-desc">${esc(p.desc)}</span>` : ''}
@@ -1154,7 +1376,7 @@ select.input{padding-right:8px}
   function finishNote(id) {
     editingNoteId = null;
     if (state.notes[id] !== undefined) {
-      const v = state.notes[id].trim();
+      const v = sortNote(state.notes[id]);
       if (v) state.notes[id] = v; else delete state.notes[id];
     }
     persist();
@@ -1163,13 +1385,14 @@ select.input{padding-right:8px}
 
   function addToCart(id) {
     const p = productById(id);
-    if (!p) return;
+    if (!p) return false;
     const cur = state.cart[id] || 0;
-    if (cur >= 99) { showToast('Maksimal 99 per item'); return; }
+    if (cur >= 99) { showToast('Maksimal 99 per item'); return false; }
     state.cart[id] = cur + 1;
     persist();
     renderCart();
     renderProducts();
+    return true;
   }
 
   function updateQty(id, delta) {
@@ -1187,7 +1410,39 @@ select.input{padding-right:8px}
   }
 
   function scrollCatalogTop() {
-    if (window.innerWidth > 960 && catalogEl) catalogEl.scrollTop = 0;
+    if (window.innerWidth > 819 && catalogEl) catalogEl.scrollTop = 0;
+  }
+
+  const prefersReducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function bumpEl(el) {
+    if (!el) return;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  }
+  function flyToCart(rect) {
+    if (!rect || prefersReducedMotion()) return;
+    const target = window.innerWidth <= 819 ? mobileBar : cartCount;
+    if (!target || target.hidden) return;
+    const tr = target.getBoundingClientRect();
+    if (!tr.width || !tr.height) return;
+    const dot = document.createElement('div');
+    dot.className = 'fly-dot';
+    dot.textContent = '+1';
+    dot.style.left = (rect.left + rect.width / 2 - 16) + 'px';
+    dot.style.top = (rect.top + rect.height / 2 - 16) + 'px';
+    document.body.appendChild(dot);
+    const dx = (tr.left + tr.width / 2) - (rect.left + rect.width / 2);
+    const dy = (tr.top + tr.height / 2) - (rect.top + rect.height / 2);
+    const finish = () => { if (dot.isConnected) dot.remove(); bumpEl(cartCount); bumpEl(mbCount); };
+    if (typeof dot.animate !== 'function') { dot.remove(); return; }
+    const anim = dot.animate([
+      { transform: 'translate(0,0) scale(.85)', opacity: 0.9, offset: 0 },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 46}px) scale(1.15)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.35)`, opacity: 0, offset: 1 }
+    ], { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    if (anim && anim.finished && typeof anim.finished.then === 'function') anim.finished.then(finish).catch(finish);
+    else setTimeout(finish, 540);
   }
 
   /* ---------- drawer ---------- */
@@ -1228,6 +1483,7 @@ select.input{padding-right:8px}
     const closingId = modalStack.splice(idx, 1)[0];
     const el = document.getElementById(closingId);
     if (el) { el.hidden = true; el.style.zIndex = ''; }
+    if (closingId === 'payModal') qrisZoom.hidden = true;
     const trig = modalTriggers[closingId];
     delete modalTriggers[closingId];
     if (!modalStack.length) document.body.classList.remove('modal-open');
@@ -1259,6 +1515,12 @@ select.input{padding-right:8px}
   }
 
   /* ---------- payment ---------- */
+  function openQrisZoom() {
+    qrisZoomTotal.textContent = fmtRp(payTotal);
+    qrisZoom.hidden = false;
+  }
+  function closeQrisZoom() { qrisZoom.hidden = true; }
+
   function quickAmounts(total) {
     const set = new Set([total]);
     const r10 = Math.ceil(total / 10000) * 10000;
@@ -1317,6 +1579,8 @@ select.input{padding-right:8px}
     payTotal = t.total;
     payCash = 0;
     payMethod = 'tunai';
+    closeQrisZoom();
+    qrisZoomTotal.textContent = fmtRp(t.total);
     payTitle.textContent = fmtRp(t.total);
     paySub.textContent = t.count + ' item · Tunai';
     $$('#payModal [data-method]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.method === 'tunai')));
@@ -1445,13 +1709,308 @@ select.input{padding-right:8px}
   }
 
   function showReceipt(txn, fromHistory) {
-    receiptCtx = { fromHistory, no: txn.no };
+    receiptCtx = { fromHistory, no: txn.no, txn };
     const inner = buildReceiptHTML(txn);
     receiptPaper.innerHTML = inner;
     printArea.innerHTML = '<div class="receipt-paper">' + inner + '</div>';
     btnReceiptDone.textContent = fromHistory ? 'Tutup' : 'Transaksi baru';
+    const mode = state.store.printerMode || 'browser';
+    btnPrint.textContent = mode === 'bluetooth' ? 'Cetak Bluetooth' : mode === 'rawbt' ? 'Cetak via RawBT' : 'Cetak struk';
+    btnPrintAlt.hidden = mode === 'browser';
     openModal('receiptModal', '#btnReceiptDone');
     if (!fromHistory) modalTriggers.receiptModal = null;
+  }
+
+  /* ---------- printer: ESC/POS via Bluetooth / RawBT ---------- */
+  const PAPER_COLS = { '58': 32, '76': 42, '80': 48, 'a4': 48 };
+  const PRINTER_MODES = ['browser', 'bluetooth', 'rawbt'];
+  const BT_SERVICES = [
+    '000018f0-0000-1000-8000-00805f9b34fb',
+    '0000ff00-0000-1000-8000-00805f9b34fb',
+    '0000ffe0-0000-1000-8000-00805f9b34fb',
+    '0000fff0-0000-1000-8000-00805f9b34fb',
+    '0000ae30-0000-1000-8000-00805f9b34fb',
+    '0000fee7-0000-1000-8000-00805f9b34fb',
+    '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+    '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+    'e7810a71-73ae-499d-8c15-faa9aef0c3f2'
+  ];
+  const BT_PREF_CHARS = [
+    '00002af1-0000-1000-8000-00805f9b34fb',
+    '0000ff02-0000-1000-8000-00805f9b34fb',
+    '0000ffe1-0000-1000-8000-00805f9b34fb',
+    '0000fff2-0000-1000-8000-00805f9b34fb',
+    '0000ae01-0000-1000-8000-00805f9b34fb',
+    '49535343-8841-43f4-a8d4-ecbe34729bb3',
+    '6e400002-b5a3-f393-e0a9-e50e24dcca9e'
+  ];
+
+  function asciiText(s) {
+    let out = String(s == null ? '' : s);
+    try { out = out.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (err) {}
+    return out
+      .replace(/×/g, 'x').replace(/[—–−]/g, '-')
+      .replace(/[’‘]/g, "'").replace(/[“”]/g, '"')
+      .replace(/\u00a0/g, ' ')
+      .replace(/[^\x20-\x7E\n]/g, '?');
+  }
+
+  function wrapText(text, width) {
+    const w = Math.max(4, Math.floor(width));
+    const words = String(text == null ? '' : text).split(/\s+/).filter(Boolean);
+    if (!words.length) return [''];
+    const lines = [];
+    let cur = '';
+    words.forEach((word) => {
+      let chunk = word;
+      while (chunk.length > w) {
+        if (cur) { lines.push(cur); cur = ''; }
+        lines.push(chunk.slice(0, w));
+        chunk = chunk.slice(w);
+      }
+      if (!cur) cur = chunk;
+      else if (cur.length + 1 + chunk.length <= w) cur += ' ' + chunk;
+      else { lines.push(cur); cur = chunk; }
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function escposBytes(txn) {
+    const paper = PAPERS.includes(state.store.paper) ? state.store.paper : '58';
+    const cols = PAPER_COLS[paper] || 32;
+    const bytes = [];
+    const push = (arr) => { for (let i = 0; i < arr.length; i++) bytes.push(arr[i] & 0xFF); };
+    const text = (s) => { const enc = new TextEncoder().encode(asciiText(s)); for (let i = 0; i < enc.length; i++) bytes.push(enc[i]); };
+    const line = (s) => { text(s == null ? '' : s); bytes.push(10); };
+    const rule = (ch) => line(String(ch || '-').repeat(cols));
+    const center = (s) => { const ls = wrapText(asciiText(s), cols); for (let i = 0; i < ls.length; i++) line(ls[i]); };
+    const row = (left, right) => {
+      const r = String(right == null ? '' : right);
+      const maxLeft = Math.max(1, cols - r.length - 1);
+      const ls = wrapText(asciiText(left), maxLeft);
+      for (let i = 0; i < ls.length; i++) {
+        if (i < ls.length - 1) line(ls[i]);
+        else line(ls[i] + ' '.repeat(Math.max(1, cols - ls[i].length - r.length)) + r);
+      }
+    };
+    const printQr = (data) => {
+      const enc = new TextEncoder().encode(String(data));
+      const len = enc.length + 3;
+      push([0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00]); // model 2
+      push([0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, cols >= 48 ? 6 : 5]); // module size
+      push([0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x31]); // error correction M
+      push([0x1D, 0x28, 0x6B, len & 0xFF, (len >> 8) & 0xFF, 0x31, 0x50, 0x30]);
+      for (let i = 0; i < enc.length; i++) bytes.push(enc[i]);
+      push([0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30]); // print
+    };
+    const itemCount = txn.items.reduce((s, i) => s + i.qty, 0);
+    push([0x1B, 0x40]); // init
+    push([0x1B, 0x61, 1, 0x1D, 0x21, 0x11, 0x1B, 0x45, 1]); // center, double, bold
+    line((txn.store.name || 'Toko').toUpperCase().slice(0, Math.max(8, Math.floor(cols / 2))));
+    push([0x1D, 0x21, 0x00, 0x1B, 0x45, 0]);
+    line('Since 2022');
+    if (txn.store.addr) center(txn.store.addr);
+    if (txn.store.phone) line('Telp. ' + txn.store.phone);
+    push([0x1B, 0x61, 0]);
+    rule('-');
+    row('No. ' + padNo(txn.no), timeOf(txn.at));
+    row(dateReceipt(new Date(txn.at)), txn.method);
+    rule('-');
+    txn.items.forEach((it) => {
+      row(it.qty + 'x ' + it.name, fmtNum(it.price * it.qty));
+      if (it.qty > 1) line('   ' + fmtNum(it.price) + ' x ' + it.qty);
+      if (it.note) {
+        const nl = wrapText(asciiText('Catatan: ' + it.note), cols - 3);
+        for (let i = 0; i < nl.length; i++) line('   ' + nl[i]);
+      }
+    });
+    rule('-');
+    row('Subtotal (' + itemCount + ' item)', fmtNum(txn.subtotal));
+    if (txn.discount > 0) row('Diskon', '-' + fmtNum(txn.discount));
+    line('='.repeat(cols));
+    push([0x1B, 0x45, 1, 0x1D, 0x21, 0x01]);
+    row('TOTAL', fmtRp(txn.total));
+    push([0x1D, 0x21, 0x00, 0x1B, 0x45, 0]);
+    line('='.repeat(cols));
+    row(txn.method === 'QRIS' ? 'QRIS' : 'Tunai', fmtNum(txn.cash));
+    row('Kembali', txn.method === 'QRIS' ? '-' : fmtNum(txn.change));
+    bytes.push(10);
+    push([0x1B, 0x61, 1, 0x1B, 0x45, 1]);
+    line('LUNAS');
+    push([0x1B, 0x45, 0, 0x1B, 0x61, 0]);
+    rule('-');
+    push([0x1B, 0x61, 1]);
+    if (txn.store.footer) center(txn.store.footer);
+    if (txn.wifiText) center(txn.wifiText);
+    if (txn.qrText) {
+      bytes.push(10);
+      printQr(txn.qrText);
+      bytes.push(10);
+      if (txn.qrCaption) center(txn.qrCaption);
+    }
+    push([0x1B, 0x61, 0, 0x1B, 0x64, 4, 0x1D, 0x56, 0x42, 0x00]);
+    return new Uint8Array(bytes);
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function sampleTxn() {
+    const last = state.txns.length ? state.txns[state.txns.length - 1] : null;
+    if (last) return last;
+    const q = buildQrPayload();
+    return {
+      id: 'test', no: 0, at: Date.now(),
+      store: { name: state.store.name, addr: state.store.addr, phone: state.store.phone, footer: state.store.footer },
+      wifiText: (state.store.wifiText || '').trim(),
+      qrText: q ? q.text : '', qrCaption: q ? q.caption : '',
+      items: [{ name: 'Tes cetak struk', price: 10000, qty: 1, cat: '', note: 'Contoh catatan' }],
+      subtotal: 10000, discount: 0, total: 10000, method: 'Tunai', cash: 20000, change: 10000
+    };
+  }
+
+  function btSupported() {
+    return ('bluetooth' in navigator) && !!navigator.bluetooth && typeof navigator.bluetooth.requestDevice === 'function';
+  }
+  function btConnected() {
+    return !!(btChar && btDevice && btDevice.gatt && btDevice.gatt.connected);
+  }
+  function updateBtStatus() {
+    if (!btStatus) return;
+    let txt = 'Belum terhubung';
+    let cls = '';
+    if (!btSupported()) { txt = 'Belum didukung di browser ini'; cls = 'off'; }
+    else if (btBusy) { txt = 'Mencari printer…'; cls = 'busy'; }
+    else if (btConnected()) { txt = 'Terhubung: ' + (btName || 'Printer'); cls = 'on'; }
+    else if (btError) { txt = btError; cls = 'err'; }
+    btStatus.textContent = txt;
+    btStatus.className = 'bt-status' + (cls ? ' ' + cls : '');
+    if (btnBtConnect) btnBtConnect.textContent = btConnected() ? 'Ganti printer' : 'Hubungkan printer';
+  }
+  async function btConnect() {
+    if (!btSupported()) {
+      btError = 'Belum didukung di browser ini';
+      updateBtStatus();
+      showToast('Browser ini belum mendukung Bluetooth langsung');
+      return false;
+    }
+    if (btBusy) return false;
+    btBusy = true;
+    btError = '';
+    updateBtStatus();
+    try {
+      const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BT_SERVICES });
+      const server = await device.gatt.connect();
+      const services = await server.getPrimaryServices();
+      const chars = [];
+      for (const svc of services) {
+        try {
+          const list = await svc.getCharacteristics();
+          list.forEach((ch) => chars.push(ch));
+        } catch (err) {}
+      }
+      let chosen = chars.find((ch) => BT_PREF_CHARS.includes(String(ch.uuid).toLowerCase()));
+      if (!chosen) chosen = chars.find((ch) => ch.properties && (ch.properties.write || ch.properties.writeWithoutResponse));
+      if (!chosen) throw new Error('Printer tidak punya jalur tulis — coba RawBT');
+      btDevice = device;
+      btChar = chosen;
+      btName = device.name || 'Printer Bluetooth';
+      if (!btHooked.has(device)) {
+        btHooked.add(device);
+        device.addEventListener('gattserverdisconnected', () => {
+          if (btDevice === device) { btChar = null; updateBtStatus(); }
+        });
+      }
+      btBusy = false;
+      updateBtStatus();
+      showToast('Printer terhubung: ' + btName);
+      return true;
+    } catch (err) {
+      btBusy = false;
+      const nm = err && err.name ? err.name : '';
+      if (nm === 'NotFoundError') {
+        btError = '';
+        updateBtStatus();
+        showToast('Pilih printer di daftar ya');
+      } else {
+        btError = 'Gagal terhubung';
+        updateBtStatus();
+        showToast('Gagal terhubung: ' + (err && err.message ? err.message : 'coba lagi'));
+      }
+      return false;
+    }
+  }
+  async function btSend(bytes) {
+    if (!btChar) throw new Error('Printer belum terhubung');
+    const ch = btChar;
+    for (let i = 0; i < bytes.length; i += 20) {
+      const chunk = bytes.slice(i, i + 20);
+      if (ch.properties && ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === 'function') {
+        await ch.writeValueWithoutResponse(chunk);
+      } else if (typeof ch.writeValue === 'function') {
+        await ch.writeValue(chunk);
+      } else if (typeof ch.writeValueWithoutResponse === 'function') {
+        await ch.writeValueWithoutResponse(chunk);
+      } else {
+        throw new Error('Karakteristik printer tidak bisa ditulis');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 18));
+    }
+  }
+  async function printViaBluetooth(txn) {
+    if (!btSupported()) {
+      showToast('Bluetooth langsung tidak didukung browser ini — buka dialog cetak');
+      setTimeout(() => window.print(), 350);
+      return;
+    }
+    if (!btConnected()) {
+      const ok = await btConnect();
+      if (!ok) return;
+    }
+    const old = btnPrint.textContent;
+    btnPrint.disabled = true;
+    btnPrint.textContent = 'Mengirim…';
+    try {
+      await btSend(escposBytes(txn));
+      showToast('Struk dikirim ke ' + (btName || 'printer'));
+    } catch (err) {
+      showToast('Gagal kirim ke printer: ' + (err && err.message ? err.message : 'coba lagi'));
+      if (!btConnected()) { btChar = null; updateBtStatus(); }
+    } finally {
+      btnPrint.disabled = false;
+      btnPrint.textContent = old;
+    }
+  }
+  function printViaRawbt(txn) {
+    if (!/Android/i.test(navigator.userAgent || '')) {
+      showToast('RawBT hanya untuk Android — buka dialog cetak');
+      setTimeout(() => window.print(), 350);
+      return;
+    }
+    const url = 'intent:base64,' + bytesToBase64(escposBytes(txn)) + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+    showToast('Mengirim ke RawBT…');
+    const a = document.createElement('a');
+    a.href = url;
+    a.style.display = 'none';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { if (a.isConnected) a.remove(); }, 800);
+  }
+  function printCurrentReceipt() {
+    const txn = receiptCtx && receiptCtx.txn;
+    if (!txn) return;
+    const mode = state.store.printerMode || 'browser';
+    if (mode === 'bluetooth') { printViaBluetooth(txn); return; }
+    if (mode === 'rawbt') { printViaRawbt(txn); return; }
+    window.print();
   }
 
   /* ---------- history ---------- */
@@ -1589,6 +2148,14 @@ select.input{padding-right:8px}
     $$('#paneToko .qr-link').forEach((el) => { el.hidden = !link; });
   }
 
+  function syncPrinterFields() {
+    const mode = stPrinterMode.value;
+    panePrinterBrowser.hidden = mode !== 'browser';
+    panePrinterBluetooth.hidden = mode !== 'bluetooth';
+    panePrinterRawbt.hidden = mode !== 'rawbt';
+    updateBtStatus();
+  }
+
   function fillStoreForm() {
     stName.value = state.store.name || '';
     stAddr.value = state.store.addr || '';
@@ -1600,8 +2167,10 @@ select.input{padding-right:8px}
     stQrPass.value = state.store.qrPass || '';
     stQrUrl.value = state.store.qrUrl || '';
     stPaper.value = PAPERS.includes(state.store.paper) ? state.store.paper : '58';
+    stPrinterMode.value = PRINTER_MODES.includes(state.store.printerMode) ? state.store.printerMode : 'browser';
     stName.classList.remove('invalid');
     syncQrFields();
+    syncPrinterFields();
     disarmReset();
   }
 
@@ -1621,10 +2190,48 @@ select.input{padding-right:8px}
     renderHistory();
   }
 
+  /* ---------- PWA: pasang sebagai aplikasi ---------- */
+  const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function refreshInstallUI() {
+    if (btnInstall) btnInstall.hidden = isStandalone() || !(deferredPrompt || isIOS());
+    if (btnInstall2) btnInstall2.hidden = isStandalone();
+  }
+  function openInstallHelp() {
+    const ios = isIOS();
+    installSteps.innerHTML = ios
+      ? '<ol class="install-list"><li>Buka situs ini di <strong>Safari</strong>.</li><li>Ketuk tombol <strong>Bagikan</strong> (ikon kotak dengan panah ke atas).</li><li>Pilih <strong>Tambah ke Layar Utama</strong>, lalu ketuk <strong>Tambah</strong>.</li><li>Buka ikon <strong>Dapur Cilok</strong> di layar utama — tampil seperti aplikasi.</li></ol><p class="pay-note">Di iPhone/iPad, Bluetooth langsung &amp; RawBT tidak didukung browser; gunakan tombol cetak biasa (dialog print) atau aplikasi printer bawaan.</p>'
+      : '<ol class="install-list"><li>Buka menu browser (⋮) di Chrome/Edge.</li><li>Pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.</li><li>Konfirmasi — ikon <strong>Dapur Cilok</strong> akan muncul seperti aplikasi.</li></ol><p class="pay-note">Tombol “Pasang app” muncul otomatis di Chrome/Edge setelah situs dibuka lewat HTTPS; di Android bisa juga lewat menu ⋮ → Instal aplikasi.</p>';
+    openModal('installModal', '[data-close]');
+  }
+  async function promptInstall() {
+    if (deferredPrompt) {
+      const ev = deferredPrompt;
+      deferredPrompt = null;
+      try { ev.prompt(); await ev.userChoice; } catch (err) {}
+      refreshInstallUI();
+      return;
+    }
+    openInstallHelp();
+  }
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; refreshInstallUI(); });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    refreshInstallUI();
+    showToast('Aplikasi terpasang!');
+  });
+  if (btnInstall) btnInstall.addEventListener('click', promptInstall);
+  if (btnInstall2) btnInstall2.addEventListener('click', promptInstall);
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+
   /* ---------- events ---------- */
   // catalog
   searchInput.addEventListener('input', () => {
-    renderProducts();
+    renderProducts(true);
     scrollCatalogTop();
   });
   chipsEl.addEventListener('click', (e) => {
@@ -1632,20 +2239,22 @@ select.input{padding-right:8px}
     if (!chip) return;
     activeCat = chip.dataset.cat || 'Semua';
     renderChips();
-    renderProducts();
+    renderProducts(true);
     scrollCatalogTop();
     const active = chipsEl.querySelector('.chip[aria-pressed="true"]');
     if (active && active.scrollIntoView) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
   gridEl.addEventListener('click', (e) => {
     const card = e.target.closest('.product');
-    if (card) addToCart(card.dataset.id);
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    if (addToCart(card.dataset.id)) flyToCart(rect);
   });
   btnResetFilter.addEventListener('click', () => {
     searchInput.value = '';
     activeCat = 'Semua';
     renderChips();
-    renderProducts();
+    renderProducts(true);
     scrollCatalogTop();
     searchInput.focus();
   });
@@ -1730,7 +2339,7 @@ select.input{padding-right:8px}
   scrim.addEventListener('click', closeCart);
   btnCloseCart.addEventListener('click', closeCart);
   window.addEventListener('resize', () => {
-    if (window.innerWidth > 960 && cartEl.classList.contains('open')) closeCart();
+    if (window.innerWidth > 819 && cartEl.classList.contains('open')) closeCart();
   });
 
   // header
@@ -1774,9 +2383,16 @@ select.input{padding-right:8px}
     if (payMethod === 'tunai' && payCash < payTotal) return;
     confirmPayment();
   });
+  qrisCard.addEventListener('click', openQrisZoom);
+  qrisCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openQrisZoom(); }
+  });
+  btnQrisZoomClose.addEventListener('click', closeQrisZoom);
+  qrisZoom.addEventListener('click', (e) => { if (e.target === qrisZoom) closeQrisZoom(); });
 
   // receipt
-  btnPrint.addEventListener('click', () => { window.print(); });
+  btnPrint.addEventListener('click', printCurrentReceipt);
+  btnPrintAlt.addEventListener('click', () => { window.print(); });
   btnReceiptDone.addEventListener('click', () => {
     if (receiptCtx && receiptCtx.fromHistory) {
       closeModal('receiptModal');
@@ -1897,14 +2513,20 @@ select.input{padding-right:8px}
       qrSsid: stQrSsid.value.trim(),
       qrPass: stQrPass.value,
       qrUrl,
-      paper: PAPERS.includes(stPaper.value) ? stPaper.value : '58'
+      paper: PAPERS.includes(stPaper.value) ? stPaper.value : '58',
+      printerMode: PRINTER_MODES.includes(stPrinterMode.value) ? stPrinterMode.value : 'browser'
     };
     persist();
     applyStore();
     syncQrFields();
+    syncPrinterFields();
     showToast('Pengaturan toko disimpan');
   });
   stQrMode.addEventListener('change', syncQrFields);
+  stPrinterMode.addEventListener('change', syncPrinterFields);
+  btnBtConnect.addEventListener('click', () => { btConnect(); });
+  btnBtTest.addEventListener('click', () => { printViaBluetooth(sampleTxn()); });
+  btnRawbtTest.addEventListener('click', () => { printViaRawbt(sampleTxn()); });
   stName.addEventListener('input', () => stName.classList.remove('invalid'));
   btnResetDemo.addEventListener('click', () => {
     if (!resetArmed) {
@@ -1938,6 +2560,11 @@ select.input{padding-right:8px}
     if (bd) closeModal(bd.id);
   });
   document.addEventListener('keydown', (e) => {
+    if (!qrisZoom.hidden) {
+      if (e.key === 'Escape') { closeQrisZoom(); e.preventDefault(); }
+      else if (e.key === 'Tab') { e.preventDefault(); btnQrisZoomClose.focus(); }
+      return;
+    }
     if (e.key === 'Escape') {
       if (modalStack.length) { closeModal(); e.preventDefault(); }
       else if (document.body.classList.contains('drawer-open')) { closeCart(); e.preventDefault(); }
@@ -1975,12 +2602,16 @@ select.input{padding-right:8px}
   renderCatOptions();
   applyStore();
   renderChips();
-  renderProducts();
+  renderProducts(true);
   renderCart();
   renderHistory();
   tickClock();
   setInterval(tickClock, 15000);
   updateSaveState();
+  refreshInstallUI();
+  const viewParam = new URLSearchParams(location.search).get('view');
+  if (viewParam === 'riwayat') setTimeout(openHistory, 350);
+  else if (viewParam === 'kelola') setTimeout(openManage, 350);
 })();
 </script>
 </body>
