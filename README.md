@@ -2,6 +2,8 @@
 
 Aplikasi kasir (POS) ringan untuk **Dapur Cilok** — warung seblak, cilok, mie pedas & nasi lalapan. Satu halaman HTML, tanpa server, data tersimpan di browser perangkat, dan struk bisa dicetak ke printer thermal 58mm / 80mm.
 
+**Live:** https://dapur-cilok-kasir.vercel.app · **Repo:** https://github.com/mocasus/dapur-cilok-kasir (deploy otomatis ke Vercel setiap push ke `main`).
+
 ## Fitur
 
 - Katalog 61 menu asli Dapur Cilok lengkap dengan kategori, deskripsi, dan harga.
