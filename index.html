@@ -54,8 +54,10 @@ body.modal-open{overflow:hidden}
 .brand{display:flex; align-items:center; gap:12px; min-width:0}
 .brand-logo{height:44px; width:auto; display:block; flex:none; filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 .brand-text{min-width:0}
+.brand-title-row{display:flex; align-items:center; gap:8px; min-width:0}
 .brand-kicker{margin:0; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--ember); line-height:1.2}
 .brand h1{margin:1px 0 0; font-family:var(--display); font-size:19px; font-weight:800; letter-spacing:-.02em; line-height:1.2; color:#FFF8EE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.since-tag{flex:none; padding:2px 7px; border:1px solid rgba(242,160,61,.42); border-radius:999px; color:var(--ember); font-size:9px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; line-height:1.35; white-space:nowrap}
 .topbar-right{display:flex; align-items:center; gap:6px; flex:none}
 .save-state{display:inline-flex; align-items:center; gap:6px; margin-right:8px; font-size:11.5px; color:rgba(248,239,228,.6); white-space:nowrap}
 .save-dot{width:6px; height:6px; border-radius:50%; background:#7FC08F; flex:none}
@@ -70,7 +72,7 @@ body.modal-open{overflow:hidden}
 .pos{flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 388px}
 
 /* ---------- Catalog ---------- */
-.catalog{min-height:0; overflow-y:auto; padding:22px 26px 36px}
+.catalog{--pad-x:26px; min-height:0; overflow-y:auto; padding:22px var(--pad-x) 36px}
 .filter-bar{display:flex; flex-direction:column; gap:12px; margin-bottom:14px}
 .search{position:relative; display:flex; align-items:center}
 .search svg{position:absolute; left:13px; width:16px; height:16px; color:var(--muted); pointer-events:none}
@@ -138,6 +140,16 @@ body.modal-open{overflow:hidden}
 .note-input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(209,59,30,.10)}
 .note-done{flex:none; height:32px; padding:0 11px; border:0; border-radius:8px; background:var(--ink); color:#fff; font-size:11.5px; font-weight:600}
 .note-done:hover{background:#3B2B21}
+.note-suggest{margin-top:8px; display:flex; flex-direction:column; gap:6px}
+.level-pick{display:flex; align-items:center; gap:4px}
+.np-label{font-size:10.5px; font-weight:600; color:var(--muted); margin-right:2px}
+.lvl-btn{min-width:28px; height:28px; padding:0 5px; border:1px solid var(--line); border-radius:8px; background:var(--surface); font-size:11px; font-weight:700; color:var(--ink-soft); font-variant-numeric:tabular-nums}
+.lvl-btn:hover{border-color:var(--accent); color:var(--accent)}
+.lvl-btn.on{background:var(--accent); border-color:var(--accent); color:#fff}
+.flavor-pick{display:flex; flex-wrap:wrap; gap:5px}
+.flv-btn{height:28px; padding:0 9px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:10.5px; font-weight:600; color:var(--ink-soft); white-space:nowrap}
+.flv-btn:hover{border-color:var(--accent); color:var(--accent)}
+.flv-btn.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:700}
 
 .cart-empty{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:24px 30px 44px; text-align:center}
 .cart-empty strong{font-family:var(--display); font-size:17px; font-weight:700}
@@ -173,7 +185,7 @@ body.modal-open{overflow:hidden}
 
 /* ---------- Modals ---------- */
 .modal-backdrop{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-start; justify-content:center; padding:18px; overflow-y:auto; background:rgba(24,14,8,.55); animation:fadeIn .16s ease-out}
-.modal{position:relative; width:100%; max-width:440px; margin:auto; padding:22px; border-radius:var(--radius-l); background:var(--surface); box-shadow:0 24px 60px rgba(20,10,4,.32); animation:popIn .18s cubic-bezier(.2,.7,.3,1)}
+.modal{position:relative; width:100%; max-width:440px; max-height:calc(100dvh - 36px); overflow-y:auto; overscroll-behavior:contain; margin:auto; padding:22px; border-radius:var(--radius-l); background:var(--surface); box-shadow:0 24px 60px rgba(20,10,4,.32); animation:popIn .18s cubic-bezier(.2,.7,.3,1)}
 .modal.wide{max-width:540px}
 .modal-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px}
 .modal-head h2{margin:0; font-family:var(--display); font-size:26px; font-weight:800; letter-spacing:-.03em; line-height:1.12; font-variant-numeric:tabular-nums}
@@ -206,6 +218,7 @@ body.modal-open{overflow:hidden}
 .quick{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0 12px}
 .quick button{height:34px; padding:0 12px; border:1px solid var(--line); border-radius:9px; background:transparent; font-size:12px; font-weight:600; color:var(--ink-soft); font-variant-numeric:tabular-nums}
 .quick button:hover{background:var(--surface-2); border-color:var(--line-strong)}
+.quick button[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:#fff}
 .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:7px}
 .keypad button{height:44px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:16px; font-weight:600; font-variant-numeric:tabular-nums}
 .keypad button:hover{background:var(--surface-2)}
@@ -224,21 +237,28 @@ body.modal-open{overflow:hidden}
 
 /* Receipt */
 .receipt-modal{width:100%; max-width:360px; margin:auto; animation:popIn .18s cubic-bezier(.2,.7,.3,1)}
-.receipt-paper{padding:22px 20px 18px; border-radius:6px; background:#FFFDF8; color:#1B1B19; font-family:var(--mono); font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums; box-shadow:0 20px 50px rgba(20,10,4,.32)}
-.rcpt-store{text-align:center; font-size:1.38em; font-weight:700; letter-spacing:.01em}
-.rcpt-addr{margin-top:2px; text-align:center; font-size:.88em; color:#55534D}
+.receipt-paper{padding:24px 20px 20px; border-radius:6px; background:#FFFDF8; color:#1B1B19; font-family:var(--mono); font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums; box-shadow:0 20px 50px rgba(20,10,4,.32)}
+.rcpt-store{text-align:center; font-size:1.42em; font-weight:700; letter-spacing:.04em; text-transform:uppercase}
+.rcpt-since{margin-top:1px; text-align:center; font-size:.8em; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:#6A655C}
+.rcpt-addr{margin-top:3px; text-align:center; font-size:.88em; color:#55534D}
 .rcpt-rule{border-top:1px dashed #B9B2A4; margin:10px 0}
 .rcpt-meta{display:flex; justify-content:space-between; gap:10px; font-size:.88em; color:#44423D}
 .rcpt-items{list-style:none; margin:0; padding:0}
-.rcpt-items li{margin:0 0 7px}
+.rcpt-items li{margin:0 0 8px}
 .rcpt-items li:last-child{margin-bottom:0}
 .ri-row{display:flex; justify-content:space-between; gap:10px}
 .ri-row span:last-child{white-space:nowrap}
-.ri-unit{margin-top:1px; font-size:.84em; color:#6E6A61}
-.ri-note{margin-top:1px; padding-left:10px; font-size:.84em; color:#55534D}
+.ri-unit{margin-top:1px; font-size:.82em; color:#6E6A61}
+.ri-note{margin-top:1px; padding-left:10px; font-size:.84em; color:#4C4A44}
 .rcpt-row{display:flex; justify-content:space-between; gap:10px; margin:2px 0}
-.rcpt-total{margin:5px 0; font-size:1.16em; font-weight:700}
-.rcpt-footer{text-align:center; font-size:.9em; line-height:1.5; color:#55534D; white-space:pre-line}
+.rcpt-total-box{margin:8px 0 5px; padding:5px 0; border-top:1.5px solid #1B1B19; border-bottom:1.5px solid #1B1B19}
+.rcpt-total{margin:0; font-size:1.2em; font-weight:700; letter-spacing:.01em}
+.rcpt-paid{width:max-content; margin:11px auto 0; padding:2px 11px; border:1.5px solid #1B1B19; border-radius:3px; font-size:.9em; font-weight:700; letter-spacing:.2em; transform:rotate(-2deg)}
+.rcpt-footer{margin-top:10px; text-align:center; font-size:.9em; line-height:1.5; color:#55534D; white-space:pre-line}
+.rcpt-wifi{margin-top:8px; padding-top:7px; border-top:1px dashed #B9B2A4; text-align:center; font-size:.88em; font-weight:700; line-height:1.5; color:#33312C; white-space:pre-line}
+.rcpt-qr{width:118px; margin:12px auto 5px}
+.rcpt-qr svg{display:block; width:100%; height:auto}
+.rcpt-qr-cap{text-align:center; font-size:.82em; line-height:1.4; color:#55534D}
 .receipt-actions{display:flex; gap:9px; margin-top:12px}
 .receipt-actions button{flex:1; height:46px; padding:0 12px; font-size:13px}
 .receipt-actions .btn-secondary{background:#FBF5EB; border-color:#FBF5EB; color:var(--ink)}
@@ -296,7 +316,12 @@ select.input{padding-right:8px}
 .pm-actions .del:hover{background:var(--danger-soft); color:var(--danger)}
 .btn-text{height:32px; padding:0 10px; border:0; border-radius:8px; background:transparent; font-size:12.5px; font-weight:600; color:var(--muted)}
 .btn-text:hover{background:var(--surface-2); color:var(--ink)}
-.settings{display:flex; flex-direction:column; gap:12px}
+.settings{display:flex; flex-direction:column; gap:16px}
+.set-section{display:flex; flex-direction:column; gap:10px}
+.set-section + .set-section{padding-top:14px; border-top:1px solid var(--line)}
+.set-title{margin:0; font-size:10px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--accent)}
+.field-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.field-grid .span-2{grid-column:1/-1}
 .field label{display:block; margin-bottom:5px; font-size:11.5px; font-weight:600; color:var(--ink-soft)}
 .field .hint{margin:4px 0 0; font-size:10.5px; color:var(--muted); line-height:1.45}
 .settings .btn-primary{align-self:flex-start; height:42px; padding:0 18px; font-size:13px}
@@ -320,7 +345,11 @@ select.input{padding-right:8px}
 }
 @media (min-width:861px) and (max-width:1040px){
   .pos{grid-template-columns:minmax(0,1fr) 344px}
-  .catalog{padding:20px 20px 32px}
+  .catalog{--pad-x:20px; padding:20px var(--pad-x) 32px}
+}
+@media (min-width:961px){
+  .catalog{padding-top:12px}
+  .filter-bar{position:sticky; top:0; z-index:8; margin:0 calc(var(--pad-x) * -1) 12px; padding:10px var(--pad-x) 11px; background:var(--bg); box-shadow:0 14px 16px -14px rgba(36,23,15,.32)}
 }
 @media (max-width:960px){
   :root{--topbar-h:62px}
@@ -357,7 +386,7 @@ select.input{padding-right:8px}
   .mb-total{font-size:15px; font-weight:700; font-variant-numeric:tabular-nums}
   .mb-cta{padding:10px 14px; border-radius:10px; background:var(--accent); color:#fff; font-size:12.5px; font-weight:700; white-space:nowrap}
   .modal-backdrop{padding:12px}
-  .modal{padding:18px; border-radius:17px}
+  .modal{padding:18px; border-radius:17px; max-height:calc(100dvh - 24px)}
   .receipt-modal{max-width:340px}
   #toast{bottom:84px}
 }
@@ -367,6 +396,9 @@ select.input{padding-right:8px}
   .keypad button{height:42px}
   .brand h1{font-size:16px}
   .brand-logo{height:34px}
+  .since-tag{display:none}
+  .field-grid{grid-template-columns:1fr}
+  .field-grid .span-2{grid-column:auto}
 }
 @media (max-width:430px){
   .clock{display:none}
@@ -385,9 +417,16 @@ select.input{padding-right:8px}
   .app, .mobile-bar, .scrim, .modal-backdrop, #toast{display:none !important}
   #printArea{display:block !important}
   #printArea .receipt-paper{width:48mm; margin:0 auto; padding:0; border-radius:0; background:#fff; color:#000; box-shadow:none; font-family:var(--mono); font-size:8.5pt; line-height:1.5}
+  html[data-paper="76"] #printArea .receipt-paper{width:64mm; font-size:9.5pt}
   html[data-paper="80"] #printArea .receipt-paper{width:72mm; font-size:10pt}
-  #printArea .rcpt-addr, #printArea .rcpt-meta, #printArea .rcpt-footer, #printArea .ri-unit, #printArea .ri-note{color:#000}
-  #printArea .rcpt-rule{border-top-color:#000}
+  html[data-paper="a4"] #printArea .receipt-paper{width:84mm; font-size:10.5pt}
+  html[data-paper="a4"] #printArea{padding-top:10mm}
+  #printArea .rcpt-addr, #printArea .rcpt-meta, #printArea .rcpt-footer, #printArea .rcpt-wifi, #printArea .ri-unit, #printArea .ri-note, #printArea .rcpt-qr-cap, #printArea .rcpt-since{color:#000}
+  #printArea .rcpt-rule, #printArea .rcpt-wifi{border-top-color:#000}
+  #printArea .rcpt-total-box, #printArea .rcpt-paid{border-color:#000}
+  #printArea .rcpt-qr{width:22mm; margin:3mm auto 1mm}
+  html[data-paper="76"] #printArea .rcpt-qr, html[data-paper="80"] #printArea .rcpt-qr{width:26mm}
+  html[data-paper="a4"] #printArea .rcpt-qr{width:30mm}
 }
 </style>
 </head>
@@ -398,7 +437,10 @@ select.input{padding-right:8px}
       <img class="brand-logo" src="assets/logo-dapur-cilok.webp" alt="Logo Dapur Cilok" width="47" height="35">
       <div class="brand-text">
         <p class="brand-kicker">Kasir warung</p>
-        <h1 id="storeName">Dapur Cilok</h1>
+        <div class="brand-title-row">
+          <h1 id="storeName">Dapur Cilok</h1>
+          <span class="since-tag">Since 2022</span>
+        </div>
       </div>
     </div>
     <div class="topbar-right">
@@ -573,17 +615,40 @@ select.input{padding-right:8px}
     </div>
     <div id="paneToko" hidden>
       <div class="settings">
-        <div class="field"><label for="stName">Nama toko</label><input class="input" id="stName" type="text" autocomplete="off"></div>
-        <div class="field"><label for="stAddr">Alamat atau keterangan</label><input class="input" id="stAddr" type="text" placeholder="Tampil di bawah nama toko pada struk" autocomplete="off"></div>
-        <div class="field"><label for="stPhone">Nomor telepon</label><input class="input" id="stPhone" type="text" placeholder="Opsional, tampil di struk" autocomplete="off"></div>
-        <div class="field"><label for="stFooter">Catatan kaki struk</label><textarea class="input" id="stFooter" rows="2"></textarea></div>
-        <div class="field">
-          <label for="stPaper">Ukuran kertas struk</label>
-          <select class="input" id="stPaper">
-            <option value="58">58mm — thermal kecil</option>
-            <option value="80">80mm — thermal besar</option>
-          </select>
-          <p class="hint">Dipakai saat mencetak struk dari browser. Untuk printer thermal, pilih ukuran kertas yang sama di setelan printer.</p>
+        <div class="set-section">
+          <h3 class="set-title">Identitas toko</h3>
+          <div class="field-grid">
+            <div class="field"><label for="stName">Nama toko</label><input class="input" id="stName" type="text" autocomplete="off"></div>
+            <div class="field"><label for="stPhone">Nomor telepon</label><input class="input" id="stPhone" type="text" placeholder="Opsional, tampil di struk" autocomplete="off"></div>
+            <div class="field span-2"><label for="stAddr">Alamat atau keterangan</label><input class="input" id="stAddr" type="text" placeholder="Tampil di bawah nama toko pada struk" autocomplete="off"></div>
+            <div class="field span-2"><label for="stFooter">Catatan kaki struk</label><textarea class="input" id="stFooter" rows="2"></textarea></div>
+          </div>
+        </div>
+        <div class="set-section">
+          <h3 class="set-title">Struk &amp; QR</h3>
+          <div class="field-grid">
+            <div class="field span-2"><label for="stWifiText">Teks WiFi di struk</label><input class="input" id="stWifiText" type="text" maxlength="80" placeholder="Contoh: Wifi DAPUR CILOK : followdapurcilok" autocomplete="off"><p class="hint">Tampil di atas QR. Kosongkan kalau tidak mau ditampilkan.</p></div>
+            <div class="field span-2">
+              <label for="stQrMode">QR di bawah struk</label>
+              <select class="input" id="stQrMode">
+                <option value="wifi">WiFi toko — scan untuk connect</option>
+                <option value="link">Tautan — scan untuk buka URL</option>
+              </select>
+            </div>
+            <div class="field qr-wifi"><label for="stQrSsid">Nama WiFi (SSID)</label><input class="input" id="stQrSsid" type="text" maxlength="64" autocomplete="off"></div>
+            <div class="field qr-wifi"><label for="stQrPass">Password WiFi</label><input class="input" id="stQrPass" type="text" maxlength="64" autocomplete="off"></div>
+            <div class="field span-2 qr-link" hidden><label for="stQrUrl">URL tautan</label><input class="input" id="stQrUrl" type="url" maxlength="300" placeholder="https://..." autocomplete="off"><p class="hint">Bisa tautan menu, Instagram, atau WhatsApp.</p></div>
+            <div class="field span-2">
+              <label for="stPaper">Ukuran kertas struk</label>
+              <select class="input" id="stPaper">
+                <option value="58">58mm — thermal kecil (disarankan)</option>
+                <option value="76">76mm — thermal sedang</option>
+                <option value="80">80mm — thermal besar</option>
+                <option value="a4">A4 / Letter — printer biasa</option>
+              </select>
+              <p class="hint">Semua jenis printer didukung lewat dialog cetak browser. 58mm paling pas untuk printer thermal toko; pilih 76mm/80mm untuk thermal besar, atau A4/Letter untuk printer biasa.</p>
+            </div>
+          </div>
         </div>
         <p class="pay-note">Perubahan diterapkan pada struk transaksi berikutnya. Data tersimpan otomatis di browser ini.</p>
         <button class="btn-primary" id="btnSaveStore" type="button">Simpan pengaturan</button>
@@ -600,6 +665,7 @@ select.input{padding-right:8px}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="printArea" aria-hidden="true"></div>
 
+<script src="assets/qrcode.js"></script>
 <script>
 (() => {
   'use strict';
@@ -690,8 +756,14 @@ select.input{padding-right:8px}
     addr: 'Desa Peting, Randublatung, Jawa Tengah',
     phone: '0821-3716-0256',
     footer: 'Terima kasih sudah mampir! Sampai jumpa lagi.',
+    wifiText: 'Wifi DAPUR CILOK : followdapurcilok',
+    qrMode: 'wifi',
+    qrSsid: 'DAPUR CILOK',
+    qrPass: 'followdapurcilok',
+    qrUrl: 'https://dapurcilok.lovable.app',
     paper: '58'
   };
+  const PAPERS = ['58', '76', '80', 'a4'];
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const defaults = () => ({ store: clone(DEFAULT_STORE), products: clone(DEFAULT_PRODUCTS), cart: {}, notes: {}, discount: 0, txns: [] });
 
@@ -703,7 +775,12 @@ select.input{padding-right:8px}
       base.store.addr = typeof raw.store.addr === 'string' ? raw.store.addr : base.store.addr;
       base.store.phone = typeof raw.store.phone === 'string' ? raw.store.phone : base.store.phone;
       base.store.footer = typeof raw.store.footer === 'string' ? raw.store.footer : base.store.footer;
-      base.store.paper = raw.store.paper === '80' ? '80' : '58';
+      base.store.wifiText = typeof raw.store.wifiText === 'string' ? raw.store.wifiText : base.store.wifiText;
+      base.store.qrMode = raw.store.qrMode === 'link' ? 'link' : 'wifi';
+      base.store.qrSsid = typeof raw.store.qrSsid === 'string' ? raw.store.qrSsid : base.store.qrSsid;
+      base.store.qrPass = typeof raw.store.qrPass === 'string' ? raw.store.qrPass : base.store.qrPass;
+      base.store.qrUrl = typeof raw.store.qrUrl === 'string' ? raw.store.qrUrl : base.store.qrUrl;
+      base.store.paper = PAPERS.includes(raw.store.paper) ? raw.store.paper : '58';
     }
     if (Array.isArray(raw.products)) {
       base.products = raw.products
@@ -742,6 +819,9 @@ select.input{padding-right:8px}
             phone: String(t.store.phone || ''),
             footer: String(t.store.footer || '')
           },
+          wifiText: typeof t.wifiText === 'string' ? t.wifiText.slice(0, 200) : '',
+          qrText: typeof t.qrText === 'string' ? t.qrText.slice(0, 600) : '',
+          qrCaption: typeof t.qrCaption === 'string' ? t.qrCaption.slice(0, 80) : '',
           items: t.items
             .filter((i) => i && typeof i.name === 'string' && Number.isFinite(i.price) && Number.isFinite(i.qty) && i.qty > 0)
             .map((i) => ({
@@ -787,6 +867,7 @@ select.input{padding-right:8px}
 
   /* ---------- elements ---------- */
   const storeName = $('#storeName');
+  const catalogEl = $('.catalog');
   const saveState = $('#saveState');
   const saveText = $('#saveText');
   const clockTime = $('#clockTime');
@@ -854,6 +935,11 @@ select.input{padding-right:8px}
   const stPhone = $('#stPhone');
   const stFooter = $('#stFooter');
   const stPaper = $('#stPaper');
+  const stWifiText = $('#stWifiText');
+  const stQrMode = $('#stQrMode');
+  const stQrSsid = $('#stQrSsid');
+  const stQrPass = $('#stQrPass');
+  const stQrUrl = $('#stQrUrl');
   const btnSaveStore = $('#btnSaveStore');
   const btnResetDemo = $('#btnResetDemo');
   const toastEl = $('#toast');
@@ -871,6 +957,66 @@ select.input{padding-right:8px}
     } catch (err) {
       if (storageOK) { storageOK = false; updateSaveState(); }
     }
+  }
+
+  /* ---------- catatan item ---------- */
+  const LEVELS = ['0', '1', '2', '3', '4', '5'];
+  const FLAVORS = ['Njedir', 'Juara', 'Jawara', 'Anak'];
+
+  function notePlaceholder(p) {
+    if (p.cat === 'Mie') return 'Mis. Level 3, Mie Juara';
+    if (p.cat === 'Seblak & Cilok') return 'Mis. Level 4, tanpa ceker';
+    return 'Tulis catatan…';
+  }
+
+  function noteSuggestHtml(p) {
+    const isMie = p.cat === 'Mie';
+    const isSeblak = p.cat === 'Seblak & Cilok';
+    if (!isMie && !isSeblak) return '';
+    const note = state.notes[p.id] || '';
+    const level = (note.match(/\blevel\s*([0-5])\b/i) || [])[1];
+    let html = '<div class="note-suggest">';
+    html += '<div class="level-pick" role="group" aria-label="Level pedas"><span class="np-label">Level</span>';
+    LEVELS.forEach((n) => {
+      const on = level === n;
+      html += `<button type="button" class="lvl-btn${on ? ' on' : ''}" data-act="note-level" data-level="${n}" aria-pressed="${on}">${n}</button>`;
+    });
+    html += '</div>';
+    if (isMie) {
+      const fm = note.match(/\bmie\s+(njedir|juara|jawara|anak)\b/i);
+      const onF = fm ? fm[1].toLowerCase() : '';
+      html += '<div class="flavor-pick" role="group" aria-label="Varian rasa">';
+      FLAVORS.forEach((f) => {
+        const on = onF === f.toLowerCase();
+        html += `<button type="button" class="flv-btn${on ? ' on' : ''}" data-act="note-flavor" data-flavor="${f}" aria-pressed="${on}">${f}</button>`;
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function applyNoteChoice(id, kind, value) {
+    let note = state.notes[id] || '';
+    if (kind === 'level') {
+      const re = /\blevel\s*([0-5])\b/ig;
+      const already = [...note.matchAll(re)].some((m) => m[1] === String(value));
+      note = note.replace(re, ' ');
+      if (!already) note += ', Level ' + value;
+    } else {
+      const flavorRe = /\bmie\s+(njedir|juara|jawara|anak)\b/ig;
+      const already = new RegExp('\\bmie\\s+' + value + '\\b', 'i').test(note);
+      note = note.replace(flavorRe, ' ');
+      if (!already) note += ', Mie ' + value;
+    }
+    const rank = (s) => (/^level\s*[0-5]$/i.test(s) ? 0 : /^mie\s+(njedir|juara|jawara|anak)$/i.test(s) ? 1 : 2);
+    const parts = note.split(',').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    parts.sort((a, b) => rank(a) - rank(b));
+    note = parts.join(', ');
+    if (note) state.notes[id] = note; else delete state.notes[id];
+    editingNoteId = id;
+    persist();
+    renderCart();
   }
 
   /* ---------- totals ---------- */
@@ -892,7 +1038,7 @@ select.input{padding-right:8px}
     const name = state.store.name || 'Kasir';
     storeName.textContent = name;
     document.title = name + ' · Kasir';
-    document.documentElement.dataset.paper = state.store.paper === '80' ? '80' : '58';
+    document.documentElement.dataset.paper = PAPERS.includes(state.store.paper) ? state.store.paper : '58';
   }
   function tickClock() {
     const d = new Date();
@@ -996,7 +1142,7 @@ select.input{padding-right:8px}
         </div>
         <div class="ci-note-row">
           ${isEditing
-            ? `<div class="ci-note"><input class="note-input" data-id="${esc(p.id)}" type="text" maxlength="100" placeholder="Mis. level 3, Mie Juara" value="${esc(state.notes[p.id] || '')}" aria-label="Catatan untuk ${esc(p.name)}"><button type="button" class="note-done" data-act="note-done">Selesai</button></div>`
+            ? `<div class="ci-note"><input class="note-input" data-id="${esc(p.id)}" type="text" maxlength="100" placeholder="${esc(notePlaceholder(p))}" value="${esc(state.notes[p.id] || '')}" aria-label="Catatan untuk ${esc(p.name)}"><button type="button" class="note-done" data-act="note-done">Selesai</button></div>${noteSuggestHtml(p)}`
             : `<button type="button" class="note-btn${note ? ' has-note' : ''}" data-act="note" data-id="${esc(p.id)}">${note ? 'Catatan · ' + esc(note) : '+ Tambah catatan'}</button>`}
         </div>
       </li>`;
@@ -1038,6 +1184,10 @@ select.input{padding-right:8px}
     persist();
     renderCart();
     renderProducts();
+  }
+
+  function scrollCatalogTop() {
+    if (window.innerWidth > 960 && catalogEl) catalogEl.scrollTop = 0;
   }
 
   /* ---------- drawer ---------- */
@@ -1124,6 +1274,7 @@ select.input{padding-right:8px}
     if (payMethod === 'tunai') {
       confirmPay.textContent = 'Terima pembayaran';
       confirmPay.disabled = payCash < payTotal;
+      $$('#quickAmounts [data-amount]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.amount) === payCash)));
       changeLine.className = 'change-line';
       if (payCash <= 0) {
         changeLine.classList.add('muted');
@@ -1184,6 +1335,7 @@ select.input{padding-right:8px}
     const isQris = payMethod === 'qris';
     const now = Date.now();
     const nextNo = state.txns.reduce((m, x) => Math.max(m, Number(x.no) || 0), 0) + 1;
+    const qrPayload = buildQrPayload();
     const txn = {
       id: 't' + now.toString(36) + Math.random().toString(36).slice(2, 6),
       no: nextNo,
@@ -1194,6 +1346,9 @@ select.input{padding-right:8px}
         phone: state.store.phone,
         footer: state.store.footer
       },
+      wifiText: (state.store.wifiText || '').trim(),
+      qrText: qrPayload ? qrPayload.text : '',
+      qrCaption: qrPayload ? qrPayload.caption : '',
       items: t.items.map((x) => ({ name: x.p.name, price: x.p.price, qty: x.qty, cat: x.p.cat, note: x.note })),
       subtotal: t.subtotal,
       discount: t.discount,
@@ -1216,19 +1371,58 @@ select.input{padding-right:8px}
   }
 
   /* ---------- receipt ---------- */
+  function buildQrPayload() {
+    const s = state.store;
+    if (s.qrMode === 'link') {
+      let url = (s.qrUrl || '').trim();
+      if (!url) return null;
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+      return { text: url, caption: 'Scan untuk buka tautan' };
+    }
+    const ssid = (s.qrSsid || '').trim();
+    if (!ssid) return null;
+    const pass = s.qrPass || '';
+    const escWifi = (v) => String(v).replace(/([\\;,:"])/g, '\\$1');
+    const payload = 'WIFI:T:' + (pass ? 'WPA' : 'nopass') + ';S:' + escWifi(ssid) + (pass ? ';P:' + escWifi(pass) : '') + ';;';
+    return { text: payload, caption: 'Scan untuk connect ke WiFi' };
+  }
+
+  function qrSvg(text) {
+    if (!text || typeof qrcode !== 'function') return '';
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      const n = qr.getModuleCount();
+      const quiet = 4;
+      const size = n + quiet * 2;
+      let d = '';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (qr.isDark(r, c)) d += 'M' + (c + quiet) + ' ' + (r + quiet) + 'h1v1h-1z';
+        }
+      }
+      const px = size * 4;
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + px + '" height="' + px + '" viewBox="0 0 ' + size + ' ' + size + '" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" role="img" aria-label="Kode QR"><rect width="' + size + '" height="' + size + '" fill="#ffffff"/><path d="' + d + '" fill="#000000"/></svg>';
+    } catch (err) { return ''; }
+  }
+
   function buildReceiptHTML(txn) {
     const d = new Date(txn.at);
     const no = padNo(txn.no);
+    const itemCount = txn.items.reduce((s, i) => s + i.qty, 0);
     const itemsHtml = txn.items.map((i) => `
       <li>
-        <div class="ri-row"><span>${i.qty}× ${esc(i.name)}</span><span>${fmtRp(i.price * i.qty)}</span></div>
-        ${i.qty > 1 ? `<div class="ri-unit">${fmtRp(i.price)} / item</div>` : ''}
+        <div class="ri-row"><span>${i.qty}× ${esc(i.name)}</span><span>${fmtNum(i.price * i.qty)}</span></div>
+        ${i.qty > 1 ? `<div class="ri-unit">${fmtNum(i.price)} × ${i.qty}</div>` : ''}
         ${i.note ? `<div class="ri-note">Catatan: ${esc(i.note)}</div>` : ''}
       </li>`).join('');
     const footer = txn.store.footer || 'Terima kasih sudah berbelanja!';
+    const qr = txn.qrText ? qrSvg(txn.qrText) : '';
     return `
       <div class="rcpt">
         <div class="rcpt-store">${esc(txn.store.name || 'Toko')}</div>
+        <div class="rcpt-since">Since 2022</div>
         ${txn.store.addr ? `<div class="rcpt-addr">${esc(txn.store.addr)}</div>` : ''}
         ${txn.store.phone ? `<div class="rcpt-addr">Telp. ${esc(txn.store.phone)}</div>` : ''}
         <div class="rcpt-rule"></div>
@@ -1237,13 +1431,16 @@ select.input{padding-right:8px}
         <div class="rcpt-rule"></div>
         <ul class="rcpt-items">${itemsHtml}</ul>
         <div class="rcpt-rule"></div>
-        <div class="rcpt-row"><span>Subtotal</span><span>${fmtRp(txn.subtotal)}</span></div>
-        ${txn.discount > 0 ? `<div class="rcpt-row"><span>Diskon</span><span>− ${fmtRp(txn.discount)}</span></div>` : ''}
-        <div class="rcpt-row rcpt-total"><span>Total</span><span>${fmtRp(txn.total)}</span></div>
-        <div class="rcpt-row"><span>${txn.method === 'QRIS' ? 'QRIS' : 'Tunai'}</span><span>${fmtRp(txn.cash)}</span></div>
-        <div class="rcpt-row"><span>Kembali</span><span>${txn.method === 'QRIS' ? '—' : fmtRp(txn.change)}</span></div>
+        <div class="rcpt-row"><span>Subtotal (${itemCount} item)</span><span>${fmtNum(txn.subtotal)}</span></div>
+        ${txn.discount > 0 ? `<div class="rcpt-row"><span>Diskon</span><span>− ${fmtNum(txn.discount)}</span></div>` : ''}
+        <div class="rcpt-total-box"><div class="rcpt-row rcpt-total"><span>TOTAL</span><span>${fmtRp(txn.total)}</span></div></div>
+        <div class="rcpt-row"><span>${txn.method === 'QRIS' ? 'QRIS' : 'Tunai'}</span><span>${fmtNum(txn.cash)}</span></div>
+        <div class="rcpt-row"><span>Kembali</span><span>${txn.method === 'QRIS' ? '—' : fmtNum(txn.change)}</span></div>
+        <div class="rcpt-paid">LUNAS</div>
         <div class="rcpt-rule"></div>
         <div class="rcpt-footer">${esc(footer)}</div>
+        ${txn.wifiText ? `<div class="rcpt-wifi">${esc(txn.wifiText)}</div>` : ''}
+        ${qr ? `<div class="rcpt-qr">${qr}</div><div class="rcpt-qr-cap">${esc(txn.qrCaption || 'Scan untuk buka tautan')}</div>` : ''}
       </div>`;
   }
 
@@ -1386,13 +1583,25 @@ select.input{padding-right:8px}
     openModal('manageModal', '#pmName');
   }
 
+  function syncQrFields() {
+    const link = stQrMode.value === 'link';
+    $$('#paneToko .qr-wifi').forEach((el) => { el.hidden = link; });
+    $$('#paneToko .qr-link').forEach((el) => { el.hidden = !link; });
+  }
+
   function fillStoreForm() {
     stName.value = state.store.name || '';
     stAddr.value = state.store.addr || '';
     stPhone.value = state.store.phone || '';
     stFooter.value = state.store.footer || '';
-    stPaper.value = state.store.paper === '80' ? '80' : '58';
+    stWifiText.value = state.store.wifiText || '';
+    stQrMode.value = state.store.qrMode === 'link' ? 'link' : 'wifi';
+    stQrSsid.value = state.store.qrSsid || '';
+    stQrPass.value = state.store.qrPass || '';
+    stQrUrl.value = state.store.qrUrl || '';
+    stPaper.value = PAPERS.includes(state.store.paper) ? state.store.paper : '58';
     stName.classList.remove('invalid');
+    syncQrFields();
     disarmReset();
   }
 
@@ -1414,13 +1623,17 @@ select.input{padding-right:8px}
 
   /* ---------- events ---------- */
   // catalog
-  searchInput.addEventListener('input', renderProducts);
+  searchInput.addEventListener('input', () => {
+    renderProducts();
+    scrollCatalogTop();
+  });
   chipsEl.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
     if (!chip) return;
     activeCat = chip.dataset.cat || 'Semua';
     renderChips();
     renderProducts();
+    scrollCatalogTop();
     const active = chipsEl.querySelector('.chip[aria-pressed="true"]');
     if (active && active.scrollIntoView) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
@@ -1433,6 +1646,7 @@ select.input{padding-right:8px}
     activeCat = 'Semua';
     renderChips();
     renderProducts();
+    scrollCatalogTop();
     searchInput.focus();
   });
 
@@ -1451,6 +1665,10 @@ select.input{padding-right:8px}
       renderCart();
       const inp = cartItemsEl.querySelector('.note-input');
       if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    } else if (act === 'note-level') {
+      applyNoteChoice(id, 'level', btn.dataset.level);
+    } else if (act === 'note-flavor') {
+      applyNoteChoice(id, 'flavor', btn.dataset.flavor);
     } else if (act === 'note-done') {
       finishNote(id);
     }
@@ -1652,17 +1870,41 @@ select.input{padding-right:8px}
       return;
     }
     stName.classList.remove('invalid');
+    const qrMode = stQrMode.value === 'link' ? 'link' : 'wifi';
+    if (qrMode === 'wifi' && !stQrSsid.value.trim()) {
+      showToast('Nama WiFi wajib diisi untuk QR WiFi');
+      stQrSsid.focus();
+      return;
+    }
+    const qrUrl = stQrUrl.value.trim();
+    if (qrMode === 'link' && !qrUrl) {
+      showToast('URL tautan wajib diisi untuk QR');
+      stQrUrl.focus();
+      return;
+    }
+    if (qrMode === 'link' && qrUrl.length > 300) {
+      showToast('URL terlalu panjang untuk QR (maks. 300 karakter)');
+      stQrUrl.focus();
+      return;
+    }
     state.store = {
       name,
       addr: stAddr.value.trim(),
       phone: stPhone.value.trim(),
       footer: stFooter.value.trim(),
-      paper: stPaper.value === '80' ? '80' : '58'
+      wifiText: stWifiText.value.trim(),
+      qrMode,
+      qrSsid: stQrSsid.value.trim(),
+      qrPass: stQrPass.value,
+      qrUrl,
+      paper: PAPERS.includes(stPaper.value) ? stPaper.value : '58'
     };
     persist();
     applyStore();
+    syncQrFields();
     showToast('Pengaturan toko disimpan');
   });
+  stQrMode.addEventListener('change', syncQrFields);
   stName.addEventListener('input', () => stName.classList.remove('invalid'));
   btnResetDemo.addEventListener('click', () => {
     if (!resetArmed) {
