@@ -1,5 +1,5 @@
 /* Service worker Kasir Dapur Cilok: bikin app tetap kebuka walau internet putus. */
-const CACHE = 'dapur-cilok-v2';
+const CACHE = 'dapur-cilok-v3';
 const CORE = [
   './',
   './index.html',

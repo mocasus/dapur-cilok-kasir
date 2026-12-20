@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#24170F">
+<meta name="theme-color" content="#1C1917">
 <title>Dapur Cilok · Kasir</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -18,25 +18,24 @@
 @font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url('assets/fonts/plus-jakarta.woff2') format('woff2')}
 :root{
   color-scheme:light;
-  --bg:#F5EDE0;
-  --surface:#FFFBF5;
-  --surface-2:#F1E7D8;
-  --ink:#24170F;
-  --ink-soft:#5C493C;
-  --muted:#8C7A6B;
-  --line:#E5D8C5;
-  --line-strong:#CFBBA2;
-  --accent:#D13B1E;
-  --accent-hover:#B12F16;
-  --accent-soft:#FBE3D8;
-  --ember:#F2A03D;
-  --green:#2F6B47;
-  --green-soft:#E4EFE5;
-  --danger:#B23624;
-  --danger-soft:#F7E2DD;
-  --radius-m:15px;
-  --radius-l:20px;
-  --topbar-h:72px;
+  --bg:#EDE7DC;
+  --surface:#FFFFFF;
+  --surface-2:#F3EEE5;
+  --ink:#1C1917;
+  --ink-soft:#44403C;
+  --muted:#6B625A;
+  --line:#DFD6C7;
+  --line-strong:#C9BBA6;
+  --accent:#A63A1E;
+  --accent-hover:#8C2F17;
+  --accent-soft:#F6E3DA;
+  --green:#1F6B46;
+  --danger:#9F2B1D;
+  --danger-soft:#F7E4E0;
+  --topbar-h:64px;
+  --r-s:8px;
+  --r-m:12px;
+  --r-l:16px;
   --sans:'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --display:'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --mono:ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
@@ -44,305 +43,311 @@
 *{box-sizing:border-box}
 html{height:100%}
 body{margin:0; font-family:var(--sans); font-size:14px; line-height:1.45; color:var(--ink); background:var(--bg); height:100vh; height:100dvh; overflow:hidden; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; -webkit-text-size-adjust:100%}
-body::before{content:''; position:fixed; inset:-15%; z-index:-1; pointer-events:none; background:radial-gradient(38% 42% at 12% 14%, rgba(242,160,61,.20), transparent 70%), radial-gradient(42% 46% at 90% 86%, rgba(209,59,30,.15), transparent 70%), radial-gradient(34% 36% at 78% 6%, rgba(255,255,255,.65), transparent 70%); animation:auraDrift 24s ease-in-out infinite alternate}
-@keyframes auraDrift{from{transform:translate3d(-2.5%,-1.5%,0) scale(1)}to{transform:translate3d(2.5%,2%,0) scale(1.08)}}
 button,input,select,textarea{font:inherit; color:inherit}
 button{cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
+button:disabled{cursor:not-allowed}
 a{touch-action:manipulation}
 [hidden]{display:none !important}
 :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 ::selection{background:var(--accent-soft)}
 .num{font-variant-numeric:tabular-nums}
-kbd{font-family:var(--sans); font-size:10.5px; font-weight:600; line-height:1.5; color:var(--muted); background:var(--surface-2); border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:1px 6px}
-body.modal-open{overflow:hidden}
+kbd{font-family:var(--sans); font-size:10.5px; font-weight:600; line-height:1.5; color:var(--muted); background:var(--surface-2); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:0 5px}
+body.modal-open, body.gate-open{overflow:hidden}
 
-/* ---------- App shell ---------- */
-.app{height:100vh; height:100dvh; display:flex; flex-direction:column; position:relative}
-.topbar{flex:none; height:var(--topbar-h); display:flex; align-items:center; justify-content:space-between; gap:14px; padding:0 26px; background:var(--ink); color:#F8EFE4; border-bottom:1px solid #3B2B21; position:relative; z-index:30}
-.brand{display:flex; align-items:center; gap:12px; min-width:0}
-.brand-logo{height:44px; width:auto; display:block; flex:none; filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+/* shell */
+.app{height:100vh; height:100dvh; display:flex; flex-direction:column}
+.topbar{flex:none; height:var(--topbar-h); display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 20px; background:var(--ink); color:#F5F0E8; z-index:30}
+.brand{display:flex; align-items:center; gap:10px; min-width:0; flex:0 1 auto}
+.brand-logo{height:36px; width:auto; display:block; flex:none}
 .brand-text{min-width:0}
-.brand-title-row{display:flex; align-items:center; gap:8px; min-width:0}
-.brand-kicker{margin:0; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--ember); line-height:1.2}
-.brand h1{margin:1px 0 0; font-family:var(--display); font-size:19px; font-weight:800; letter-spacing:-.02em; line-height:1.2; color:#FFF8EE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.since-tag{flex:none; padding:2px 7px; border:1px solid rgba(242,160,61,.42); border-radius:999px; color:var(--ember); font-size:9px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; line-height:1.35; white-space:nowrap}
-.topbar-right{display:flex; align-items:center; gap:6px; flex:none}
-.save-state{display:inline-flex; align-items:center; gap:6px; margin-right:8px; font-size:11.5px; color:rgba(248,239,228,.6); white-space:nowrap}
-.save-dot{width:6px; height:6px; border-radius:50%; background:#7FC08F; flex:none; animation:dotPulse 3s ease-in-out infinite}
-@keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 rgba(127,192,143,.5)}50%{box-shadow:0 0 0 4px rgba(127,192,143,0)}}
-.save-state.offline .save-dot{background:#E5B454}
-.clock{display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; margin-right:10px; padding-right:14px; border-right:1px solid rgba(255,255,255,.14); font-variant-numeric:tabular-nums}
-.clock strong{font-size:13px; font-weight:700; color:#FFF8EE}
-.clock span{font-size:10.5px; color:rgba(248,239,228,.55)}
-.btn-ghost{height:36px; padding:0 13px; border-radius:10px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.06); font-size:12.5px; font-weight:600; color:#F6EADD; white-space:nowrap; transition:background .12s, border-color .12s}
-.btn-ghost:hover{background:rgba(255,255,255,.13); border-color:rgba(255,255,255,.22)}
-.btn-ghost:active{transform:translateY(1px)}
-.btn-install{height:36px; display:inline-flex; align-items:center; gap:6px; padding:0 12px; border-radius:10px; border:1px solid var(--ember); background:var(--ember); color:#2A1708; font-size:12.5px; font-weight:800; white-space:nowrap; transition:transform .15s, background .15s; animation:installPulse 2.6s ease-in-out infinite}
-.btn-install:hover{background:#FFB452; transform:translateY(-1px)}
-.btn-install svg{flex:none}
-@keyframes installPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,160,61,.35)}50%{box-shadow:0 0 0 6px rgba(242,160,61,0)}}
+.brand h1{margin:0; font-family:var(--display); font-size:18px; font-weight:800; letter-spacing:-.02em; line-height:1.2; color:#FFF9F0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.brand-sub{margin:0; font-size:11px; color:rgba(245,240,232,.62); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.topbar-right{display:flex; align-items:center; gap:8px; flex:none}
+.session-pill{display:inline-flex; align-items:center; gap:7px; height:40px; padding:0 5px 0 11px; border-radius:var(--r-s); border:0; background:rgba(255,255,255,.08); color:inherit; font-size:12px; white-space:nowrap}
+.session-pill:hover{background:rgba(255,255,255,.16)}
+.session-pill strong{font-weight:700; color:#FFF9F0; max-width:120px; overflow:hidden; text-overflow:ellipsis}
+.session-role{font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#F0B98A}
+.btn-session{display:inline-flex; align-items:center; height:30px; padding:0 8px; border-radius:6px; background:rgba(255,255,255,.12); color:#F5F0E8; font-size:11.5px; font-weight:600}
+.clock{display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; padding-right:10px; border-right:1px solid rgba(255,255,255,.14); font-variant-numeric:tabular-nums}
+.clock strong{font-size:13px; font-weight:700; color:#FFF9F0}
+.clock span{font-size:10.5px; color:rgba(245,240,232,.55)}
+.btn-ghost{height:36px; padding:0 12px; border-radius:var(--r-s); border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); font-size:12.5px; font-weight:600; color:#F5F0E8; display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; transition:background .12s, border-color .12s}
+.btn-ghost:hover{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.28)}
+.btn-install{height:36px; display:inline-flex; align-items:center; gap:6px; padding:0 12px; border-radius:var(--r-s); border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:#F5F0E8; font-size:12.5px; font-weight:600; white-space:nowrap}
+.btn-install:hover{background:rgba(255,255,255,.14)}
 
-.ticker{flex:none; height:32px; overflow:hidden; background:#35170D; color:#FFE3C9; position:relative; z-index:25; border-bottom:1px solid rgba(255,255,255,.06)}
-.ticker-track{display:flex; width:max-content; height:100%; animation:tickerMove 34s linear infinite}
-.ticker:hover .ticker-track{animation-play-state:paused}
-.ticker-group{display:flex; align-items:center; gap:16px; padding:0 8px 0 16px; font-size:11px; font-weight:600; letter-spacing:.03em; white-space:nowrap}
-.ticker-group i{font-style:normal; color:var(--ember); font-size:12px; line-height:1}
-@keyframes tickerMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.pos{flex:1; min-height:0; width:100%; max-width:1680px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr) clamp(300px, 30vw, 380px)}
 
-.pos{flex:1; min-height:0; width:100%; max-width:1840px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr) clamp(300px, 30vw, 388px)}
-
-/* ---------- Catalog ---------- */
-.catalog{--pad-x:26px; min-height:0; overflow-y:auto; padding:22px var(--pad-x) 36px}
-.filter-bar{display:flex; flex-direction:column; gap:12px; margin-bottom:14px}
+/* catalog */
+.catalog{--pad-x:22px; min-height:0; overflow-y:auto; padding:18px var(--pad-x) 32px}
+.filter-bar{display:flex; flex-direction:column; gap:10px; margin-bottom:12px}
 .search{position:relative; display:flex; align-items:center}
-.search svg{position:absolute; left:13px; width:16px; height:16px; color:var(--muted); pointer-events:none}
-.search input{width:100%; height:46px; padding:0 44px 0 38px; border-radius:13px; border:1px solid var(--line); background:var(--surface); font-size:13.5px; outline:none; transition:border-color .15s, box-shadow .15s}
+.search > svg{position:absolute; left:12px; width:17px; height:17px; color:var(--muted); pointer-events:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+.search input{width:100%; height:44px; padding:0 40px 0 36px; border-radius:var(--r-m); border:1px solid var(--line); background:var(--surface); font-size:13.5px; outline:none}
 .search input::placeholder{color:var(--muted)}
-.search input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(209,59,30,.12)}
+.search input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(166,58,30,.14)}
 .search > kbd{position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none}
-.chips{display:flex; flex-wrap:wrap; gap:7px}
-.chip{height:34px; padding:0 13px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--ink-soft); font-size:12.5px; font-weight:600; display:inline-flex; align-items:center; gap:7px; transition:background .12s, border-color .12s, color .12s}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{height:34px; padding:0 12px; border-radius:var(--r-s); border:1px solid var(--line); background:transparent; color:var(--ink-soft); font-size:12.5px; font-weight:600; display:inline-flex; align-items:center; gap:6px}
 .chip:hover{background:var(--surface); border-color:var(--line-strong)}
-.chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff}
+.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:#FFF9F0}
 .chip-n{font-size:10.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums}
-.chip[aria-pressed="true"] .chip-n{color:rgba(255,255,255,.7)}
-.cat-note{margin:0 0 12px; padding:9px 12px; border:1px solid var(--line); border-radius:11px; background:var(--surface-2); font-size:11.5px; line-height:1.55; color:var(--ink-soft); text-wrap:pretty}
+.chip[aria-pressed="true"] .chip-n{color:rgba(255,249,240,.7)}
+.cat-note{margin:0 0 10px; padding:8px 12px; border:1px solid var(--line); border-radius:var(--r-s); background:var(--surface-2); font-size:11.5px; line-height:1.55; color:var(--ink-soft)}
 .cat-note strong{color:var(--ink); font-weight:700}
 
-.grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(156px,1fr)); gap:11px}
-.product{position:relative; display:flex; flex-direction:column; align-items:flex-start; text-align:left; min-height:122px; padding:13px 13px 12px; border:1px solid var(--line); border-radius:var(--radius-m); background:var(--surface); cursor:pointer; transition:transform .14s ease, border-color .14s, box-shadow .14s, background .14s}
-.product:hover{border-color:var(--line-strong); box-shadow:0 5px 16px rgba(40,22,10,.08); transform:translateY(-2px)}
-.product:active{transform:translateY(0) scale(.985)}
-.product.in-cart{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); background:#FFFCF8}
-.p-cat{font-size:9.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
-.p-name{margin:5px 0 0; font-size:13.5px; font-weight:700; line-height:1.35; letter-spacing:-.005em; text-wrap:pretty}
-.p-desc{margin:4px 0 0; font-size:10.8px; line-height:1.45; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-.p-foot{width:100%; margin-top:auto; padding-top:9px; display:flex; align-items:center; justify-content:space-between; gap:8px}
-.p-price{font-size:13px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
-.p-qty{min-width:21px; height:21px; padding:0 6px; border-radius:999px; background:var(--accent); color:#fff; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; display:inline-flex; align-items:center; justify-content:center}
-.grid.anim .product{animation:cardIn .42s cubic-bezier(.2,.7,.3,1) backwards; animation-delay:calc(var(--i, 0) * 22ms)}
-@keyframes cardIn{from{opacity:0; transform:translateY(12px) scale(.985)}to{opacity:1; transform:none}}
+.grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(148px,1fr)); gap:9px}
+.product{position:relative; display:flex; flex-direction:column; align-items:flex-start; text-align:left; min-height:104px; padding:11px 12px 10px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); cursor:pointer; transition:border-color .12s, box-shadow .12s}
+.product:hover{border-color:var(--line-strong); box-shadow:0 2px 8px rgba(28,25,23,.08)}
+.product:active{background:var(--surface-2)}
+.product.in-cart{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
+.p-cat{font-size:9.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.p-name{margin:4px 0 0; font-size:13.5px; font-weight:700; line-height:1.3; text-wrap:pretty}
+.p-desc{margin:3px 0 0; font-size:10.8px; line-height:1.4; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.p-foot{width:100%; margin-top:auto; padding-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px}
+.p-price{font-size:14px; font-weight:800; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+.p-qty{min-width:20px; height:20px; padding:0 6px; border-radius:6px; background:var(--accent); color:#fff; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; display:inline-flex; align-items:center; justify-content:center}
 
-.empty-results{margin-top:4px; padding:34px 20px; border:1px dashed var(--line-strong); border-radius:var(--radius-m); display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; color:var(--muted); font-size:12.5px}
+.empty-results{margin-top:4px; padding:32px 18px; border:1px dashed var(--line-strong); border-radius:var(--r-m); display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; color:var(--muted); font-size:12.5px}
 .empty-results strong{font-family:var(--display); font-size:16px; font-weight:700; color:var(--ink)}
 .empty-results .btn-secondary{height:38px; margin-top:8px; padding:0 14px; font-size:12.5px}
 
-/* ---------- Cart ---------- */
-.cart{min-height:0; display:flex; flex-direction:column; overflow:hidden; background:var(--surface); border-left:1px solid var(--line)}
-.cart-head{flex:none; display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding:18px 20px 12px}
-.eyebrow{margin:0 0 2px; font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
-.cart-head h2{margin:0; display:flex; align-items:center; gap:8px; font-family:var(--display); font-size:20px; font-weight:800; letter-spacing:-.02em}
-.cart-count{min-width:22px; height:22px; padding:0 7px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-family:var(--sans); font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; display:inline-flex; align-items:center; justify-content:center}
-.cart-head-right{display:flex; align-items:center; gap:4px; flex:none}
-.btn-clear{border:0; background:none; padding:5px 4px; border-radius:7px; font-size:12px; font-weight:600; color:var(--muted)}
-.btn-clear:hover{color:var(--danger)}
-.btn-clear:disabled{opacity:.4; cursor:default}
-.cart-close{display:none; width:34px; height:34px; border:0; border-radius:10px; background:transparent; color:var(--ink-soft); font-size:20px; line-height:1; place-items:center}
+/* cart */
+.cart{min-height:0; display:flex; flex-direction:column; background:var(--surface); border-left:1px solid var(--line)}
+.cart-head{flex:none; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 16px 12px; border-bottom:1px solid var(--line)}
+.cart-head h2{margin:0; display:flex; align-items:center; gap:8px; font-family:var(--display); font-size:18px; font-weight:800; letter-spacing:-.02em}
+.cart-count{min-width:22px; height:22px; padding:0 7px; border-radius:6px; background:var(--surface-2); color:var(--ink-soft); font-family:var(--sans); font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; display:inline-flex; align-items:center; justify-content:center}
+.cart-head-right{display:flex; align-items:center; gap:2px; flex:none}
+.btn-clear{border:0; background:none; padding:6px 6px; border-radius:var(--r-s); font-size:12px; font-weight:600; color:var(--muted); display:inline-flex; align-items:center; gap:6px}
+.btn-clear:hover{color:var(--danger); background:var(--surface-2)}
+.btn-clear:disabled{opacity:.45; cursor:not-allowed}
+.cart-close{display:none; width:36px; height:36px; border:0; border-radius:var(--r-s); background:transparent; color:var(--ink-soft); place-items:center}
 .cart-close:hover{background:var(--surface-2)}
-
-.cart-items{flex:1; min-height:0; overflow-y:auto; list-style:none; margin:0; padding:0 20px 8px}
-.cart-item{padding:12px 0; border-bottom:1px dashed var(--line)}
+.cart-items{flex:1; min-height:0; overflow-y:auto; list-style:none; margin:0; padding:0 16px 8px}
+.cart-item{padding:11px 0; border-bottom:1px solid var(--line)}
 .cart-item:last-child{border-bottom:0}
 .ci-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
 .ci-name{font-size:13.5px; font-weight:700; line-height:1.35}
 .ci-total{font-size:13px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
-.ci-bottom{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:7px}
+.ci-bottom{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px}
 .ci-unit{font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums}
-.stepper{display:inline-flex; align-items:center; height:32px; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:var(--surface); flex:none}
-.stepper button{width:32px; height:32px; padding:0; border:0; background:transparent; color:var(--ink-soft); font-size:16px; line-height:1; display:grid; place-items:center}
+.stepper{display:inline-flex; align-items:center; height:34px; border:1px solid var(--line); border-radius:var(--r-s); overflow:hidden; background:var(--surface); flex:none}
+.stepper button{width:34px; height:34px; padding:0; border:0; background:transparent; color:var(--ink-soft); font-size:16px; line-height:1; display:grid; place-items:center}
 .stepper button:hover{background:var(--surface-2); color:var(--ink)}
 .stepper button:active{background:var(--line)}
 .ci-qty{min-width:26px; text-align:center; font-size:12.5px; font-weight:700; font-variant-numeric:tabular-nums}
-.ci-note-row{margin-top:6px}
-.note-btn{display:inline-block; max-width:100%; padding:4px 8px; margin-left:-4px; border:0; border-radius:7px; background:transparent; font-size:11.5px; font-weight:600; color:var(--muted); text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle}
+.ci-note-row{margin-top:5px}
+.note-btn{display:inline-block; max-width:100%; padding:4px 7px; margin-left:-3px; border:0; border-radius:6px; background:transparent; font-size:11.5px; font-weight:600; color:var(--muted); text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle}
 .note-btn:hover{background:var(--surface-2); color:var(--ink-soft)}
-.note-btn.has-note{color:var(--accent); background:var(--accent-soft); margin-left:0; font-weight:600}
+.note-btn.has-note{color:var(--accent); background:var(--accent-soft); margin-left:0}
 .ci-note{display:flex; align-items:center; gap:6px}
-.note-input{flex:1; min-width:0; height:32px; padding:0 10px; border:1px solid var(--line-strong); border-radius:8px; background:#fff; font-size:12px; outline:none}
-.note-input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(209,59,30,.10)}
-.note-done{flex:none; height:32px; padding:0 11px; border:0; border-radius:8px; background:var(--ink); color:#fff; font-size:11.5px; font-weight:600}
-.note-done:hover{background:#3B2B21}
-.note-suggest{margin-top:8px; display:flex; flex-direction:column; gap:6px}
+.note-input{flex:1; min-width:0; height:34px; padding:0 9px; border:1px solid var(--line-strong); border-radius:var(--r-s); background:#fff; font-size:12px; outline:none}
+.note-input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(166,58,30,.12)}
+.note-done{flex:none; height:34px; padding:0 10px; border:0; border-radius:var(--r-s); background:var(--ink); color:#FFF9F0; font-size:11.5px; font-weight:600}
+.note-suggest{margin-top:7px; display:flex; flex-direction:column; gap:6px}
 .level-pick{display:flex; align-items:center; gap:4px}
 .np-label{font-size:10.5px; font-weight:600; color:var(--muted); margin-right:2px}
-.lvl-btn{min-width:28px; height:28px; padding:0 5px; border:1px solid var(--line); border-radius:8px; background:var(--surface); font-size:11px; font-weight:700; color:var(--ink-soft); font-variant-numeric:tabular-nums}
+.lvl-btn{min-width:32px; height:32px; padding:0 5px; border:1px solid var(--line); border-radius:var(--r-s); background:var(--surface); font-size:11.5px; font-weight:700; color:var(--ink-soft); font-variant-numeric:tabular-nums}
 .lvl-btn:hover{border-color:var(--accent); color:var(--accent)}
 .lvl-btn.on{background:var(--accent); border-color:var(--accent); color:#fff}
 .flavor-pick{display:flex; flex-wrap:wrap; gap:5px}
-.flv-btn{height:28px; padding:0 9px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:10.5px; font-weight:600; color:var(--ink-soft); white-space:nowrap}
+.flv-btn{height:32px; padding:0 10px; border:1px solid var(--line); border-radius:var(--r-s); background:var(--surface); font-size:11px; font-weight:600; color:var(--ink-soft); white-space:nowrap}
 .flv-btn:hover{border-color:var(--accent); color:var(--accent)}
 .flv-btn.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:700}
 
-.cart-empty{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:24px 30px 44px; text-align:center}
-.cart-empty strong{font-family:var(--display); font-size:17px; font-weight:700}
-.cart-empty p{margin:0; max-width:240px; font-size:12.5px; line-height:1.55; color:var(--muted); text-wrap:pretty}
-.cart-empty .hint{margin-top:8px; display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--muted)}
-.empty-bowl{margin-bottom:2px}
-.empty-bowl svg{width:108px; height:auto; display:block}
-.empty-bowl .steam{opacity:0; transform-box:fill-box; transform-origin:50% 100%; animation:steamRise 2.8s ease-in-out infinite}
-.empty-bowl .s2{animation-delay:.9s}
-.empty-bowl .s3{animation-delay:1.8s}
-@keyframes steamRise{0%{opacity:0; transform:translateY(5px)}35%{opacity:.9}100%{opacity:0; transform:translateY(-9px)}}
+.cart-empty{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:20px 26px 32px; text-align:center}
+.cart-empty strong{font-family:var(--display); font-size:16px; font-weight:700}
+.cart-empty p{margin:0; max-width:230px; font-size:12.5px; line-height:1.55; color:var(--muted)}
+.cart-empty .hint{margin-top:6px; display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--muted)}
 
-.cart-foot{flex:none; padding:14px 20px 18px; border-top:1px dashed var(--line-strong); background:var(--surface)}
-.sum-row{display:flex; align-items:center; justify-content:space-between; padding:3px 0; font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums}
+.cart-foot{flex:none; padding:12px 16px 14px; border-top:1px solid var(--line); background:var(--surface)}
+.sum-row{display:flex; align-items:center; justify-content:space-between; padding:2px 0; font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums}
 .disc-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 0; font-size:12.5px; color:var(--ink-soft)}
-.disc-box{display:inline-flex; align-items:center; gap:3px; height:32px; padding:0 9px; border:1px solid var(--line); border-radius:8px; background:var(--surface); font-size:12px; color:var(--muted)}
-.disc-box:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px rgba(209,59,30,.10)}
+.disc-box{display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 9px; border:1px solid var(--line); border-radius:var(--r-s); background:var(--surface); font-size:12px; color:var(--muted)}
+.disc-box:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px rgba(166,58,30,.12)}
 .disc-box input{width:74px; padding:0; border:0; outline:0; background:transparent; text-align:right; font-size:12px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums}
-.disc-box input::placeholder{color:#BCAE9D}
-.total-row{display:flex; align-items:baseline; justify-content:space-between; margin-top:9px; padding-top:11px; border-top:1px solid var(--line)}
+.disc-box input::placeholder{color:var(--muted)}
+.total-row{display:flex; align-items:baseline; justify-content:space-between; margin-top:8px; padding-top:10px; border-top:1px solid var(--line)}
 .total-row span{font-size:13px; font-weight:700}
-.total-row strong{font-family:var(--display); font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums}
-.btn-pay{position:relative; overflow:hidden; width:100%; height:54px; margin-top:13px; padding:0 16px; border:0; border-radius:14px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:space-between; font-size:14.5px; font-weight:700; letter-spacing:-.01em; box-shadow:0 8px 18px rgba(209,59,30,.26); transition:background .14s, transform .08s}
+.total-row strong{font-family:var(--display); font-size:26px; font-weight:800; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums}
+.btn-pay{width:100%; height:52px; margin-top:12px; padding:0 16px; border:0; border-radius:var(--r-m); background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:space-between; font-size:14.5px; font-weight:700; letter-spacing:-.01em}
 .btn-pay:hover{background:var(--accent-hover)}
-.btn-pay:active{transform:scale(.985)}
-.btn-pay:disabled{background:#D8CCBC; color:#8F8071; box-shadow:none; cursor:not-allowed}
-.btn-pay .pay-right{display:inline-flex; align-items:center; gap:9px; font-variant-numeric:tabular-nums}
+.btn-pay:active{background:var(--accent-hover)}
+.btn-pay:disabled{background:var(--line); color:var(--muted)}
+.btn-pay .pay-right{display:inline-flex; align-items:center; gap:8px; font-variant-numeric:tabular-nums}
 .btn-pay kbd{background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.25); color:rgba(255,255,255,.85)}
-.btn-pay::after{content:''; position:absolute; top:0; left:-70%; width:38%; height:100%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.3), transparent); transform:skewX(-18deg); animation:payShine 5.2s ease-in-out infinite; pointer-events:none}
-.btn-pay:disabled::after{display:none}
-@keyframes payShine{0%,55%{left:-70%}80%,100%{left:140%}}
-.fly-dot{position:fixed; z-index:400; width:32px; height:32px; border-radius:50%; background:var(--accent); color:#fff; font-size:12px; font-weight:800; display:grid; place-items:center; box-shadow:0 6px 16px rgba(209,59,30,.4); pointer-events:none; will-change:transform,opacity}
-.bump{animation:badgePop .38s cubic-bezier(.3,1.5,.5,1)}
-@keyframes badgePop{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:scale(1)}}
+.btn-pay > .ic{width:18px; height:18px}
 
-/* ---------- Scrollbars ---------- */
-.catalog, .cart-items, .modal-backdrop, .pm-list{scrollbar-width:thin; scrollbar-color:#D8C7B1 transparent}
+/* icons */
+.icon-sprite{position:fixed; width:0; height:0; overflow:hidden}
+.ic{width:17px; height:17px; flex:none; display:inline-block; vertical-align:-.16em; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+.ic-sm{width:15px; height:15px}
+.ic use{pointer-events:none}
+
+/* scrollbars */
+.catalog, .cart-items, .modal-backdrop, .pm-list{scrollbar-width:thin; scrollbar-color:#C9BBA6 transparent}
 .catalog::-webkit-scrollbar, .cart-items::-webkit-scrollbar, .modal-backdrop::-webkit-scrollbar, .pm-list::-webkit-scrollbar{width:8px; height:8px}
-.catalog::-webkit-scrollbar-thumb, .cart-items::-webkit-scrollbar-thumb, .modal-backdrop::-webkit-scrollbar-thumb, .pm-list::-webkit-scrollbar-thumb{background:#D8C7B1; border-radius:999px}
-.catalog::-webkit-scrollbar-track, .cart-items::-webkit-scrollbar-track, .modal-backdrop::-webkit-scrollbar-track, .pm-list::-webkit-scrollbar-track{background:transparent}
+.catalog::-webkit-scrollbar-thumb, .cart-items::-webkit-scrollbar-thumb, .modal-backdrop::-webkit-scrollbar-thumb, .pm-list::-webkit-scrollbar-thumb{background:#C9BBA6; border-radius:999px}
 
-/* ---------- Mobile bar / scrim ---------- */
 .mobile-bar{display:none}
 .scrim{display:none}
 
-/* ---------- Modals ---------- */
-.modal-backdrop{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-start; justify-content:center; padding:18px; overflow-y:auto; background:rgba(24,14,8,.55); animation:fadeIn .16s ease-out}
-.modal{position:relative; width:100%; max-width:440px; max-height:calc(100dvh - 36px); overflow-y:auto; overscroll-behavior:contain; margin:auto; padding:22px; border-radius:var(--radius-l); background:var(--surface); box-shadow:0 24px 60px rgba(20,10,4,.32); animation:popIn .18s cubic-bezier(.2,.7,.3,1)}
+/* modals */
+.modal-backdrop{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-start; justify-content:center; padding:16px; overflow-y:auto; background:rgba(20,16,12,.55)}
+.modal{position:relative; width:100%; max-width:420px; max-height:calc(100dvh - 32px); overflow-y:auto; overscroll-behavior:contain; margin:auto; padding:20px; border-radius:var(--r-l); background:var(--surface); box-shadow:0 20px 50px rgba(20,16,12,.28)}
 .modal.wide{max-width:540px}
-.modal-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px}
-.modal-head h2{margin:0; font-family:var(--display); font-size:26px; font-weight:800; letter-spacing:-.03em; line-height:1.12; font-variant-numeric:tabular-nums}
-.modal-head h2.h-md{font-size:23px; letter-spacing:-.02em}
-.modal-head .eyebrow{margin-bottom:5px; color:var(--accent)}
-.icon-btn{flex:none; width:34px; height:34px; border:0; border-radius:10px; background:transparent; color:var(--muted); font-size:20px; line-height:1; display:grid; place-items:center}
+.modal-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px}
+.modal-head h2{margin:0; font-family:var(--display); font-size:23px; font-weight:800; letter-spacing:-.02em; line-height:1.12; font-variant-numeric:tabular-nums}
+.modal-head h2.h-md{font-size:21px}
+.eyebrow{margin:0 0 3px; font-size:10.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.modal-head .eyebrow{color:var(--accent)}
+.icon-btn{flex:none; width:36px; height:36px; border:0; border-radius:var(--r-s); background:transparent; color:var(--muted); font-size:20px; line-height:1; display:grid; place-items:center}
 .icon-btn:hover{background:var(--surface-2); color:var(--ink)}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes popIn{from{opacity:0; transform:translateY(8px) scale(.985)}to{opacity:1; transform:none}}
 
-/* Buttons used in modals */
-.btn-primary{height:46px; padding:0 16px; border:0; border-radius:12px; background:var(--accent); color:#fff; font-size:13.5px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; transition:background .12s, transform .08s}
+.btn-primary{height:46px; padding:0 16px; border:0; border-radius:var(--r-m); background:var(--accent); color:#fff; font-size:13.5px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:background .12s}
 .btn-primary:hover{background:var(--accent-hover)}
-.btn-primary:active{transform:scale(.985)}
-.btn-primary:disabled{background:#D8CCBC; color:#8F8071; cursor:not-allowed}
-.btn-secondary{height:46px; padding:0 16px; border:1px solid var(--line-strong); border-radius:12px; background:transparent; color:var(--ink); font-size:13.5px; font-weight:600; display:inline-flex; align-items:center; justify-content:center}
+.btn-primary:disabled{background:var(--line); color:var(--muted)}
+.btn-secondary{height:46px; padding:0 16px; border:1px solid var(--line-strong); border-radius:var(--r-m); background:transparent; color:var(--ink); font-size:13.5px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:8px}
 .btn-secondary:hover{background:var(--surface-2)}
+.btn-text{height:34px; padding:0 10px; border:0; border-radius:var(--r-s); background:transparent; font-size:12.5px; font-weight:600; color:var(--muted)}
+.btn-text:hover{background:var(--surface-2); color:var(--ink)}
+.btn-sm{height:38px; padding:0 12px; border-radius:var(--r-s); font-size:12px; text-decoration:none}
+.btn-danger{height:40px; padding:0 14px; border:1px solid #D9B4AC; border-radius:var(--r-s); background:transparent; color:var(--danger); font-size:12.5px; font-weight:600}
+.btn-danger:hover{background:var(--danger-soft)}
+.btn-danger.armed{background:var(--danger); border-color:var(--danger); color:#fff}
 
-/* Payment */
+/* gate */
+.gate{position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; padding:16px; overflow-y:auto; background:var(--bg)}
+.gate-card{width:100%; max-width:400px; margin:auto; padding:24px 22px 22px; border:1px solid var(--line); border-radius:var(--r-l); background:var(--surface); box-shadow:0 16px 40px rgba(20,16,12,.12)}
+.gate-brand{display:flex; align-items:center; gap:10px; margin-bottom:14px}
+.gate-brand img{height:40px; width:auto}
+.gate-brand strong{display:block; font-family:var(--display); font-size:19px; font-weight:800; letter-spacing:-.02em; line-height:1.15}
+.gate-brand span{font-size:11.5px; color:var(--muted)}
+.gate h2{margin:0 0 4px; font-family:var(--display); font-size:22px; font-weight:800; letter-spacing:-.02em}
+.gate p.lead{margin:0 0 16px; font-size:12.5px; line-height:1.55; color:var(--muted)}
+.gate .field{margin-bottom:12px}
+.gate label{display:block; margin-bottom:5px; font-size:11.5px; font-weight:600; color:var(--ink-soft)}
+.gate .input{width:100%; height:46px; padding:0 12px; border:1px solid var(--line-strong); border-radius:var(--r-m); background:#fff; font-size:15px; outline:none}
+.gate .input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(166,58,30,.14)}
+.gate .input.invalid{border-color:var(--danger)}
+.gate .error{margin:0 0 10px; font-size:12px; font-weight:600; color:var(--danger)}
+.gate .btn-primary{width:100%; height:48px; margin-top:4px}
+.gate .gate-note{margin:12px 0 0; font-size:11.5px; line-height:1.5; color:var(--muted)}
+.gate .link-row{display:flex; justify-content:space-between; gap:8px; margin-top:10px}
+
+/* payment */
 .pay-sub{margin:4px 0 0; font-size:12px; color:var(--muted)}
-.seg{display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:#EDE2D2; margin-bottom:14px}
-.seg button{height:34px; padding:0 16px; border:0; border-radius:8px; background:transparent; font-size:12.5px; font-weight:600; color:var(--ink-soft)}
-.seg button[aria-selected="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(40,24,10,.14)}
+.seg{display:inline-flex; gap:2px; padding:3px; border-radius:var(--r-s); background:var(--surface-2); margin-bottom:14px; max-width:100%}
+.seg button{height:38px; padding:0 14px; border:0; border-radius:7px; background:transparent; font-size:12.5px; font-weight:600; color:var(--ink-soft); display:inline-flex; align-items:center; gap:7px; justify-content:center}
+.seg button[aria-selected="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(28,25,23,.16)}
 .field-label{display:block; margin-bottom:6px; font-size:11.5px; font-weight:600; color:var(--ink-soft)}
-.cash-field{display:flex; align-items:center; gap:8px; height:54px; padding:0 14px; border:1px solid var(--line-strong); border-radius:12px; background:#fff; transition:border-color .15s, box-shadow .15s}
-.cash-field:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px rgba(209,59,30,.12)}
+.cash-field{display:flex; align-items:center; gap:8px; height:54px; padding:0 14px; border:1px solid var(--line-strong); border-radius:var(--r-m); background:#fff}
+.cash-field:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px rgba(166,58,30,.14)}
 .cash-field span{font-size:14px; font-weight:600; color:var(--muted)}
 .cash-field input{flex:1; min-width:0; padding:0; border:0; outline:0; background:transparent; font-size:22px; font-weight:800; letter-spacing:-.02em; text-align:right; font-variant-numeric:tabular-nums}
-.cash-field input::placeholder{color:#CEBFAD; font-weight:700}
-.quick{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0 12px}
-.quick button{height:34px; padding:0 12px; border:1px solid var(--line); border-radius:9px; background:transparent; font-size:12px; font-weight:600; color:var(--ink-soft); font-variant-numeric:tabular-nums}
+.cash-field input::placeholder{color:#857766; font-weight:700}
+.quick{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 12px}
+.quick button{height:38px; padding:0 12px; border:1px solid var(--line); border-radius:var(--r-s); background:transparent; font-size:12px; font-weight:600; color:var(--ink-soft); font-variant-numeric:tabular-nums}
 .quick button:hover{background:var(--surface-2); border-color:var(--line-strong)}
-.quick button[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:#fff}
-.keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:7px}
-.keypad button{height:44px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:16px; font-weight:600; font-variant-numeric:tabular-nums}
+.quick button[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:#FFF9F0}
+.keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
+.keypad button{height:46px; border:1px solid var(--line); border-radius:var(--r-s); background:var(--surface); font-size:16px; font-weight:600; font-variant-numeric:tabular-nums}
 .keypad button:hover{background:var(--surface-2)}
-.keypad button:active{background:var(--line); transform:scale(.985)}
-.keypad .k-back{font-size:13px; color:var(--muted)}
-.change-line{min-height:22px; margin-top:11px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums}
+.keypad button:active{background:var(--line)}
+.keypad .k-back{font-size:13px; color:var(--ink-soft)}
+.change-line{min-height:22px; margin-top:10px; display:flex; align-items:center; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums}
 .change-line.ok{color:var(--green)}
 .change-line.bad{color:var(--danger)}
 .change-line.muted{color:var(--muted); font-weight:500}
 .pay-confirm{width:100%; height:50px; margin-top:12px}
-.qris-card{position:relative; display:flex; justify-content:center; max-height:340px; margin-bottom:10px; padding:10px; border:1px solid var(--line); border-radius:14px; background:#fff; overflow:hidden; cursor:zoom-in; transition:border-color .15s, transform .15s}
+.qris-card{position:relative; display:flex; justify-content:center; max-height:330px; margin-bottom:10px; padding:10px; border:1px solid var(--line); border-radius:var(--r-m); background:#fff; overflow:hidden; cursor:zoom-in}
 .qris-card:hover{border-color:var(--line-strong)}
-.qris-card:active{transform:scale(.99)}
-.qris-card img{display:block; width:auto; max-width:100%; max-height:306px; object-fit:contain}
-.qris-zoom-tag{position:absolute; right:8px; bottom:8px; padding:4px 8px; border-radius:999px; background:rgba(36,23,15,.78); color:#FFF8EE; font-size:10px; font-weight:700; letter-spacing:.02em; pointer-events:none}
+.qris-card img{display:block; width:auto; max-width:100%; max-height:300px; object-fit:contain}
+.qris-zoom-tag{position:absolute; right:8px; bottom:8px; padding:4px 8px; border-radius:6px; background:rgba(28,25,23,.8); color:#FFF9F0; font-size:10px; font-weight:700; pointer-events:none}
 .qris-help{margin:0 0 2px; font-size:12.5px; line-height:1.55; color:var(--ink-soft)}
 .qris-help strong{color:var(--ink)}
-.qris-zoom{position:fixed; inset:0; z-index:150; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(18,10,5,.94); animation:fadeIn .18s ease-out}
+.qris-zoom{position:fixed; inset:0; z-index:150; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(18,14,10,.94)}
 .qris-zoom-inner{display:flex; flex-direction:column; align-items:center; gap:8px; max-height:100%; text-align:center}
-.qris-zoom-label{margin:0; font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--ember)}
-.qris-zoom-inner img{display:block; width:auto; max-width:min(88vw, 430px); max-height:62vh; height:auto; border-radius:16px; background:#fff; box-shadow:0 24px 60px rgba(0,0,0,.45)}
-.qris-zoom-total{margin:2px 0 0; font-family:var(--display); font-size:28px; font-weight:800; letter-spacing:-.02em; color:#FFF8EE; font-variant-numeric:tabular-nums}
-.qris-zoom-hint{margin:0; max-width:320px; font-size:11.5px; line-height:1.5; color:rgba(255,248,238,.72)}
-.qris-zoom-close{position:absolute; top:max(14px, env(safe-area-inset-top)); right:max(14px, env(safe-area-inset-right)); width:40px; height:40px; border:1px solid rgba(255,255,255,.25); border-radius:12px; background:rgba(255,255,255,.1); color:#fff; font-size:22px; line-height:1; display:grid; place-items:center}
+.qris-zoom-label{margin:0; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#E9A03C}
+.qris-zoom-inner img{display:block; width:auto; max-width:min(88vw, 430px); max-height:62vh; height:auto; border-radius:var(--r-m); background:#fff}
+.qris-zoom-total{margin:2px 0 0; font-family:var(--display); font-size:26px; font-weight:800; letter-spacing:-.02em; color:#FFF9F0; font-variant-numeric:tabular-nums}
+.qris-zoom-hint{margin:0; max-width:320px; font-size:11.5px; line-height:1.5; color:rgba(255,249,240,.75)}
+.qris-zoom-close{position:absolute; top:max(14px, env(safe-area-inset-top)); right:max(14px, env(safe-area-inset-right)); width:44px; height:44px; border:1px solid rgba(255,255,255,.3); border-radius:var(--r-s); background:rgba(255,255,255,.1); color:#fff; font-size:22px; line-height:1; display:grid; place-items:center}
 .qris-zoom-close:hover{background:rgba(255,255,255,.2)}
 .pay-note{margin:10px 0 0; font-size:11.5px; line-height:1.5; color:var(--muted)}
 
-/* Receipt */
-.receipt-modal{width:100%; max-width:360px; margin:auto; animation:popIn .18s cubic-bezier(.2,.7,.3,1)}
-.receipt-paper{padding:24px 20px 20px; border-radius:6px; background:#FFFDF8; color:#1B1B19; font-family:var(--mono); font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums; box-shadow:0 20px 50px rgba(20,10,4,.32)}
-.rcpt-store{text-align:center; font-size:1.42em; font-weight:700; letter-spacing:.04em; text-transform:uppercase}
-.rcpt-since{margin-top:1px; text-align:center; font-size:.8em; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:#6A655C}
-.rcpt-addr{margin-top:3px; text-align:center; font-size:.88em; color:#55534D}
-.rcpt-rule{border-top:1px dashed #B9B2A4; margin:10px 0}
-.rcpt-meta{display:flex; justify-content:space-between; gap:10px; font-size:.88em; color:#44423D}
+/* print dialog */
+.print-options{display:flex; flex-direction:column; gap:8px; margin-top:4px}
+.print-option{display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); text-align:left}
+.print-option:hover{border-color:var(--line-strong); background:var(--surface-2)}
+.print-option .po-icon{flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:var(--r-s); background:var(--surface-2); color:var(--ink-soft)}
+.print-option strong{display:block; font-size:13.5px; font-weight:700}
+.print-option span{display:block; font-size:11.5px; line-height:1.4; color:var(--muted)}
+.print-option[aria-pressed="true"]{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
+.print-option[aria-pressed="true"] .po-icon{background:var(--accent-soft); color:var(--accent)}
+.print-note{margin:12px 0 0; font-size:11.5px; line-height:1.5; color:var(--muted)}
+.bt-status{font-size:11.5px; font-weight:600; color:var(--muted)}
+.bt-status.on{color:var(--green)}
+.bt-status.busy{color:var(--accent)}
+.bt-status.err{color:var(--danger)}
+
+/* receipt */
+.receipt-modal{width:100%; max-width:330px; margin:auto}
+.receipt-paper{width:100%; padding:22px 18px 18px; border-radius:4px; background:#FFFDF8; color:#1B1B19; font-family:var(--mono); font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums; box-shadow:0 16px 40px rgba(20,16,12,.28)}
+.rcpt-store{text-align:center; font-size:1.4em; font-weight:700; letter-spacing:.03em; text-transform:uppercase}
+.rcpt-since{margin-top:1px; text-align:center; font-size:.8em; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:#5E5951}
+.rcpt-addr{margin-top:2px; text-align:center; font-size:.88em; color:#4E4B45}
+.rcpt-rule{border-top:1px dashed #B9B2A4; margin:9px 0}
+.rcpt-meta{display:flex; justify-content:space-between; gap:10px; font-size:.88em; color:#3F3D38}
 .rcpt-items{list-style:none; margin:0; padding:0}
-.rcpt-items li{margin:0 0 8px}
+.rcpt-items li{margin:0 0 7px}
 .rcpt-items li:last-child{margin-bottom:0}
 .ri-row{display:flex; justify-content:space-between; gap:10px}
 .ri-row span:last-child{white-space:nowrap}
-.ri-unit{margin-top:1px; font-size:.82em; color:#6E6A61}
-.ri-note{margin-top:1px; padding-left:10px; font-size:.84em; color:#4C4A44}
+.ri-unit{margin-top:1px; font-size:.82em; color:#5E5951}
+.ri-note{margin-top:1px; padding-left:10px; font-size:.84em; color:#403E39}
 .rcpt-row{display:flex; justify-content:space-between; gap:10px; margin:2px 0}
-.rcpt-total-box{margin:8px 0 5px; padding:5px 0; border-top:1.5px solid #1B1B19; border-bottom:1.5px solid #1B1B19}
-.rcpt-total{margin:0; font-size:1.2em; font-weight:700; letter-spacing:.01em}
-.rcpt-paid{width:max-content; margin:11px auto 0; padding:2px 11px; border:1.5px solid #1B1B19; border-radius:3px; font-size:.9em; font-weight:700; letter-spacing:.2em; transform:rotate(-2deg); animation:stampIn .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:.25s}
-.rcpt-footer{margin-top:10px; text-align:center; font-size:.9em; line-height:1.5; color:#55534D; white-space:pre-line}
-.rcpt-wifi{margin-top:8px; padding-top:7px; border-top:1px dashed #B9B2A4; text-align:center; font-size:.88em; font-weight:700; line-height:1.5; color:#33312C; white-space:pre-line}
-.rcpt-qr{width:118px; margin:12px auto 5px; animation:qrIn .45s cubic-bezier(.2,.7,.3,1) both; animation-delay:.32s}
-.rcpt-qr svg{display:block; width:100%; height:auto}
-.rcpt-qr-cap{text-align:center; font-size:.82em; line-height:1.4; color:#55534D}
-.receipt-actions{display:flex; gap:9px; margin-top:12px}
-.receipt-actions button{flex:1; height:46px; padding:0 12px; font-size:13px}
-.receipt-actions .btn-secondary{background:#FBF5EB; border-color:#FBF5EB; color:var(--ink)}
-.receipt-actions .btn-secondary:hover{background:#F0E7D8; border-color:#F0E7D8}
-.receipt-actions .btn-primary{background:var(--ember); color:#2A1708}
-.receipt-actions .btn-primary:hover{background:#E68F27}
-.receipt-alt{display:block; width:100%; margin:9px auto 0; padding:8px 10px; border:0; background:none; color:rgba(255,247,236,.85); font-size:11.5px; font-weight:600; text-align:center; text-decoration:underline; text-underline-offset:3px; text-decoration-color:rgba(255,247,236,.4)}
-.receipt-alt:hover{color:#fff}
-@keyframes stampIn{0%{opacity:0; transform:rotate(-10deg) scale(1.7)}60%{opacity:1; transform:rotate(-2deg) scale(.94)}100%{opacity:1; transform:rotate(-2deg) scale(1)}}
-@keyframes qrIn{from{opacity:0; transform:scale(.9)}to{opacity:1; transform:none}}
+.rcpt-total-box{margin:7px 0 5px; padding:5px 0; border-top:1.5px solid #1B1B19; border-bottom:1.5px solid #1B1B19}
+.rcpt-total{margin:0; font-size:1.2em; font-weight:700}
+.rcpt-footer{margin-top:9px; text-align:center; font-size:.9em; line-height:1.5; color:#4E4B45; white-space:pre-line}
+.rcpt-wifi{margin-top:8px; padding-top:7px; border-top:1px dashed #B9B2A4; text-align:center; font-size:.88em; font-weight:700; line-height:1.5; color:#2E2C28; white-space:pre-line}
+.rcpt-qr{width:118px; margin:11px auto 4px}
+.rcpt-qr img, .rcpt-qr svg{display:block; width:100%; height:auto}
+.rcpt-qr-cap{text-align:center; font-size:.82em; line-height:1.4; color:#4E4B45}
+.receipt-actions{display:flex; gap:8px; margin-top:12px}
+.receipt-actions button{flex:1; height:46px; padding:0 10px; font-size:13px}
+.receipt-actions .btn-secondary{background:rgba(255,255,255,.92); border-color:transparent; color:var(--ink)}
+.receipt-actions .btn-primary{background:#E9A03C; color:#2A1708}
+.receipt-actions .btn-primary:hover{background:#F2AE4E}
 
-/* History */
-.stats{display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:12px}
-.stat{padding:11px 13px; border-radius:12px; background:var(--surface-2)}
-.stat span{display:block; margin-bottom:3px; font-size:10px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted)}
-.stat strong{font-family:var(--display); font-size:20px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
-.hist-day{display:flex; justify-content:space-between; align-items:baseline; padding:14px 2px 6px; font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
-.hist-day:first-child{padding-top:4px}
+/* history */
+.stats{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px}
+.stat{padding:10px 12px; border-radius:var(--r-m); background:var(--surface-2)}
+.stat span{display:block; margin-bottom:2px; font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.stat strong{font-family:var(--display); font-size:19px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+.hist-day{display:flex; justify-content:space-between; align-items:baseline; padding:12px 2px 5px; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.hist-day:first-child{padding-top:2px}
 .hist-day span:last-child{font-size:11px; letter-spacing:0; text-transform:none; font-variant-numeric:tabular-nums}
-.hist-row{display:block; width:100%; padding:11px 2px; border:0; border-top:1px solid var(--line); border-radius:0; background:transparent; text-align:left}
+.hist-row{display:block; width:100%; padding:10px 2px; border:0; border-top:1px solid var(--line); border-radius:0; background:transparent; text-align:left}
 .hist-row:hover{background:var(--surface-2)}
 .hist-top{display:flex; align-items:baseline; gap:8px}
 .hist-no{font-size:11.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums}
 .hist-time{font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums}
 .hist-total{margin-left:auto; font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums}
-.hist-bottom{display:flex; align-items:center; gap:10px; margin-top:3px}
+.hist-bottom{display:flex; align-items:center; gap:8px; margin-top:3px}
 .hist-items{flex:1; min-width:0; font-size:11.5px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.hist-method{flex:none; padding:2px 7px; border:1px solid var(--line); border-radius:999px; background:var(--surface-2); font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft)}
-.hist-empty{padding:26px 12px; text-align:center; color:var(--muted); font-size:12.5px}
+.hist-method{flex:none; padding:1px 6px; border:1px solid var(--line); border-radius:5px; background:var(--surface-2); font-size:10px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:var(--ink-soft)}
+.hist-cashier{flex:none; max-width:110px; font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.hist-empty{padding:24px 12px; text-align:center; color:var(--muted); font-size:12.5px}
 .hist-empty strong{display:block; margin-bottom:4px; font-family:var(--display); font-size:15px; color:var(--ink)}
 .hist-empty p{margin:0}
 
-/* Manage */
-.input{width:100%; height:40px; padding:0 11px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:13px; outline:none; transition:border-color .15s, box-shadow .15s}
-.input::placeholder{color:#B7A897}
-.input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(209,59,30,.10)}
+/* manage */
+.input{width:100%; height:42px; padding:0 11px; border:1px solid var(--line); border-radius:var(--r-s); background:#fff; font-size:13px; outline:none}
+.input::placeholder{color:#857766}
+.input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(166,58,30,.12)}
 .input.invalid{border-color:var(--danger)}
-textarea.input{height:auto; min-height:68px; padding:9px 11px; line-height:1.45; resize:vertical}
-select.input{padding-right:8px}
+textarea.input{height:auto; min-height:66px; padding:9px 11px; line-height:1.45; resize:vertical}
 .prod-form{display:flex; flex-wrap:wrap; gap:8px}
 .prod-form .f-name{flex:1 1 100%}
 .prod-form .f-price{flex:1 1 110px}
@@ -350,462 +355,262 @@ select.input{padding-right:8px}
 .price-wrap{position:relative}
 .price-wrap span{position:absolute; left:11px; top:50%; transform:translateY(-50%); font-size:12px; color:var(--muted); pointer-events:none}
 .price-wrap input{padding-left:30px; font-variant-numeric:tabular-nums}
-.prod-form .btn-primary{flex:0 0 auto; height:40px; padding:0 16px; font-size:13px}
-.prod-form .btn-text{flex:0 0 auto; height:40px}
+.prod-form .btn-primary{flex:0 0 auto; height:42px; padding:0 14px; font-size:13px}
+.prod-form .btn-text{flex:0 0 auto; height:42px}
 .form-error{flex-basis:100%; margin:0; font-size:11.5px; font-weight:600; color:var(--danger)}
-.pm-list{margin-top:10px; max-height:296px; overflow-y:auto; border-top:1px solid var(--line)}
-.pm-row{display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line)}
+.pm-list{margin-top:10px; max-height:290px; overflow-y:auto; border-top:1px solid var(--line)}
+.pm-row{display:flex; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px solid var(--line)}
 .pm-row:last-child{border-bottom:0}
 .pm-info{flex:1; min-width:0}
 .pm-name{font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .pm-meta{margin-top:1px; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums}
 .pm-actions{flex:none; display:flex; gap:2px}
-.pm-actions button{padding:6px 8px; border:0; border-radius:7px; background:transparent; font-size:11.5px; font-weight:600; color:var(--ink-soft)}
+.pm-actions button{padding:7px 9px; border:0; border-radius:var(--r-s); background:transparent; font-size:11.5px; font-weight:600; color:var(--ink-soft)}
 .pm-actions button:hover{background:var(--surface-2); color:var(--ink)}
 .pm-actions .del:hover{background:var(--danger-soft); color:var(--danger)}
-.btn-text{height:32px; padding:0 10px; border:0; border-radius:8px; background:transparent; font-size:12.5px; font-weight:600; color:var(--muted)}
-.btn-text:hover{background:var(--surface-2); color:var(--ink)}
-.settings{display:flex; flex-direction:column; gap:16px}
-.set-section{display:flex; flex-direction:column; gap:10px}
-.set-section + .set-section{padding-top:14px; border-top:1px solid var(--line)}
-.set-title{margin:0; font-size:10px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--accent)}
-.field-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.settings{display:flex; flex-direction:column; gap:14px}
+.set-section{display:flex; flex-direction:column; gap:9px}
+.set-section + .set-section{padding-top:13px; border-top:1px solid var(--line)}
+.set-title{margin:0; font-size:12.5px; font-weight:700; color:var(--ink)}
+.field-grid{display:grid; grid-template-columns:1fr 1fr; gap:9px}
 .field-grid .span-2{grid-column:1/-1}
-.field label{display:block; margin-bottom:5px; font-size:11.5px; font-weight:600; color:var(--ink-soft)}
-.field .hint{margin:4px 0 0; font-size:10.5px; color:var(--muted); line-height:1.45}
+.field label{display:block; margin-bottom:4px; font-size:11.5px; font-weight:600; color:var(--ink-soft)}
+.field .hint{margin:4px 0 0; font-size:11px; color:var(--muted); line-height:1.45}
 .printer-pane .hint{margin-top:0}
 .bt-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
-.bt-row .hint{margin:0; flex:1 1 180px}
-.btn-sm{height:36px; padding:0 12px; border-radius:10px; font-size:12px; text-decoration:none}
-.bt-status{font-size:11.5px; font-weight:600; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
-.bt-status.on{color:var(--green)}
-.bt-status.busy{color:var(--ember)}
-.bt-status.err{color:var(--danger)}
-.bt-status.off{color:var(--muted)}
+.bt-row .hint{margin:0; flex:1 1 170px}
+.settings .btn-primary{align-self:flex-start; height:42px; padding:0 16px; font-size:13px}
+.settings .pay-note{margin:0}
+.danger-zone{margin-top:18px; padding-top:14px; border-top:1px solid var(--line)}
+.danger-zone h3{margin:0 0 4px; font-size:13px; font-weight:700}
+.danger-zone p{margin:0 0 10px; font-size:11.5px; line-height:1.55; color:var(--muted)}
 .install-steps{font-size:13px; line-height:1.6; color:var(--ink-soft)}
 .install-list{margin:0 0 12px; padding-left:20px; display:flex; flex-direction:column; gap:6px}
 .install-list li::marker{color:var(--accent); font-weight:700}
-.settings .btn-primary{align-self:flex-start; height:42px; padding:0 18px; font-size:13px}
-.settings .pay-note{margin:0}
-.danger-zone{margin-top:20px; padding-top:16px; border-top:1px solid var(--line)}
-.danger-zone h3{margin:0 0 4px; font-size:13px; font-weight:700}
-.danger-zone p{margin:0 0 10px; font-size:11.5px; line-height:1.55; color:var(--muted)}
-.btn-danger{height:40px; padding:0 14px; border:1px solid #E3B7AD; border-radius:10px; background:transparent; color:var(--danger); font-size:12.5px; font-weight:600}
-.btn-danger:hover{background:var(--danger-soft)}
-.btn-danger.armed{background:var(--danger); border-color:var(--danger); color:#fff}
 
-/* Toast + print */
-#toast{position:fixed; left:50%; bottom:26px; z-index:300; display:flex; align-items:center; gap:14px; max-width:calc(100vw - 32px); padding:10px 16px; border-radius:11px; background:var(--ink); color:#fff; font-size:12.5px; font-weight:500; box-shadow:0 10px 30px rgba(15,8,4,.32); opacity:0; pointer-events:none; transform:translate(-50%,14px); transition:opacity .18s, transform .18s}
+/* toast */
+#toast{position:fixed; left:50%; top:calc(var(--topbar-h) + 12px); z-index:300; display:flex; align-items:center; gap:12px; max-width:calc(100vw - 28px); padding:10px 14px; border-radius:var(--r-s); background:var(--ink); color:#FFF9F0; font-size:12.5px; font-weight:500; opacity:0; pointer-events:none; transform:translate(-50%,-8px); transition:opacity .15s, transform .15s}
 #toast.show{opacity:1; pointer-events:auto; transform:translate(-50%,0)}
-.toast-action{border:0; padding:0; background:none; color:#FFB69D; font-size:12.5px; font-weight:700; text-decoration:underline; text-underline-offset:2px; white-space:nowrap}
-#printArea{display:none}
+.toast-action{border:0; padding:0; background:none; color:#F0B98A; font-size:12.5px; font-weight:700; text-decoration:underline; text-underline-offset:2px; white-space:nowrap}
 
-/* ---------- Responsive ---------- */
+/* receipt print rules, shared with the offscreen measure box */
+#printArea{display:none}
+#measureBox{position:absolute; left:-10000px; top:0; visibility:hidden; pointer-events:none}
+#printArea .receipt-paper, #measureBox .receipt-paper{width:58mm; margin:0 auto; padding:3mm; border-radius:0; background:#fff; color:#000; box-shadow:none; font-family:var(--mono); font-size:8pt; line-height:1.5}
+html[data-paper="76"] #printArea .receipt-paper, html[data-paper="76"] #measureBox .receipt-paper{width:76mm; font-size:9pt}
+html[data-paper="80"] #printArea .receipt-paper, html[data-paper="80"] #measureBox .receipt-paper{width:80mm; font-size:9.5pt}
+html[data-paper="a4"] #printArea .receipt-paper, html[data-paper="a4"] #measureBox .receipt-paper{width:80mm; font-size:10pt}
+#printArea .rcpt-addr, #printArea .rcpt-meta, #printArea .rcpt-footer, #printArea .rcpt-wifi, #printArea .ri-unit, #printArea .ri-note, #printArea .rcpt-qr-cap, #printArea .rcpt-since,
+#measureBox .rcpt-addr, #measureBox .rcpt-meta, #measureBox .rcpt-footer, #measureBox .rcpt-wifi, #measureBox .ri-unit, #measureBox .ri-note, #measureBox .rcpt-qr-cap, #measureBox .rcpt-since{color:#000}
+#printArea .rcpt-rule, #printArea .rcpt-wifi, #measureBox .rcpt-rule, #measureBox .rcpt-wifi{border-top-color:#000}
+#printArea .rcpt-total-box, #measureBox .rcpt-total-box{border-color:#000}
+#printArea .rcpt-qr, #measureBox .rcpt-qr{width:26mm; margin:3mm auto 1mm; break-inside:avoid; page-break-inside:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact; animation:none !important; opacity:1 !important; transform:none !important}
+#printArea .rcpt-qr img, #measureBox .rcpt-qr img{width:100%; height:auto; display:block}
+html[data-paper="76"] #printArea .rcpt-qr, html[data-paper="76"] #measureBox .rcpt-qr, html[data-paper="80"] #printArea .rcpt-qr, html[data-paper="80"] #measureBox .rcpt-qr{width:30mm}
+html[data-paper="a4"] #printArea .rcpt-qr, html[data-paper="a4"] #measureBox .rcpt-qr{width:32mm}
+
+/* responsive */
 @media (max-width:1120px){
+  .brand-sub{display:none}
   .save-state{display:none}
 }
 @media (min-width:820px){
-  .catalog{padding-top:12px}
-  .filter-bar{position:sticky; top:0; z-index:8; margin:0 calc(var(--pad-x) * -1) 12px; padding:10px var(--pad-x) 11px; background:var(--bg); box-shadow:0 14px 16px -14px rgba(36,23,15,.32)}
+  .catalog{padding-top:14px}
+  .filter-bar{position:sticky; top:0; z-index:8; margin:0 calc(var(--pad-x) * -1) 10px; padding:10px var(--pad-x); background:var(--bg); box-shadow:0 10px 12px -10px rgba(28,25,23,.3)}
 }
 @media (min-width:820px) and (max-width:1100px){
-  .catalog{--pad-x:20px}
-}
-@media (min-width:820px) and (max-width:1024px){
-  .grid{grid-template-columns:repeat(auto-fill, minmax(138px,1fr))}
+  .catalog{--pad-x:16px}
+  .grid{grid-template-columns:repeat(auto-fill, minmax(132px,1fr))}
 }
 @media (max-width:819px){
-  :root{--topbar-h:62px}
+  :root{--topbar-h:58px}
   body{height:auto; min-height:100dvh; overflow:auto}
   .app{height:auto; min-height:100dvh}
-  .topbar{position:sticky; top:0; padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right)); gap:8px; z-index:35}
-  .brand{gap:9px}
-  .brand-logo{height:38px}
-  .brand-kicker{font-size:9px}
-  .brand h1{font-size:17px}
-  .clock{padding-right:10px; margin-right:4px}
-  .clock span{display:none}
-  .btn-ghost{height:34px; padding:0 10px; font-size:12px}
-  .btn-install{height:34px; padding:0 10px}
+  .topbar{position:sticky; top:0; padding-left:max(14px, env(safe-area-inset-left)); padding-right:max(14px, env(safe-area-inset-right)); gap:8px; z-index:35}
+  .brand-logo{height:31px}
+  .brand h1{font-size:16px}
+  .clock{display:none}
+  .btn-ghost{height:36px; padding:0 10px; font-size:12px}
+  .btn-ghost .btn-label{display:none}
+  .btn-install{height:36px; padding:0 10px}
+  .btn-install span{display:none}
+  .session-pill{height:34px; padding:0 4px 0 10px; font-size:11.5px}
+  .session-pill strong{max-width:72px}
+  .session-role{display:none}
   .pos{display:block; height:auto; max-width:none}
-  .catalog{overflow:visible; padding:15px 16px calc(110px + env(safe-area-inset-bottom))}
-  .filter-bar{gap:10px}
-  .chips{flex-wrap:nowrap; overflow-x:auto; margin:0 -16px; padding:2px 16px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity}
+  .catalog{overflow:visible; padding:12px 14px calc(132px + env(safe-area-inset-bottom))}
+  .filter-bar{gap:8px; overflow-x:clip}
+  .chips{flex-wrap:nowrap; overflow-x:auto; margin:0; padding:2px 0 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scroll-padding-inline:2px}
+  .chip{scroll-snap-align:start}
   .chips::-webkit-scrollbar{display:none}
-  .chip{flex:none; scroll-snap-align:start}
-  .grid{grid-template-columns:repeat(auto-fill, minmax(146px,1fr)); gap:9px}
-  .product{min-height:112px; padding:11px 12px}
-  .cart{position:fixed; top:0; right:0; height:100vh; height:100dvh; width:min(390px,94vw); z-index:55; border-left:1px solid var(--line); transform:translateX(103%); transition:transform .28s cubic-bezier(.22,.7,.22,1); box-shadow:-16px 0 44px rgba(20,15,9,.24); padding-bottom:env(safe-area-inset-bottom); padding-right:env(safe-area-inset-right)}
+  .chip{flex:none; height:38px}
+  .grid{grid-template-columns:repeat(auto-fill, minmax(144px,1fr)); gap:8px}
+  .product{min-height:96px; padding:10px 11px}
+  .cart{position:fixed; top:0; right:0; height:100dvh; width:min(400px, 96vw); z-index:55; transform:translateX(103%); transition:transform .22s cubic-bezier(.22,.7,.22,1); box-shadow:-12px 0 32px rgba(20,16,12,.22); padding-bottom:env(safe-area-inset-bottom)}
   .cart.open{transform:none}
   .cart-close{display:grid}
   .btn-pay kbd{display:none}
-  .stepper button{width:36px; height:36px}
-  .stepper{height:36px}
-  .scrim{display:block; position:fixed; inset:0; z-index:50; background:rgba(24,14,8,.5); opacity:0; pointer-events:none; transition:opacity .2s}
+  .scrim{display:block; position:fixed; inset:0; z-index:50; background:rgba(20,16,12,.5); opacity:0; pointer-events:none; transition:opacity .18s}
   .scrim.show{opacity:1; pointer-events:auto}
   body.drawer-open{overflow:hidden}
   body.drawer-open .mobile-bar{visibility:hidden}
-  .mobile-bar{position:fixed; bottom:max(14px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(560px, calc(100vw - 28px)); z-index:40; display:flex; align-items:center; justify-content:space-between; gap:12px; height:58px; padding:0 9px 0 18px; border:0; border-radius:16px; background:var(--ink); color:#fff; box-shadow:0 12px 28px rgba(20,10,4,.32); text-align:left}
+  .mobile-bar{position:fixed; bottom:max(12px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(560px, calc(100vw - 24px)); z-index:40; display:flex; align-items:center; justify-content:space-between; gap:12px; height:58px; padding:0 8px 0 16px; border:0; border-radius:var(--r-m); background:var(--ink); color:#FFF9F0; box-shadow:0 8px 22px rgba(20,16,12,.28); text-align:left}
   .mb-left{display:flex; flex-direction:column; line-height:1.25}
-  .mb-count{font-size:11px; font-weight:600; color:rgba(255,255,255,.62)}
+  .mb-count{font-size:11px; font-weight:600; color:rgba(255,249,240,.68)}
   .mb-total{font-size:15px; font-weight:700; font-variant-numeric:tabular-nums}
-  .mb-cta{padding:10px 14px; border-radius:10px; background:var(--accent); color:#fff; font-size:12.5px; font-weight:700; white-space:nowrap}
+  .mb-cta{padding:11px 14px; border-radius:var(--r-s); background:var(--accent); color:#fff; font-size:12.5px; font-weight:700; white-space:nowrap}
   .modal-backdrop{padding:12px; padding-top:max(12px, env(safe-area-inset-top)); padding-bottom:max(12px, env(safe-area-inset-bottom))}
-  .modal{padding:18px; border-radius:17px; max-height:calc(100dvh - 24px)}
-  .receipt-modal{max-width:340px}
-  #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
-  .ticker{height:28px}
-  .ticker-group{font-size:10px; gap:12px; padding-left:12px; padding-right:4px}
+  .modal{padding:18px; border-radius:var(--r-l); max-height:calc(100dvh - 24px)}
+  .receipt-modal{max-width:320px}
+  #toast{top:auto; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:120}
+  .p-desc{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
   .search input{font-size:16px}
   .input,.note-input,.disc-box input{font-size:16px}
-  .note-input{height:38px}
-  .disc-box input{width:84px}
   .cash-field input{font-size:24px}
   .field-grid{grid-template-columns:1fr}
   .field-grid .span-2{grid-column:auto}
-  .modal-head h2{font-size:22px}
-  .keypad button{height:44px}
-  .qris-card img{max-height:292px}
+  .qris-card img{max-height:280px}
   .qris-zoom-inner img{max-height:56vh}
 }
 @media (max-width:560px){
-  .brand h1{font-size:15px}
-  .brand-logo{height:33px}
-  .since-tag{display:none}
-  .btn-install span{display:none}
-  .btn-install{padding:0 9px}
-  .modal-head h2{font-size:21px}
-  .chips{gap:6px}
-  .chip{padding:0 11px; font-size:12px}
+  .session-pill{padding:0 10px}
+  .session-pill strong{max-width:84px}
+  .btn-session{display:none}
 }
 @media (max-width:430px){
-  .clock{display:none}
-  .btn-ghost{padding:0 8px}
-  .topbar{padding-left:max(13px, env(safe-area-inset-left)); padding-right:max(13px, env(safe-area-inset-right))}
-  .brand h1{font-size:14.5px}
-  .brand-logo{height:31px}
+  .brand h1{font-size:14px}
+  .grid{grid-template-columns:repeat(auto-fill, minmax(132px,1fr))}
+  .p-name{font-size:13px}
 }
 @media (max-width:360px){
+  .brand-logo{display:none}
   .grid{grid-template-columns:repeat(2,1fr)}
-  .btn-ghost{padding:0 7px}
 }
 @media (hover:none) and (pointer:coarse){
-  .chip{height:40px}
-  .icon-btn{width:40px; height:40px}
-  .stepper button{width:38px; height:38px}
-  .stepper{height:38px}
-  .quick button{height:40px}
-  .seg button{height:40px}
-  .lvl-btn,.flv-btn{height:34px; min-width:34px}
-  .flv-btn{padding:0 11px}
-  .note-btn{padding:7px 8px}
-  .btn-ghost,.btn-install{height:38px}
-  .qris-zoom-close{width:44px; height:44px}
-  .search input,.input,.note-input,.disc-box input{font-size:16px}
-  .note-input{height:38px}
+  .btn-ghost,.btn-install{min-width:44px; height:44px}
+  .session-pill{height:44px}
+  .chip{height:44px}
+  .stepper button{width:44px; height:44px}
+  .stepper{height:44px}
+  .lvl-btn{height:44px; min-width:44px}
+  .flv-btn{height:44px}
+  .seg button{height:44px}
+  .quick button{height:44px}
+  .note-input{height:44px}
+  .note-done{height:44px}
+  .icon-btn,.cart-close{width:44px; height:44px}
+  .pm-actions button{min-height:44px}
+  .btn-clear{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important; animation-delay:0s !important; transition-duration:.001ms !important; scroll-behavior:auto !important}
-  .ticker-track,.save-dot,.btn-pay::after,.empty-bowl .steam,.btn-install,.rcpt-paid,.rcpt-qr,.grid.anim .product,.fly-dot{animation:none !important}
-  .empty-bowl .steam{opacity:0}
 }
+
 @media print{
-  @page{margin:4mm}
   html, body{height:auto !important; overflow:visible !important; background:#fff !important}
-  body::before{display:none !important}
-  .app, .ticker, .mobile-bar, .scrim, .modal-backdrop, #toast, .qris-zoom{display:none !important}
+  .app, .mobile-bar, .scrim, .modal-backdrop, #toast, .qris-zoom, .gate, #measureBox{display:none !important}
+  body.modal-open, body.gate-open{overflow:visible !important}
   #printArea{display:block !important}
-  #printArea .receipt-paper{width:48mm; margin:0 auto; padding:0; border-radius:0; background:#fff; color:#000; box-shadow:none; font-family:var(--mono); font-size:8.5pt; line-height:1.5}
-  html[data-paper="76"] #printArea .receipt-paper{width:64mm; font-size:9.5pt}
-  html[data-paper="80"] #printArea .receipt-paper{width:72mm; font-size:10pt}
-  html[data-paper="a4"] #printArea .receipt-paper{width:84mm; font-size:10.5pt}
-  html[data-paper="a4"] #printArea{padding-top:10mm}
-  #printArea .rcpt-addr, #printArea .rcpt-meta, #printArea .rcpt-footer, #printArea .rcpt-wifi, #printArea .ri-unit, #printArea .ri-note, #printArea .rcpt-qr-cap, #printArea .rcpt-since{color:#000}
-  #printArea .rcpt-rule, #printArea .rcpt-wifi{border-top-color:#000}
-  #printArea .rcpt-total-box, #printArea .rcpt-paid{border-color:#000}
-  #printArea .rcpt-qr{width:30mm; margin:4mm auto 1.5mm; break-inside:avoid; page-break-inside:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact}
-  #printArea .rcpt-qr svg, #printArea .rcpt-qr img, #receiptPaper .rcpt-qr svg, #receiptPaper .rcpt-qr img{width:100%; height:auto; display:block}
-  #printArea .rcpt-qr-cap{break-inside:avoid; page-break-inside:avoid}
-  html[data-paper="76"] #printArea .rcpt-qr, html[data-paper="80"] #printArea .rcpt-qr{width:34mm}
-  html[data-paper="a4"] #printArea .rcpt-qr{width:38mm}
- }
-
-/* ===== Redesign: warm minimal POS ===== */
-:root{
-  --bg:#F1EADD;
-  --surface:#FFFDF9;
-  --surface-2:#EDE2D3;
-  --ink:#1B1512;
-  --ink-soft:#463A33;
-  --muted:#7A685A;
-  --line:#E3D7C6;
-  --line-strong:#CAB29A;
-  --accent:#AE3A22;
-  --accent-hover:#94301B;
-  --accent-soft:#F5DFD5;
-  --ember:#E5A23C;
-  --green:#2B6245;
-  --green-soft:#E2EBE4;
-  --shadow-sm:0 1px 2px rgba(31,22,14,.05), 0 4px 12px rgba(31,22,14,.04);
-  --shadow-md:0 12px 30px rgba(31,22,14,.10);
-  --shadow-lg:0 28px 70px rgba(31,22,14,.20);
-}
-html{scroll-behavior:smooth}
-body{font-size:14.5px;color:var(--ink);background:var(--bg)}
-body::before{display:none}
-body{
-  background:
-    radial-gradient(1100px 520px at 100% -10%, rgba(229,162,60,.18), transparent 60%),
-    radial-gradient(900px 520px at -10% 110%, rgba(174,58,34,.08), transparent 55%),
-    var(--bg);
-}
-::selection{background:var(--accent-soft)}
-
-/* icons */
-.icon-sprite{position:fixed;width:0;height:0;overflow:hidden}
-.ic{width:18px;height:18px;flex:none;display:inline-block;vertical-align:-.16em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.ic-sm{width:16px;height:16px}
-.ic use{pointer-events:none}
-.btn-ghost,.btn-secondary,.btn-primary,.seg button,.cart-close,.receipt-alt{display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn-ghost{gap:8px}
-.btn-clear{display:inline-flex;align-items:center;gap:7px}
-.mb-cta{display:inline-flex;align-items:center;gap:7px}
-
-/* topbar */
-.topbar{height:78px;padding:0 26px;background:linear-gradient(180deg,#241913 0%,#1B1310 100%);border-bottom:0;box-shadow:0 18px 30px -22px rgba(20,12,7,.75)}
-.brand-logo{height:46px}
-.brand-kicker{font-size:9.5px;letter-spacing:.2em;color:#F1B773}
-.brand h1{font-size:21px}
-.since-tag{border-color:rgba(229,162,60,.45);color:#F0B877;background:rgba(229,162,60,.08)}
-.btn-ghost{height:38px;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.055);font-size:13px}
-.btn-ghost:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26)}
-.btn-install{animation:none}
-.clock strong{font-size:14px}
-.save-state{font-size:12px}
-.ticker{height:34px;background:#2A1B12}
-.ticker-track{animation-duration:46s}
-.ticker-group{font-size:11.5px}
-
-/* layout */
-.pos{max-width:1900px}
-.catalog{--pad-x:28px;padding:24px 28px 48px}
-.filter-bar{gap:14px;margin-bottom:16px}
-.search input{height:50px;border-radius:15px;background:#FFFDF9;border-color:var(--line);font-size:14px}
-.search input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(174,58,34,.12)}
-.chips{gap:8px}
-.chip{height:38px;padding:0 15px;border-radius:999px;font-size:13px;background:rgba(255,253,249,.6)}
-.chip[aria-pressed="true"]{box-shadow:0 6px 16px -8px rgba(174,58,34,.6)}
-.cat-note{border-radius:14px;background:rgba(255,253,249,.7)}
-
-.grid{gap:14px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-.product{
-  position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;
-  min-height:154px;padding:18px 16px 16px;border-radius:20px;
-  border:1px solid rgba(227,215,198,.75);
-  background:linear-gradient(180deg,#FFFDF9 0%,#FFFBF6 100%);
-  box-shadow:inset 0 3px 0 var(--cat,transparent), var(--shadow-sm);
-  transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
-}
-.product::after{
-  content:"+";position:absolute;top:14px;right:14px;width:28px;height:28px;display:grid;place-items:center;
-  border-radius:50%;background:var(--surface-2);color:var(--ink-soft);font-size:18px;line-height:1;
-  opacity:0;transform:scale(.82);transition:opacity .16s, transform .16s, background .16s, color .16s;
-}
-.product:hover::after,.product:focus-visible::after{opacity:1;transform:none}
-.product.in-cart::after{content:"✓";background:var(--accent-soft);color:var(--accent)}
-.product:hover{transform:translateY(-3px);box-shadow:inset 0 3px 0 var(--cat,transparent), var(--shadow-md)}
-.product:active{transform:translateY(-1px) scale(.995)}
-.p-cat{font-size:10px;letter-spacing:.12em;display:flex;align-items:center;gap:7px}
-.p-cat::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cat,var(--muted));flex:none}
-.p-name{margin-top:7px;font-size:15px;line-height:1.3}
-.p-desc{font-size:11.5px;line-height:1.45}
-.p-foot{padding-top:12px}
-.p-price{font-size:14.5px}
-
-/* category color strips */
-.product[data-cat^="Seblak"]{--cat:#C64B2E}
-.product[data-cat^="Topping Tambahan"]{--cat:#2E6B4B}
-.product[data-cat^="Topping Kering"]{--cat:#BE8A2C}
-.product[data-cat^="Mie"]{--cat:#B23A48}
-.product[data-cat^="Wonton"]{--cat:#6D4C86}
-.product[data-cat^="Nasi Lalapan"]{--cat:#2E6B4B}
-.product[data-cat^="Paket Nasi"]{--cat:#B23A48}
-.product[data-cat^="Orderan Besar"]{--cat:#96612A}
-.product[data-cat^="Minuman"]{--cat:#2C6E8F}
-
-/* cart */
-.cart{background:linear-gradient(180deg,#FFFDF9 0%,#FFFBF7 100%)}
-.cart-head{padding:22px 22px 14px}
-.cart-head h2{font-size:22px}
-.cart-count{background:var(--accent-soft);color:var(--accent)}
-.btn-clear{display:inline-flex;align-items:center;gap:7px}
-.cart-item{padding:16px 22px}
-.cart-foot{padding:16px 22px 22px;background:linear-gradient(180deg,rgba(255,253,249,0),rgba(255,251,247,.92) 34%)}
-.total-row strong{font-size:22px}
-.btn-pay{height:58px;border-radius:17px;font-size:16px;gap:10px;background:linear-gradient(180deg,#C0452A 0%,#A6341E 100%);box-shadow:0 16px 28px -12px rgba(166,52,30,.75)}
-.btn-pay:hover{filter:brightness(1.04)}
-.btn-pay:active{transform:translateY(1px)}
-.btn-pay .ic{width:20px;height:20px}
-
-/* modals */
-.modal{border-radius:24px;border:1px solid rgba(255,255,255,.7);box-shadow:var(--shadow-lg);background:var(--surface)}
-.modal-head{padding:22px 22px 6px}
-.modal-head h2{font-size:23px}
-.seg button{height:44px;border-radius:12px;font-weight:700}
-.seg button[aria-selected="true"]{box-shadow:0 6px 16px -10px rgba(27,21,18,.5)}
-.btn-primary,.btn-secondary{border-radius:14px}
-.pay-confirm{height:52px;font-size:15.5px;gap:8px}
-.receipt-actions{gap:10px}
-
-/* receipt screen */
-.receipt-paper{background:#FFFDF9}
-#receiptPaper .rcpt{font-size:14px}
-#receiptPaper .rcpt-qr{width:150px}
-#receiptPaper .rcpt-qr img{width:100%;height:auto;display:block}
-#receiptPaper .rcpt-qr-cap{font-size:11px}
-
-/* empty state */
-.empty-bowl{filter:saturate(.9)}
-.empty-results{border-radius:22px;background:rgba(255,253,249,.6)}
-
-/* motion: subtler, no full-screen drift */
-@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
-.grid.anim .product{animation:cardIn .34s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:calc(var(--i,0) * 18ms)}
-.rcpt-qr{animation:qrIn .35s cubic-bezier(.2,.7,.3,1) both;animation-delay:.15s}
-.btn-install,.save-dot{animation:none}
-
-/* responsive overrides */
-@media (max-width:1120px){
-  .catalog{--pad-x:22px}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
-}
-@media (max-width:819px){
-  :root{--topbar-h:66px}
-  .topbar{height:66px;padding:0 16px}
-  .brand-logo{height:38px}
-  .brand h1{font-size:17px}
-  .catalog{padding:16px 16px calc(110px + env(safe-area-inset-bottom))}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-  .product{min-height:142px;padding:15px 14px 14px}
-  .p-name{font-size:14px}
-  .p-desc{font-size:11px}
-  .btn-pay{height:54px}
-}
-@media (max-width:560px){
-  .catalog{padding:14px 14px calc(104px + env(safe-area-inset-bottom))}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
-  .product{min-height:136px;padding:14px 13px 13px}
-  .p-name{font-size:13.5px}
-  .p-desc{font-size:10.8px}
-  .p-foot{padding-top:9px}
-  .p-price{font-size:13.5px}
-  .topbar{padding:0 14px}
-}
-@media (max-width:430px){
-  .product{min-height:132px;padding:13px 12px 12px}
-  .p-name{font-size:13px}
-  .p-desc{font-size:10.5px}
-}
-
-@media print{
-  @page{margin:4mm}
-  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
-  body::before{display:none!important}
-  .app,.ticker,.mobile-bar,.scrim,.modal-backdrop,#toast,.qris-zoom,.fly-dot{display:none!important}
-  #printArea{display:block!important}
-  #printArea .receipt-paper{width:48mm;margin:0 auto;padding:0;border-radius:0;background:#fff;color:#000;box-shadow:none;font-family:var(--mono);font-size:8.5pt;line-height:1.5}
-  html[data-paper="76"] #printArea .receipt-paper{width:64mm;font-size:9.5pt}
-  html[data-paper="80"] #printArea .receipt-paper{width:72mm;font-size:10pt}
-  html[data-paper="a4"] #printArea .receipt-paper{width:84mm;font-size:10.5pt}
-  html[data-paper="a4"] #printArea{padding-top:10mm}
-  #printArea .rcpt-addr,#printArea .rcpt-meta,#printArea .rcpt-footer,#printArea .rcpt-wifi,#printArea .ri-unit,#printArea .ri-note,#printArea .rcpt-qr-cap,#printArea .rcpt-since{color:#000}
-  #printArea .rcpt-rule,#printArea .rcpt-wifi{border-top-color:#000}
-  #printArea .rcpt-total-box{border-color:#000}
-  #printArea .rcpt-qr{width:30mm;margin:4mm auto 1.5mm;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;opacity:1!important;transform:none!important}
-  #printArea .rcpt-qr svg{width:100%;height:auto}
-  #printArea .rcpt-qr-cap{break-inside:avoid;page-break-inside:avoid}
-  html[data-paper="76"] #printArea .rcpt-qr,html[data-paper="80"] #printArea .rcpt-qr{width:34mm}
-  html[data-paper="a4"] #printArea .rcpt-qr{width:38mm}
 }
 </style>
 </head>
 <body>
 <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M4 5h2l2.2 9.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 8H7"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M9 9l1 5h9"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M4 5h2l2.2 9.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 8H7"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
   <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v14H5a2 2 0 0 1-2-2V7Z"/><path d="M3 10h18"/><path d="M16 14h2"/></symbol>
   <symbol id="i-qris" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 14h1v3h-1zM14 18h1v3h-1zM18 18h3v3h-3z"/></symbol>
-  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="7" rx="2"/><path d="M7 13h10v8H7z"/><path d="M17 12h.01"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="7" rx="2"/><path d="M7 13h10v8H7z"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
-  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9a15 15 0 0 1 18 0"/><path d="M6 13a10 10 0 0 1 12 0"/><path d="M9 17a5 5 0 0 1 6 0"/><path d="M12 20h.01"/></symbol>
   <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10h.01M18 14h.01"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
 </svg>
-<div class="app">
+
+<!-- Gate: nama kasir & mode -->
+<div class="gate" id="sessionGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <div class="gate-brand">
+      <img src="assets/logo-dapur-cilok.webp" alt="" width="47" height="35">
+      <div><strong id="gateStore">Dapur Cilok</strong><span>Kasir</span></div>
+    </div>
+    <h2 id="gateTitle">Mulai sesi kasir</h2>
+    <p class="lead">Isi nama dan pilih mode. Nama kasir tercatat di setiap transaksi dan di struk.</p>
+    <form id="gateForm" novalidate>
+      <div class="field">
+        <label for="gateName">Nama kasir</label>
+        <input class="input" id="gateName" type="text" maxlength="30" autocomplete="off" placeholder="Contoh: Sari" aria-label="Nama kasir">
+      </div>
+      <div class="field">
+        <label for="gateRole">Mode</label>
+        <div class="seg" role="tablist" aria-label="Mode kasir" id="gateRole">
+          <button type="button" role="tab" id="roleKaryawan" aria-selected="true" data-role="karyawan"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Karyawan</span></button>
+          <button type="button" role="tab" id="roleOwner" aria-selected="false" data-role="owner"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>Owner</span></button>
+        </div>
+      </div>
+      <div class="field" id="gatePinField" hidden>
+        <label for="gatePin" id="gatePinLabel">PIN owner</label>
+        <input class="input" id="gatePin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="4–6 angka" aria-label="PIN owner">
+      </div>
+      <p class="error" id="gateError" role="alert" hidden></p>
+      <button class="btn-primary" id="gateSubmit" type="submit">Mulai jualan</button>
+    </form>
+    <p class="gate-note" id="gateNote">Mode karyawan: jual, cetak struk, lihat riwayat. Mode owner: semua itu plus kelola menu dan pengaturan toko.</p>
+  </div>
+</div>
+
+<div class="app" id="appRoot" hidden>
   <header class="topbar">
     <div class="brand">
       <img class="brand-logo" src="assets/logo-dapur-cilok.webp" alt="Logo Dapur Cilok" width="47" height="35">
       <div class="brand-text">
-        <p class="brand-kicker">Kasir warung</p>
-        <div class="brand-title-row">
-          <h1 id="storeName">Dapur Cilok</h1>
-          <span class="since-tag">Since 2022</span>
-        </div>
+        <h1 id="storeName">Dapur Cilok</h1>
+        <p class="brand-sub" id="storeSub">Kasir</p>
       </div>
     </div>
     <div class="topbar-right">
-      <span class="save-state" id="saveState" title="Data tersimpan otomatis di browser ini"><span class="save-dot"></span><span id="saveText">Tersimpan di perangkat</span></span>
-      <div class="clock" aria-label="Waktu sekarang"><strong id="clockTime">--:--</strong><span id="clockDate">—</span></div>
+      <button class="session-pill" id="sessionPill" type="button" aria-label="Ganti kasir">
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-user"/></svg>
+        <strong id="sessionName">Kasir</strong><span class="session-role" id="sessionRole">Karyawan</span>
+        <span class="btn-session">Ganti</span>
+      </button>
       <button class="btn-install" id="btnInstall" type="button" hidden aria-label="Pasang aplikasi">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-download"/></svg>
         <span>Pasang app</span>
       </button>
-      <button class="btn-ghost" id="btnHistory" type="button"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>Riwayat</span></button>
-      <button class="btn-ghost" id="btnManage" type="button"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Kelola</span></button>
+      <button class="btn-ghost" id="btnHistory" type="button" aria-label="Riwayat transaksi"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span class="btn-label">Riwayat</span></button>
+      <button class="btn-ghost" id="btnManage" type="button" aria-label="Kelola"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span class="btn-label">Kelola</span></button>
     </div>
   </header>
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <div class="ticker-group">
-        <span>Seblak Bandung asli</span><i>•</i><span>Cilok · Mie Pedas · Nasi Lalapan</span><i>•</i><span>Since 2022</span><i>•</i><span>Wifi DAPUR CILOK : followdapurcilok</span><i>•</i><span>Orderan besar? Chat 0821-3716-0256</span><i>•</i>
-      </div>
-      <div class="ticker-group">
-        <span>Seblak Bandung asli</span><i>•</i><span>Cilok · Mie Pedas · Nasi Lalapan</span><i>•</i><span>Since 2022</span><i>•</i><span>Wifi DAPUR CILOK : followdapurcilok</span><i>•</i><span>Orderan besar? Chat 0821-3716-0256</span><i>•</i>
-      </div>
-    </div>
-  </div>
 
   <main class="pos">
     <section class="catalog" aria-label="Katalog menu">
       <div class="filter-bar">
         <div class="search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
-          <input id="search" type="text" placeholder="Cari menu…" autocomplete="off" aria-label="Cari menu">
+          <svg aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search" type="text" placeholder="Cari menu" autocomplete="off" aria-label="Cari menu">
           <kbd aria-hidden="true">/</kbd>
         </div>
         <div class="chips" id="chips" role="group" aria-label="Filter kategori"></div>
       </div>
-      <div class="cat-note" id="catNote" hidden><strong>Varian rasa Mie:</strong> Njedir (pedas asin) · Juara (pedas manis) · Jawara (pedas gurih) · Anak (manis). Level pedas 0–5 — tulis di catatan item.</div>
+      <div class="cat-note" id="catNote" hidden><strong>Varian rasa Mie:</strong> Njedir (pedas asin), Juara (pedas manis), Jawara (pedas gurih), Anak (manis). Level pedas 0–5. Pilih lewat tombol Catatan di keranjang.</div>
       <div class="grid" id="productGrid"></div>
       <div class="empty-results" id="emptyResults" hidden>
-        <strong id="emptyTitle">Menu nggak ketemu</strong>
-        <span id="emptyDesc">Coba kata lain atau pilih kategori berbeda.</span>
-        <button class="btn-secondary" id="btnResetFilter" type="button"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Hapus filter</span></button>
+        <strong id="emptyTitle">Menu tidak ketemu</strong>
+        <span id="emptyDesc">Coba kata lain atau pilih kategori lain.</span>
+        <button class="btn-secondary" id="btnResetFilter" type="button">Hapus filter</button>
       </div>
     </section>
 
     <aside class="cart" id="cart" aria-label="Keranjang pesanan">
       <header class="cart-head">
-        <div>
-          <p class="eyebrow">Pesanan</p>
-          <h2>Keranjang <span class="cart-count num" id="cartCount">0</span></h2>
-        </div>
+        <h2>Keranjang <span class="cart-count num" id="cartCount">0</span></h2>
         <div class="cart-head-right">
           <button class="btn-clear" id="btnClear" type="button"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-trash"/></svg><span>Kosongkan</span></button>
           <button class="cart-close" id="btnCloseCart" type="button" aria-label="Tutup keranjang"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -813,31 +618,17 @@ body{
       </header>
       <ul class="cart-items" id="cartItems"></ul>
       <div class="cart-empty" id="cartEmpty">
-        <div class="empty-bowl" aria-hidden="true">
-          <svg viewBox="0 0 120 92" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <g stroke="#D13B1E" stroke-width="3" stroke-linecap="round">
-              <path class="steam s1" d="M42 34c-5-7 5-9 0-16"/>
-              <path class="steam s2" d="M60 30c-5-7 5-9 0-16"/>
-              <path class="steam s3" d="M78 34c-5-7 5-9 0-16"/>
-            </g>
-            <path d="M22 48h76c0 17-14 29-38 29S22 65 22 48Z" fill="#FBE3D8" stroke="#D13B1E" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M17 48h86" stroke="#24170F" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="44" cy="60" r="4" fill="#F2A03D"/>
-            <circle cx="60" cy="64" r="4" fill="#D13B1E"/>
-            <circle cx="76" cy="59" r="4" fill="#F2A03D"/>
-          </svg>
-        </div>
         <strong>Keranjang masih kosong</strong>
-        <p>Ketuk menu buat mulai pesanan. Totalnya nanti muncul di sini.</p>
+        <p>Ketuk menu buat mulai pesanan. Totalnya muncul di sini.</p>
         <span class="hint"><kbd>/</kbd> untuk cari menu</span>
       </div>
       <footer class="cart-foot" id="cartFoot" hidden>
-        <div class="sum-row"><span>Subtotal</span><span id="subtotal">Rp 0</span></div>
+        <div class="sum-row"><span>Subtotal</span><span id="subtotal" class="num">Rp 0</span></div>
         <div class="disc-row"><span>Diskon</span><span class="disc-box"><span>Rp</span><input id="discountInput" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Diskon dalam rupiah"></span></div>
         <div class="total-row"><span>Total</span><strong id="total" class="num">Rp 0</strong></div>
         <button class="btn-pay" id="btnPay" type="button">
           <svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg><span>Bayar</span>
-          <span class="pay-right"><span id="payAmount">Rp 0</span><kbd aria-hidden="true">F4</kbd></span>
+          <span class="pay-right"><span id="payAmount" class="num">Rp 0</span><kbd aria-hidden="true">F4</kbd></span>
         </button>
       </footer>
     </aside>
@@ -845,7 +636,7 @@ body{
 </div>
 
 <button class="mobile-bar" id="mobileBar" type="button" hidden aria-label="Buka keranjang">
-  <span class="mb-left"><span class="mb-count" id="mbCount">0 item</span><span class="mb-total" id="mbTotal">Rp 0</span></span>
+  <span class="mb-left"><span class="mb-count" id="mbCount">0 item</span><span class="mb-total num" id="mbTotal">Rp 0</span></span>
   <span class="mb-cta"><svg class="ic" aria-hidden="true"><use href="#i-cart"/></svg>Lihat keranjang</span>
 </button>
 <div class="scrim" id="scrim"></div>
@@ -855,11 +646,10 @@ body{
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payTitle">
     <header class="modal-head">
       <div>
-        <p class="eyebrow">Pembayaran</p>
         <h2 id="payTitle">Rp 0</h2>
-        <p class="pay-sub" id="paySub">0 item</p>
+        <p class="pay-sub" id="paySub">0 item · Tunai</p>
       </div>
-      <button class="icon-btn" type="button" data-close aria-label="Tutup">×</button>
+      <button class="icon-btn" type="button" data-close aria-label="Tutup"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </header>
     <div class="seg" role="tablist" aria-label="Metode pembayaran">
       <button type="button" role="tab" id="tabTunai" aria-selected="true" data-method="tunai"><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg><span>Tunai</span></button>
@@ -882,17 +672,17 @@ body{
           <button type="button" data-key="9">9</button>
           <button type="button" data-key="000">000</button>
           <button type="button" data-key="0">0</button>
-          <button type="button" data-key="back" class="k-back" aria-label="Hapus satu angka">⌫</button>
+          <button type="button" data-key="back" class="k-back" aria-label="Hapus satu angka">Hapus</button>
         </div>
         <div class="change-line muted" id="changeLine" aria-live="polite">Masukkan uang yang diterima</div>
       </div>
       <div id="payQrisPane" hidden>
         <div class="qris-card" id="qrisCard" role="button" tabindex="0" aria-label="Perbesar QRIS Dapur Cilok">
-          <img src="assets/qris-dapur-cilok.jpg" alt="QRIS Dapur Cilok — scan untuk membayar" width="874" height="1240" loading="lazy" decoding="async">
+          <img src="assets/qris-dapur-cilok.jpg" alt="QRIS Dapur Cilok, scan untuk membayar" width="874" height="1240" loading="lazy" decoding="async">
           <span class="qris-zoom-tag">Ketuk untuk perbesar</span>
         </div>
         <p class="qris-help">Minta pelanggan scan <strong>QRIS Dapur Cilok</strong>, lalu tekan tombol konfirmasi setelah dana masuk.</p>
-        <p class="pay-note">Pembayaran QRIS dicatat manual (tanpa nomor referensi). Cek notifikasi dana masuk sebelum konfirmasi.</p>
+        <p class="pay-note">Pembayaran QRIS dicatat manual tanpa nomor referensi. Cek notifikasi dana masuk sebelum konfirmasi.</p>
       </div>
       <button class="btn-primary pay-confirm" id="confirmPay" type="submit" disabled><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Terima pembayaran</span></button>
     </form>
@@ -901,12 +691,12 @@ body{
 
 <!-- QRIS zoom -->
 <div class="qris-zoom" id="qrisZoom" hidden role="dialog" aria-modal="true" aria-label="QRIS Dapur Cilok">
-  <button class="qris-zoom-close" id="btnQrisZoomClose" type="button" aria-label="Tutup QRIS">×</button>
+  <button class="qris-zoom-close" id="btnQrisZoomClose" type="button" aria-label="Tutup QRIS"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
   <div class="qris-zoom-inner">
     <p class="qris-zoom-label">Scan QRIS Dapur Cilok</p>
     <img src="assets/qris-dapur-cilok.jpg" alt="QRIS Dapur Cilok" loading="lazy" decoding="async">
-    <p class="qris-zoom-total" id="qrisZoomTotal">Rp 0</p>
-    <p class="qris-zoom-hint">Setelah dana masuk, kembali dan tekan “Konfirmasi pembayaran diterima”.</p>
+    <p class="qris-zoom-total num" id="qrisZoomTotal">Rp 0</p>
+    <p class="qris-zoom-hint">Setelah dana masuk, kembali dan tekan tombol konfirmasi pembayaran.</p>
   </div>
 </div>
 
@@ -918,7 +708,34 @@ body{
       <button class="btn-secondary" id="btnPrint" type="button"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg><span>Cetak struk</span></button>
       <button class="btn-primary" id="btnReceiptDone" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Transaksi baru</span></button>
     </div>
-    <button class="receipt-alt" id="btnPrintAlt" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg><span>Cetak lewat dialog browser</span></button>
+  </div>
+</div>
+
+<!-- Print options -->
+<div class="modal-backdrop" id="printModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="printTitle">
+    <header class="modal-head">
+      <div>
+        <h2 class="h-md" id="printTitle">Cetak struk</h2>
+        <p class="pay-sub" id="printSub">Pilih tujuan cetak</p>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Tutup"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="print-options" role="group" aria-label="Pilihan cetak">
+      <button class="print-option" id="optPrintBrowser" type="button">
+        <span class="po-icon"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg></span>
+        <span><strong>Dialog cetak browser</strong><span>Printer thermal lewat driver, printer biasa, atau simpan PDF.</span></span>
+      </button>
+      <button class="print-option" id="optPrintBt" type="button">
+        <span class="po-icon"><svg class="ic" aria-hidden="true"><use href="#i-bt"/></svg></span>
+        <span><strong>Bluetooth langsung</strong><span>Web Bluetooth di Chrome atau Edge. Printer harus BLE.</span></span>
+      </button>
+      <button class="print-option" id="optPrintRawbt" type="button">
+        <span class="po-icon"><svg class="ic" aria-hidden="true"><use href="#i-qris"/></svg></span>
+        <span><strong>RawBT</strong><span>Android saja. Kirim ESC/POS ke app RawBT.</span></span>
+      </button>
+    </div>
+    <p class="print-note" id="printNote"></p>
   </div>
 </div>
 
@@ -927,10 +744,9 @@ body{
   <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="histTitle">
     <header class="modal-head">
       <div>
-        <p class="eyebrow">Catatan</p>
         <h2 class="h-md" id="histTitle">Riwayat transaksi</h2>
       </div>
-      <button class="icon-btn" type="button" data-close aria-label="Tutup">×</button>
+      <button class="icon-btn" type="button" data-close aria-label="Tutup"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </header>
     <div class="stats">
       <div class="stat"><span>Transaksi hari ini</span><strong id="statCount">0</strong></div>
@@ -939,7 +755,7 @@ body{
     <div id="histList"></div>
     <div class="hist-empty" id="histEmpty" hidden>
       <strong>Belum ada transaksi</strong>
-      <p>Transaksi yang selesai bakal muncul di sini.</p>
+      <p>Transaksi selesai muncul di sini dan bisa dicetak ulang.</p>
     </div>
   </div>
 </div>
@@ -949,10 +765,10 @@ body{
   <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="manageTitle">
     <header class="modal-head">
       <div>
-        <p class="eyebrow">Pengaturan</p>
         <h2 class="h-md" id="manageTitle">Kelola warung</h2>
+        <p class="pay-sub" id="manageSub">Hanya mode owner</p>
       </div>
-      <button class="icon-btn" type="button" data-close aria-label="Tutup">×</button>
+      <button class="icon-btn" type="button" data-close aria-label="Tutup"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </header>
     <div class="seg" role="tablist" aria-label="Bagian pengaturan">
       <button type="button" role="tab" id="tabProduk" aria-selected="true" data-ptab="produk">Menu</button>
@@ -981,14 +797,14 @@ body{
           </div>
         </div>
         <div class="set-section">
-          <h3 class="set-title">Struk &amp; QR</h3>
+          <h3 class="set-title">Struk dan QR</h3>
           <div class="field-grid">
-            <div class="field span-2"><label for="stWifiText">Teks WiFi di struk</label><input class="input" id="stWifiText" type="text" maxlength="80" placeholder="Contoh: Wifi DAPUR CILOK : followdapurcilok" autocomplete="off"><p class="hint">Tampil di atas QR. Kosongkan kalau tidak mau ditampilkan.</p></div>
+            <div class="field span-2"><label for="stWifiText">Teks WiFi di struk</label><input class="input" id="stWifiText" type="text" maxlength="80" placeholder="Wifi DAPUR CILOK : password" autocomplete="off"><p class="hint">Tampil di atas QR. Kosongkan kalau tidak mau ditampilkan.</p></div>
             <div class="field span-2">
               <label for="stQrMode">QR di bawah struk</label>
               <select class="input" id="stQrMode">
-                <option value="wifi">WiFi toko — scan untuk connect</option>
-                <option value="link">Tautan — scan untuk buka URL</option>
+                <option value="wifi">WiFi toko, scan untuk connect</option>
+                <option value="link">Tautan, scan untuk buka URL</option>
               </select>
             </div>
             <div class="field qr-wifi"><label for="stQrSsid">Nama WiFi (SSID)</label><input class="input" id="stQrSsid" type="text" maxlength="64" autocomplete="off"></div>
@@ -997,43 +813,24 @@ body{
             <div class="field span-2">
               <label for="stPaper">Ukuran kertas struk</label>
               <select class="input" id="stPaper">
-                <option value="58">58mm — thermal kecil (disarankan)</option>
-                <option value="76">76mm — thermal sedang</option>
-                <option value="80">80mm — thermal besar</option>
-                <option value="a4">A4 / Letter — printer biasa</option>
+                <option value="58">58mm, thermal kecil</option>
+                <option value="76">76mm, thermal sedang</option>
+                <option value="80">80mm, thermal besar</option>
+                <option value="a4">A4 atau Letter, printer biasa</option>
               </select>
-              <p class="hint">Semua jenis printer didukung lewat dialog cetak browser. 58mm paling pas untuk printer thermal toko; pilih 76mm/80mm untuk thermal besar, atau A4/Letter untuk printer biasa.</p>
+              <p class="hint">Ukuran ini dipakai untuk struk dan dialog cetak. 58mm paling umum untuk printer thermal toko.</p>
             </div>
           </div>
         </div>
         <div class="set-section">
-          <h3 class="set-title">Printer struk</h3>
+          <h3 class="set-title">Printer</h3>
           <div class="field-grid">
             <div class="field span-2">
-              <label for="stPrinterMode">Cara cetak struk</label>
-              <select class="input" id="stPrinterMode">
-                <option value="browser">Dialog cetak browser (semua perangkat)</option>
-                <option value="bluetooth">Bluetooth langsung — Web Bluetooth (Chrome/Edge)</option>
-                <option value="rawbt">RawBT — Android + printer Bluetooth</option>
-              </select>
-            </div>
-            <div class="field span-2 printer-pane" id="panePrinterBrowser">
-              <p class="hint">Cetak lewat dialog print bawaan perangkat. Cocok untuk iPhone/iPad, komputer dengan driver printer, atau printer AirPrint. Ukuran kertas mengikuti pilihan di bagian Struk &amp; QR.</p>
-            </div>
-            <div class="field span-2 printer-pane" id="panePrinterBluetooth" hidden>
               <div class="bt-row">
-                <button type="button" class="btn-secondary btn-sm" id="btnBtConnect">Hubungkan printer</button>
-                <button type="button" class="btn-secondary btn-sm" id="btnBtTest">Tes cetak</button>
+                <button type="button" class="btn-secondary btn-sm" id="btnBtConnect">Hubungkan printer Bluetooth</button>
                 <span class="bt-status" id="btStatus">Belum terhubung</span>
               </div>
-              <p class="hint">Untuk printer thermal Bluetooth yang mendukung BLE &amp; ESC/POS. Pakai Chrome/Edge di Android atau komputer. Pastikan printer menyala dan belum terhubung ke aplikasi lain.</p>
-            </div>
-            <div class="field span-2 printer-pane" id="panePrinterRawbt" hidden>
-              <div class="bt-row">
-                <a class="btn-secondary btn-sm" href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener">Buka RawBT di Play Store</a>
-                <button type="button" class="btn-secondary btn-sm" id="btnRawbtTest">Tes cetak</button>
-              </div>
-              <p class="hint">Cara paling kompatibel untuk printer Bluetooth 58mm (termasuk ALGOO AT-58CT) di HP/tablet Android. Install RawBT, pilih printer di dalamnya, lalu kembali ke sini. Teks + QR struk dikirim ke RawBT sebagai perintah ESC/POS.</p>
+              <p class="hint">Untuk printer thermal BLE (ESC/POS) lewat Chrome atau Edge. Setiap kali cetak, dialog pilihan cetak tetap muncul dan bisa pilih Bluetooth.</p>
             </div>
           </div>
         </div>
@@ -1041,15 +838,15 @@ body{
           <h3 class="set-title">Aplikasi</h3>
           <div class="bt-row">
             <button type="button" class="btn-secondary btn-sm" id="btnInstall2">Pasang aplikasi</button>
-            <span class="hint">Pasang di layar utama biar buka kayak app.</span>
+            <span class="hint">Pasang di layar utama supaya buka seperti app.</span>
           </div>
         </div>
-        <p class="pay-note">Perubahan diterapkan pada struk transaksi berikutnya. Data tersimpan otomatis di browser ini.</p>
+        <p class="pay-note">Perubahan dipakai untuk struk transaksi berikutnya. Data tersimpan di browser ini.</p>
         <button class="btn-primary" id="btnSaveStore" type="button">Simpan pengaturan</button>
       </div>
       <div class="danger-zone">
         <h3>Reset data</h3>
-        <p>Kembalikan menu, riwayat transaksi, dan pengaturan ke contoh awal. Tindakan ini tidak bisa dibatalkan.</p>
+        <p>Kembalikan menu, riwayat transaksi, dan pengaturan ke data awal. Tidak bisa dibatalkan.</p>
         <button class="btn-danger" id="btnResetDemo" type="button">Reset ke data demo</button>
       </div>
     </div>
@@ -1061,16 +858,16 @@ body{
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
     <header class="modal-head">
       <div>
-        <p class="eyebrow">Aplikasi</p>
         <h2 class="h-md" id="installTitle">Pasang jadi aplikasi</h2>
       </div>
-      <button class="icon-btn" type="button" data-close aria-label="Tutup">×</button>
+      <button class="icon-btn" type="button" data-close aria-label="Tutup"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </header>
     <div class="install-steps" id="installSteps"></div>
   </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="measureBox" aria-hidden="true"></div>
 <div id="printArea"></div>
 
 <script src="assets/qrcode.js"></script>
@@ -1078,7 +875,6 @@ body{
 (() => {
   'use strict';
 
-  /* ---------- helpers ---------- */
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -1092,10 +888,9 @@ body{
   const dateLong = (d) => d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const dateReceipt = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 
-  /* ---------- data ---------- */
-  const KEY = 'kasir.dapurcilok.v1';
+  const KEY = 'kasir.dapurcilok.v2';
   const CATS = ['Seblak & Cilok', 'Topping Tambahan', 'Topping Kering', 'Mie', 'Wonton & Snack', 'Nasi Lalapan', 'Paket Nasi', 'Orderan Besar', 'Minuman', 'Lainnya'];
-  const MIE_DESC = 'Level 0–5 · pilih rasa saat order';
+  const MIE_DESC = 'Level 0–5, pilih rasa di catatan item';
   const DEFAULT_PRODUCTS = [
     { id: 's1', cat: 'Seblak & Cilok', name: 'Seblak Paket A', price: 10000, desc: 'Mie kuning, sawi, kerupuk, telur, bakso ayam, sosis ayam, sosis salju' },
     { id: 's2', cat: 'Seblak & Cilok', name: 'Seblak Paket B — Bandung', price: 10000, desc: 'Telur, sawi, kerupuk, siomay mini, cuanki lidah, pilus cikur' },
@@ -1169,28 +964,36 @@ body{
     qrSsid: 'DAPUR CILOK',
     qrPass: 'followdapurcilok',
     qrUrl: 'https://dapurcilok.lovable.app',
-    paper: '58',
-    printerMode: 'browser'
+    paper: '58'
   };
   const PAPERS = ['58', '76', '80', 'a4'];
+  const ROLES = ['karyawan', 'owner'];
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  const defaults = () => ({ store: clone(DEFAULT_STORE), products: clone(DEFAULT_PRODUCTS), cart: {}, notes: {}, discount: 0, txns: [] });
+  const defaults = () => ({
+    store: clone(DEFAULT_STORE),
+    products: clone(DEFAULT_PRODUCTS),
+    cart: {}, notes: {}, discount: 0, txns: [],
+    ownerPin: '',
+    lastCashier: '',
+    lastRole: 'karyawan'
+  });
+  const newSession = () => ({ name: '', role: 'karyawan', startAt: 0 });
 
   function normalize(raw) {
     const base = defaults();
     if (!raw || typeof raw !== 'object') return base;
     if (raw.store && typeof raw.store === 'object') {
-      base.store.name = typeof raw.store.name === 'string' && raw.store.name.trim() ? raw.store.name : base.store.name;
-      base.store.addr = typeof raw.store.addr === 'string' ? raw.store.addr : base.store.addr;
-      base.store.phone = typeof raw.store.phone === 'string' ? raw.store.phone : base.store.phone;
-      base.store.footer = typeof raw.store.footer === 'string' ? raw.store.footer : base.store.footer;
-      base.store.wifiText = typeof raw.store.wifiText === 'string' ? raw.store.wifiText : base.store.wifiText;
-      base.store.qrMode = raw.store.qrMode === 'link' ? 'link' : 'wifi';
-      base.store.qrSsid = typeof raw.store.qrSsid === 'string' ? raw.store.qrSsid : base.store.qrSsid;
-      base.store.qrPass = typeof raw.store.qrPass === 'string' ? raw.store.qrPass : base.store.qrPass;
-      base.store.qrUrl = typeof raw.store.qrUrl === 'string' ? raw.store.qrUrl : base.store.qrUrl;
-      base.store.paper = PAPERS.includes(raw.store.paper) ? raw.store.paper : '58';
-      base.store.printerMode = ['browser', 'bluetooth', 'rawbt'].includes(raw.store.printerMode) ? raw.store.printerMode : 'browser';
+      const s = raw.store;
+      base.store.name = typeof s.name === 'string' && s.name.trim() ? s.name : base.store.name;
+      base.store.addr = typeof s.addr === 'string' ? s.addr : base.store.addr;
+      base.store.phone = typeof s.phone === 'string' ? s.phone : base.store.phone;
+      base.store.footer = typeof s.footer === 'string' ? s.footer : base.store.footer;
+      base.store.wifiText = typeof s.wifiText === 'string' ? s.wifiText : base.store.wifiText;
+      base.store.qrMode = s.qrMode === 'link' ? 'link' : 'wifi';
+      base.store.qrSsid = typeof s.qrSsid === 'string' ? s.qrSsid : base.store.qrSsid;
+      base.store.qrPass = typeof s.qrPass === 'string' ? s.qrPass : base.store.qrPass;
+      base.store.qrUrl = typeof s.qrUrl === 'string' ? s.qrUrl : base.store.qrUrl;
+      base.store.paper = PAPERS.includes(s.paper) ? s.paper : '58';
     }
     if (Array.isArray(raw.products)) {
       base.products = raw.products
@@ -1216,6 +1019,9 @@ body{
       });
     }
     if (typeof raw.discount === 'number' && raw.discount > 0) base.discount = Math.floor(raw.discount);
+    if (typeof raw.ownerPin === 'string' && /^\d{4,6}$/.test(raw.ownerPin)) base.ownerPin = raw.ownerPin;
+    if (typeof raw.lastCashier === 'string') base.lastCashier = raw.lastCashier.slice(0, 30);
+    if (ROLES.includes(raw.lastRole)) base.lastRole = raw.lastRole;
     if (Array.isArray(raw.txns)) {
       base.txns = raw.txns
         .filter((t) => t && typeof t === 'object' && t.id && Number.isFinite(t.at) && Number.isFinite(t.total) && t.store && Array.isArray(t.items))
@@ -1223,6 +1029,8 @@ body{
           id: String(t.id),
           no: Number.isFinite(t.no) ? t.no : 0,
           at: t.at,
+          cashier: typeof t.cashier === 'string' && t.cashier ? t.cashier.slice(0, 30) : '',
+          role: t.role === 'owner' ? 'owner' : 'karyawan',
           store: {
             name: String(t.store.name || 'Toko'),
             addr: String(t.store.addr || ''),
@@ -1253,13 +1061,13 @@ body{
   let state = defaults();
   let storageOK = true;
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) || localStorage.getItem('kasir.dapurcilok.v1');
     if (raw) state = normalize(JSON.parse(raw));
   } catch (err) {
     try { localStorage.setItem('__kasir_probe', '1'); localStorage.removeItem('__kasir_probe'); } catch (err2) { storageOK = false; }
   }
 
-  /* ---------- state (session) ---------- */
+  let session = newSession();
   let activeCat = 'Semua';
   let editingId = null;
   let editingNoteId = null;
@@ -1276,19 +1084,17 @@ body{
   let btName = '';
   let btBusy = false;
   let btError = '';
+  let gateRole = 'karyawan';
   const btHooked = new WeakSet();
 
   const productById = (id) => state.products.find((p) => p.id === id);
+  const isOwner = () => session.role === 'owner';
   const modalStack = [];
   const modalTriggers = {};
 
-  /* ---------- elements ---------- */
   const storeName = $('#storeName');
+  const storeSub = $('#storeSub');
   const catalogEl = $('.catalog');
-  const saveState = $('#saveState');
-  const saveText = $('#saveText');
-  const clockTime = $('#clockTime');
-  const clockDate = $('#clockDate');
   const searchInput = $('#search');
   const chipsEl = $('#chips');
   const catNote = $('#catNote');
@@ -1329,6 +1135,13 @@ body{
   const btnPrint = $('#btnPrint');
   const btnReceiptDone = $('#btnReceiptDone');
   const printArea = $('#printArea');
+  const measureBox = $('#measureBox');
+  const printModal = $('#printModal');
+  const printSub = $('#printSub');
+  const printNote = $('#printNote');
+  const optPrintBrowser = $('#optPrintBrowser');
+  const optPrintBt = $('#optPrintBt');
+  const optPrintRawbt = $('#optPrintRawbt');
   const historyModal = $('#historyModal');
   const statCount = $('#statCount');
   const statTotal = $('#statTotal');
@@ -1361,45 +1174,48 @@ body{
   const btnResetDemo = $('#btnResetDemo');
   const btnInstall = $('#btnInstall');
   const btnInstall2 = $('#btnInstall2');
-  const btnPrintAlt = $('#btnPrintAlt');
   const qrisZoom = $('#qrisZoom');
   const qrisZoomTotal = $('#qrisZoomTotal');
   const btnQrisZoomClose = $('#btnQrisZoomClose');
   const qrisCard = $('#qrisCard');
-  const stPrinterMode = $('#stPrinterMode');
-  const panePrinterBrowser = $('#panePrinterBrowser');
-  const panePrinterBluetooth = $('#panePrinterBluetooth');
-  const panePrinterRawbt = $('#panePrinterRawbt');
   const btnBtConnect = $('#btnBtConnect');
-  const btnBtTest = $('#btnBtTest');
-  const btnRawbtTest = $('#btnRawbtTest');
   const btStatus = $('#btStatus');
   const installSteps = $('#installSteps');
   const toastEl = $('#toast');
+  const gateEl = $('#sessionGate');
+  const gateForm = $('#gateForm');
+  const gateName = $('#gateName');
+  const gatePin = $('#gatePin');
+  const gatePinField = $('#gatePinField');
+  const gatePinLabel = $('#gatePinLabel');
+  const gateError = $('#gateError');
+  const gateSubmit = $('#gateSubmit');
+  const gateRoleWrap = $('#gateRole');
+  const gateStore = $('#gateStore');
+  const appRoot = $('#appRoot');
+  const sessionName = $('#sessionName');
+  const sessionRole = $('#sessionRole');
+  const sessionPill = $('#sessionPill');
 
-  /* ---------- persistence ---------- */
   function updateSaveState() {
-    saveState.classList.toggle('offline', !storageOK);
-    saveText.textContent = storageOK ? 'Tersimpan di perangkat' : 'Sesi sementara';
-    saveState.title = storageOK ? 'Data tersimpan otomatis di browser ini' : 'Penyimpanan browser tidak tersedia; data hilang saat halaman ditutup';
+    if (!storageOK) showToast('Penyimpanan browser tidak tersedia, data hilang saat halaman ditutup');
   }
   function persist() {
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
-      if (!storageOK) { storageOK = true; updateSaveState(); }
+      if (!storageOK) { storageOK = true; }
     } catch (err) {
       if (storageOK) { storageOK = false; updateSaveState(); }
     }
   }
 
-  /* ---------- catatan item ---------- */
   const LEVELS = ['0', '1', '2', '3', '4', '5'];
   const FLAVORS = ['Njedir', 'Juara', 'Jawara', 'Anak'];
 
   function notePlaceholder(p) {
     if (p.cat === 'Mie') return 'Mis. Level 3, Mie Juara';
     if (p.cat === 'Seblak & Cilok') return 'Mis. Level 4, tanpa ceker';
-    return 'Tulis catatan…';
+    return 'Tulis catatan';
   }
 
   function noteSuggestHtml(p) {
@@ -1429,6 +1245,13 @@ body{
     return html;
   }
 
+  function sortNote(note) {
+    const rank = (s) => (/^level\s*[0-5]$/i.test(s) ? 0 : /^mie\s+(njedir|juara|jawara|anak)$/i.test(s) ? 1 : 2);
+    const parts = String(note || '').split(',').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    parts.sort((a, b) => rank(a) - rank(b));
+    return parts.join(', ');
+  }
+
   function applyNoteChoice(id, kind, value) {
     let note = state.notes[id] || '';
     if (kind === 'level') {
@@ -1449,14 +1272,6 @@ body{
     renderCart();
   }
 
-  function sortNote(note) {
-    const rank = (s) => (/^level\s*[0-5]$/i.test(s) ? 0 : /^mie\s+(njedir|juara|jawara|anak)$/i.test(s) ? 1 : 2);
-    const parts = String(note || '').split(',').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    parts.sort((a, b) => rank(a) - rank(b));
-    return parts.join(', ');
-  }
-
-  /* ---------- totals ---------- */
   function computeTotals() {
     const items = [];
     Object.keys(state.cart).forEach((id) => {
@@ -1470,20 +1285,18 @@ body{
     return { items, count, subtotal, discount, total: subtotal - discount };
   }
 
-  /* ---------- header ---------- */
   function applyStore() {
     const name = state.store.name || 'Kasir';
     storeName.textContent = name;
+    gateStore.textContent = name;
     document.title = name + ' · Kasir';
     document.documentElement.dataset.paper = PAPERS.includes(state.store.paper) ? state.store.paper : '58';
   }
   function tickClock() {
     const d = new Date();
-    clockTime.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    clockDate.textContent = dateShort(d);
+    storeSub.textContent = dateShort(d);
   }
 
-  /* ---------- catalog ---------- */
   function renderChips() {
     const cats = [...new Set(state.products.map((p) => p.cat))].sort((a, b) => {
       const ia = CATS.indexOf(a), ib = CATS.indexOf(b);
@@ -1498,7 +1311,7 @@ body{
     chipsEl.innerHTML = html;
   }
 
-  function renderProducts(animate = false) {
+  function renderProducts() {
     const q = searchInput.value.trim().toLowerCase();
     const list = state.products.filter((p) => {
       const matchCat = activeCat === 'Semua' || p.cat === activeCat;
@@ -1506,13 +1319,12 @@ body{
       return matchCat && matchQ;
     });
     catNote.hidden = activeCat !== 'Mie';
-    gridEl.classList.toggle('anim', !!animate && list.length > 0);
     if (list.length) {
       gridEl.hidden = false;
       emptyResults.hidden = true;
-      gridEl.innerHTML = list.map((p, idx) => {
+      gridEl.innerHTML = list.map((p) => {
         const qty = state.cart[p.id] || 0;
-        return `<button type="button" class="product${qty > 0 ? ' in-cart' : ''}" data-id="${esc(p.id)}" data-cat="${esc(p.cat)}" style="--i:${Math.min(idx, 14)}" aria-label="${esc(p.name)}, ${fmtRp(p.price)}${qty > 0 ? ', ' + qty + ' di keranjang' : ''}">
+        return `<button type="button" class="product${qty > 0 ? ' in-cart' : ''}" data-id="${esc(p.id)}" aria-label="${esc(p.name)}, ${fmtRp(p.price)}${qty > 0 ? ', ' + qty + ' di keranjang' : ''}">
           <span class="p-cat">${esc(p.cat)}</span>
           <span class="p-name">${esc(p.name)}</span>
           ${p.desc ? `<span class="p-desc">${esc(p.desc)}</span>` : ''}
@@ -1525,17 +1337,16 @@ body{
       emptyResults.hidden = false;
       if (!state.products.length) {
         emptyTitle.textContent = 'Belum ada menu';
-        emptyDesc.textContent = 'Tambahkan menu pertama lewat menu Kelola.';
+        emptyDesc.textContent = 'Tambahkan menu lewat tombol Kelola di mode owner.';
         btnResetFilter.hidden = true;
       } else {
-        emptyTitle.textContent = 'Menu nggak ketemu';
-        emptyDesc.textContent = 'Coba kata lain atau pilih kategori berbeda.';
+        emptyTitle.textContent = 'Menu tidak ketemu';
+        emptyDesc.textContent = 'Coba kata lain atau pilih kategori lain.';
         btnResetFilter.hidden = false;
       }
     }
   }
 
-  /* ---------- cart ---------- */
   function updateTotalsUI(t = computeTotals()) {
     subtotalEl.textContent = fmtRp(t.subtotal);
     totalEl.textContent = fmtRp(t.total);
@@ -1557,6 +1368,7 @@ body{
       cartEmptyEl.hidden = false;
       cartFoot.hidden = true;
       btnClear.disabled = true;
+      btnClear.hidden = true;
       discountInput.value = '';
       updateTotalsUI(t);
       return;
@@ -1565,6 +1377,7 @@ body{
     cartEmptyEl.hidden = true;
     cartFoot.hidden = false;
     btnClear.disabled = false;
+    btnClear.hidden = false;
     cartItemsEl.innerHTML = t.items.map(({ p, qty, line, note }) => {
       const isEditing = editingNoteId === p.id;
       return `
@@ -1581,7 +1394,7 @@ body{
         <div class="ci-note-row">
           ${isEditing
             ? `<div class="ci-note"><input class="note-input" data-id="${esc(p.id)}" type="text" maxlength="100" placeholder="${esc(notePlaceholder(p))}" value="${esc(state.notes[p.id] || '')}" aria-label="Catatan untuk ${esc(p.name)}"><button type="button" class="note-done" data-act="note-done">Selesai</button></div>${noteSuggestHtml(p)}`
-            : `<button type="button" class="note-btn${note ? ' has-note' : ''}" data-act="note" data-id="${esc(p.id)}">${note ? 'Catatan · ' + esc(note) : '+ Tambah catatan'}</button>`}
+            : `<button type="button" class="note-btn${note ? ' has-note' : ''}" data-act="note" data-id="${esc(p.id)}">${note ? 'Catatan: ' + esc(note) : '+ Tambah catatan'}</button>`}
         </div>
       </li>`;
     }).join('');
@@ -1625,43 +1438,6 @@ body{
     renderProducts();
   }
 
-  function scrollCatalogTop() {
-    if (window.innerWidth > 819 && catalogEl) catalogEl.scrollTop = 0;
-  }
-
-  const prefersReducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  function bumpEl(el) {
-    if (!el) return;
-    el.classList.remove('bump');
-    void el.offsetWidth;
-    el.classList.add('bump');
-  }
-  function flyToCart(rect) {
-    if (!rect || prefersReducedMotion()) return;
-    const target = window.innerWidth <= 819 ? mobileBar : cartCount;
-    if (!target || target.hidden) return;
-    const tr = target.getBoundingClientRect();
-    if (!tr.width || !tr.height) return;
-    const dot = document.createElement('div');
-    dot.className = 'fly-dot';
-    dot.textContent = '+1';
-    dot.style.left = (rect.left + rect.width / 2 - 16) + 'px';
-    dot.style.top = (rect.top + rect.height / 2 - 16) + 'px';
-    document.body.appendChild(dot);
-    const dx = (tr.left + tr.width / 2) - (rect.left + rect.width / 2);
-    const dy = (tr.top + tr.height / 2) - (rect.top + rect.height / 2);
-    const finish = () => { if (dot.isConnected) dot.remove(); bumpEl(cartCount); bumpEl(mbCount); };
-    if (typeof dot.animate !== 'function') { dot.remove(); return; }
-    const anim = dot.animate([
-      { transform: 'translate(0,0) scale(.85)', opacity: 0.9, offset: 0 },
-      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 46}px) scale(1.15)`, opacity: 1, offset: 0.55 },
-      { transform: `translate(${dx}px, ${dy}px) scale(.35)`, opacity: 0, offset: 1 }
-    ], { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' });
-    if (anim && anim.finished && typeof anim.finished.then === 'function') anim.finished.then(finish).catch(finish);
-    else setTimeout(finish, 540);
-  }
-
-  /* ---------- drawer ---------- */
   function openCart() {
     cartEl.classList.add('open');
     scrim.classList.add('show');
@@ -1673,7 +1449,6 @@ body{
     document.body.classList.remove('drawer-open');
   }
 
-  /* ---------- modals ---------- */
   function getFocusable(root) {
     return $$('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])', root)
       .filter((el) => el.getClientRects().length > 0);
@@ -1702,12 +1477,14 @@ body{
     if (closingId === 'payModal') qrisZoom.hidden = true;
     const trig = modalTriggers[closingId];
     delete modalTriggers[closingId];
-    if (!modalStack.length) document.body.classList.remove('modal-open');
+    if (!modalStack.length) {
+      if (!gateEl.hidden) document.body.classList.add('gate-open');
+      else document.body.classList.remove('modal-open');
+    }
     if (idx === modalStack.length && trig && trig.isConnected && isOnScreen(trig)) trig.focus();
   }
   const topModal = () => (modalStack.length ? document.getElementById(modalStack[modalStack.length - 1]) : null);
 
-  /* ---------- toast ---------- */
   function hideToast() {
     toastEl.classList.remove('show');
     clearTimeout(toastTimer);
@@ -1730,7 +1507,6 @@ body{
     toastTimer = setTimeout(hideToast, opts.label ? 5000 : 2400);
   }
 
-  /* ---------- payment ---------- */
   function openQrisZoom() {
     qrisZoomTotal.textContent = fmtRp(payTotal);
     qrisZoom.hidden = false;
@@ -1750,7 +1526,7 @@ body{
 
   function updatePayUI() {
     if (payMethod === 'tunai') {
-      confirmPay.textContent = 'Terima pembayaran';
+      confirmPay.querySelector('span').textContent = 'Terima pembayaran';
       confirmPay.disabled = payCash < payTotal;
       $$('#quickAmounts [data-amount]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.amount) === payCash)));
       changeLine.className = 'change-line';
@@ -1768,7 +1544,7 @@ body{
         changeLine.textContent = 'Kembalian ' + fmtRp(payCash - payTotal);
       }
     } else {
-      confirmPay.textContent = 'Konfirmasi pembayaran diterima';
+      confirmPay.querySelector('span').textContent = 'Konfirmasi pembayaran diterima';
       confirmPay.disabled = false;
     }
   }
@@ -1820,6 +1596,8 @@ body{
       id: 't' + now.toString(36) + Math.random().toString(36).slice(2, 6),
       no: nextNo,
       at: now,
+      cashier: session.name,
+      role: session.role,
       store: {
         name: state.store.name,
         addr: state.store.addr,
@@ -1850,7 +1628,6 @@ body{
     showReceipt(txn, false);
   }
 
-  /* ---------- receipt ---------- */
   function buildQrPayload() {
     const s = state.store;
     if (s.qrMode === 'link') {
@@ -1873,19 +1650,9 @@ body{
       const qr = qrcode(0, 'M');
       qr.addData(text);
       qr.make();
-      // Image data URI: lebih aman saat dicetak dari dialog browser (SVG kadang dilewati printer/driver).
+      // Data URI image: the print pipeline drops SVG and keeps raster reliably.
       if (typeof qr.createImgTag === 'function') return qr.createImgTag(12, 4, 'Kode QR');
-      const n = qr.getModuleCount();
-      const quiet = 4;
-      const size = n + quiet * 2;
-      let d = '';
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          if (qr.isDark(r, c)) d += 'M' + (c + quiet) + ' ' + (r + quiet) + 'h1v1h-1z';
-        }
-      }
-      const px = size * 4;
-      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + px + '" height="' + px + '" viewBox="0 0 ' + size + ' ' + size + '" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" role="img" aria-label="Kode QR"><rect width="' + size + '" height="' + size + '" fill="#ffffff"/><path d="' + d + '" fill="#000000"/></svg>';
+      return '';
     } catch (err) { return ''; }
   }
 
@@ -1904,20 +1671,20 @@ body{
     return `
       <div class="rcpt">
         <div class="rcpt-store">${esc(txn.store.name || 'Toko')}</div>
-        <div class="rcpt-since">Since 2022</div>
         ${txn.store.addr ? `<div class="rcpt-addr">${esc(txn.store.addr)}</div>` : ''}
         ${txn.store.phone ? `<div class="rcpt-addr">Telp. ${esc(txn.store.phone)}</div>` : ''}
         <div class="rcpt-rule"></div>
         <div class="rcpt-meta"><span>No. ${no}</span><span>${timeOf(txn.at)}</span></div>
         <div class="rcpt-meta"><span>${dateReceipt(d)}</span><span>${esc(txn.method)}</span></div>
+        ${txn.cashier ? `<div class="rcpt-meta"><span>Kasir</span><span>${esc(txn.cashier)}</span></div>` : ''}
         <div class="rcpt-rule"></div>
         <ul class="rcpt-items">${itemsHtml}</ul>
         <div class="rcpt-rule"></div>
         <div class="rcpt-row"><span>Subtotal (${itemCount} item)</span><span>${fmtNum(txn.subtotal)}</span></div>
-        ${txn.discount > 0 ? `<div class="rcpt-row"><span>Diskon</span><span>− ${fmtNum(txn.discount)}</span></div>` : ''}
+        ${txn.discount > 0 ? `<div class="rcpt-row"><span>Diskon</span><span>- ${fmtNum(txn.discount)}</span></div>` : ''}
         <div class="rcpt-total-box"><div class="rcpt-row rcpt-total"><span>TOTAL</span><span>${fmtRp(txn.total)}</span></div></div>
         <div class="rcpt-row"><span>${txn.method === 'QRIS' ? 'QRIS' : 'Tunai'}</span><span>${fmtNum(txn.cash)}</span></div>
-        <div class="rcpt-row"><span>Kembali</span><span>${txn.method === 'QRIS' ? '—' : fmtNum(txn.change)}</span></div>
+        <div class="rcpt-row"><span>Kembali</span><span>${txn.method === 'QRIS' ? '-' : fmtNum(txn.change)}</span></div>
         <div class="rcpt-rule"></div>
         <div class="rcpt-footer">${esc(footer)}</div>
         ${txn.wifiText ? `<div class="rcpt-wifi">${esc(txn.wifiText)}</div>` : ''}
@@ -1930,17 +1697,12 @@ body{
     const inner = buildReceiptHTML(txn);
     receiptPaper.innerHTML = inner;
     printArea.innerHTML = '<div class="receipt-paper">' + inner + '</div>';
-    btnReceiptDone.textContent = fromHistory ? 'Tutup' : 'Transaksi baru';
-    const mode = state.store.printerMode || 'browser';
-    btnPrint.textContent = mode === 'bluetooth' ? 'Cetak Bluetooth' : mode === 'rawbt' ? 'Cetak via RawBT' : 'Cetak struk';
-    btnPrintAlt.hidden = mode === 'browser';
+    btnReceiptDone.querySelector('span').textContent = fromHistory ? 'Tutup' : 'Transaksi baru';
     openModal('receiptModal', '#btnReceiptDone');
     if (!fromHistory) modalTriggers.receiptModal = null;
   }
 
-  /* ---------- printer: ESC/POS via Bluetooth / RawBT ---------- */
   const PAPER_COLS = { '58': 32, '76': 42, '80': 48, 'a4': 48 };
-  const PRINTER_MODES = ['browser', 'bluetooth', 'rawbt'];
   const BT_SERVICES = [
     '000018f0-0000-1000-8000-00805f9b34fb',
     '0000ff00-0000-1000-8000-00805f9b34fb',
@@ -2014,25 +1776,25 @@ body{
     const printQr = (data) => {
       const enc = new TextEncoder().encode(String(data));
       const len = enc.length + 3;
-      push([0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00]); // model 2
-      push([0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, cols >= 48 ? 8 : 6]); // module size
-      push([0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x31]); // error correction M
+      push([0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00]);
+      push([0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, cols >= 48 ? 8 : 6]);
+      push([0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x31]);
       push([0x1D, 0x28, 0x6B, len & 0xFF, (len >> 8) & 0xFF, 0x31, 0x50, 0x30]);
       for (let i = 0; i < enc.length; i++) bytes.push(enc[i]);
-      push([0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30]); // print
+      push([0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30]);
     };
     const itemCount = txn.items.reduce((s, i) => s + i.qty, 0);
-    push([0x1B, 0x40]); // init
-    push([0x1B, 0x61, 1, 0x1D, 0x21, 0x11, 0x1B, 0x45, 1]); // center, double, bold
+    push([0x1B, 0x40]);
+    push([0x1B, 0x61, 1, 0x1D, 0x21, 0x11, 0x1B, 0x45, 1]);
     line((txn.store.name || 'Toko').toUpperCase().slice(0, Math.max(8, Math.floor(cols / 2))));
     push([0x1D, 0x21, 0x00, 0x1B, 0x45, 0]);
-    line('Since 2022');
     if (txn.store.addr) center(txn.store.addr);
     if (txn.store.phone) line('Telp. ' + txn.store.phone);
     push([0x1B, 0x61, 0]);
     rule('-');
     row('No. ' + padNo(txn.no), timeOf(txn.at));
     row(dateReceipt(new Date(txn.at)), txn.method);
+    if (txn.cashier) row('Kasir', txn.cashier);
     rule('-');
     txn.items.forEach((it) => {
       row(it.qty + 'x ' + it.name, fmtNum(it.price * it.qty));
@@ -2053,8 +1815,6 @@ body{
     row(txn.method === 'QRIS' ? 'QRIS' : 'Tunai', fmtNum(txn.cash));
     row('Kembali', txn.method === 'QRIS' ? '-' : fmtNum(txn.change));
     bytes.push(10);
-    push([0x1B, 0x61, 1, 0x1B, 0x45, 1]);
-    push([0x1B, 0x45, 0, 0x1B, 0x61, 0]);
     rule('-');
     push([0x1B, 0x61, 1]);
     if (txn.store.footer) center(txn.store.footer);
@@ -2083,7 +1843,7 @@ body{
     if (last) return last;
     const q = buildQrPayload();
     return {
-      id: 'test', no: 0, at: Date.now(),
+      id: 'test', no: 0, at: Date.now(), cashier: session.name || 'Kasir', role: session.role,
       store: { name: state.store.name, addr: state.store.addr, phone: state.store.phone, footer: state.store.footer },
       wifiText: (state.store.wifiText || '').trim(),
       qrText: q ? q.text : '', qrCaption: q ? q.caption : '',
@@ -2102,17 +1862,17 @@ body{
     if (!btStatus) return;
     let txt = 'Belum terhubung';
     let cls = '';
-    if (!btSupported()) { txt = 'Belum didukung di browser ini'; cls = 'off'; }
-    else if (btBusy) { txt = 'Mencari printer…'; cls = 'busy'; }
+    if (!btSupported()) { txt = 'Browser ini belum mendukung Bluetooth'; cls = 'off'; }
+    else if (btBusy) { txt = 'Mencari printer'; cls = 'busy'; }
     else if (btConnected()) { txt = 'Terhubung: ' + (btName || 'Printer'); cls = 'on'; }
     else if (btError) { txt = btError; cls = 'err'; }
     btStatus.textContent = txt;
     btStatus.className = 'bt-status' + (cls ? ' ' + cls : '');
-    if (btnBtConnect) btnBtConnect.textContent = btConnected() ? 'Ganti printer' : 'Hubungkan printer';
+    if (btnBtConnect) btnBtConnect.textContent = btConnected() ? 'Ganti printer' : 'Hubungkan printer Bluetooth';
   }
   async function btConnect() {
     if (!btSupported()) {
-      btError = 'Belum didukung di browser ini';
+      btError = 'Browser ini belum mendukung Bluetooth';
       updateBtStatus();
       showToast('Browser ini belum mendukung Bluetooth langsung');
       return false;
@@ -2134,7 +1894,7 @@ body{
       }
       let chosen = chars.find((ch) => BT_PREF_CHARS.includes(String(ch.uuid).toLowerCase()));
       if (!chosen) chosen = chars.find((ch) => ch.properties && (ch.properties.write || ch.properties.writeWithoutResponse));
-      if (!chosen) throw new Error('Printer tidak punya jalur tulis — coba RawBT');
+      if (!chosen) throw new Error('Printer tidak punya jalur tulis, coba RawBT');
       btDevice = device;
       btChar = chosen;
       btName = device.name || 'Printer Bluetooth';
@@ -2154,7 +1914,7 @@ body{
       if (nm === 'NotFoundError') {
         btError = '';
         updateBtStatus();
-        showToast('Pilih printer di daftar ya');
+        showToast('Printer tidak dipilih');
       } else {
         btError = 'Gagal terhubung';
         updateBtStatus();
@@ -2182,38 +1942,27 @@ body{
   }
   async function printViaBluetooth(txn) {
     if (!btSupported()) {
-      showToast('Bluetooth langsung tidak didukung browser ini — pakai dialog cetak.', { label: 'Cetak lewat dialog browser', onAction: () => window.print() });
+      showToast('Bluetooth langsung tidak didukung browser ini. Pakai dialog cetak.');
       return;
     }
     if (!btConnected()) {
       const ok = await btConnect();
-      if (!ok) {
-        showToast('Printer belum terhubung. Cetak lewat dialog browser?', { label: 'Cetak via dialog', onAction: () => window.print() });
-        return;
-      }
+      if (!ok) return;
     }
-    const old = btnPrint.textContent;
-    btnPrint.disabled = true;
-    btnPrint.textContent = 'Mengirim…';
     try {
       await btSend(escposBytes(txn));
       showToast('Struk dikirim ke ' + (btName || 'printer'));
     } catch (err) {
-      showToast('Gagal kirim ke printer: ' + (err && err.message ? err.message : 'coba lagi'), { label: 'Cetak lewat dialog browser', onAction: () => window.print() });
+      showToast('Gagal kirim ke printer: ' + (err && err.message ? err.message : 'coba lagi'));
       if (!btConnected()) { btChar = null; updateBtStatus(); }
-    } finally {
-      btnPrint.disabled = false;
-      btnPrint.textContent = old;
     }
   }
   function printViaRawbt(txn) {
     if (!/Android/i.test(navigator.userAgent || '')) {
-      showToast('RawBT hanya untuk Android — buka dialog cetak');
-      setTimeout(() => window.print(), 350);
+      showToast('RawBT hanya berjalan di Android. Pakai dialog cetak.');
       return;
     }
     const url = 'intent:base64,' + bytesToBase64(escposBytes(txn)) + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
-    showToast('Mengirim ke RawBT…');
     const a = document.createElement('a');
     a.href = url;
     a.style.display = 'none';
@@ -2221,17 +1970,64 @@ body{
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { if (a.isConnected) a.remove(); }, 800);
+    showToast('Struk dikirim ke RawBT');
+  }
+
+  /* Page height follows the receipt so the print dialog does not add a blank A4 tail. */
+  function applyPrintPageSize() {
+    const paper = PAPERS.includes(state.store.paper) ? state.store.paper : '58';
+    let page = '@page{margin:4mm; size:' + paper + 'mm 202mm}';
+    if (paper === 'a4') page = '@page{margin:10mm}';
+    let styleEl = $('#printPageStyle');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'printPageStyle';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = page;
+  }
+  function heightFromMeasure(html) {
+    measureBox.innerHTML = '<div class="receipt-paper">' + html + '</div>';
+    const h = measureBox.firstElementChild ? measureBox.firstElementChild.getBoundingClientRect().height : 0;
+    measureBox.innerHTML = '';
+    return Math.ceil(h + 8);
+  }
+  function browserPrint(txn) {
+    const html = buildReceiptHTML(txn);
+    printArea.innerHTML = '<div class="receipt-paper">' + html + '</div>';
+    const paper = PAPERS.includes(state.store.paper) ? state.store.paper : '58';
+    const paperW = paper === 'a4' ? 210 : Number(paper);
+    const mmH = Math.min(297, Math.max(60, Math.ceil((heightFromMeasure(html) || 200) * 25.4 / 96) + 12));
+    let styleEl = $('#printPageStyle');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'printPageStyle';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = paper === 'a4'
+      ? '@page{margin:10mm}'
+      : '@page{size:' + paperW + 'mm ' + mmH + 'mm; margin:3mm}';
+    setTimeout(() => { window.print(); }, 60);
+  }
+
+  function openPrintOptions() {
+    const txn = receiptCtx && receiptCtx.txn;
+    if (!txn) return;
+    const paper = PAPERS.includes(state.store.paper) ? state.store.paper : '58';
+    const label = paper === 'a4' ? 'A4' : paper + 'mm';
+    printSub.textContent = 'Kertas ' + label + '. Pilih tujuan cetak.';
+    optPrintBt.setAttribute('aria-pressed', String(btConnected()));
+    printNote.textContent = btSupported()
+      ? (btConnected() ? 'Printer Bluetooth aktif: ' + btName + '.' : 'Printer Bluetooth belum terhubung. Pilih Bluetooth untuk mencari printer.')
+      : 'Browser ini tidak mendukung Bluetooth langsung. Pilih dialog cetak browser.';
+    openModal('printModal', '#optPrintBrowser');
   }
   function printCurrentReceipt() {
     const txn = receiptCtx && receiptCtx.txn;
     if (!txn) return;
-    const mode = state.store.printerMode || 'browser';
-    if (mode === 'bluetooth') { printViaBluetooth(txn); return; }
-    if (mode === 'rawbt') { printViaRawbt(txn); return; }
-    window.print();
+    openPrintOptions();
   }
 
-  /* ---------- history ---------- */
   function renderHistory() {
     const now = new Date();
     const todayKey = now.toDateString();
@@ -2262,7 +2058,7 @@ body{
         const summary = t.items.map((i) => `${i.name} ×${i.qty}`).join(', ');
         html += `<button type="button" class="hist-row" data-id="${esc(t.id)}">
           <div class="hist-top"><span class="hist-no">#${padNo(t.no)}</span><span class="hist-time">${timeOf(t.at)}</span><span class="hist-total">${fmtRp(t.total)}</span></div>
-          <div class="hist-bottom"><span class="hist-items">${esc(summary)}</span><span class="hist-method">${esc(t.method)}</span></div>
+          <div class="hist-bottom"><span class="hist-items">${esc(summary)}</span><span class="hist-method">${esc(t.method)}</span>${t.cashier ? `<span class="hist-cashier">${esc(t.cashier)}</span>` : ''}</div>
         </button>`;
       });
     });
@@ -2275,7 +2071,6 @@ body{
     openModal('historyModal', hasRows ? '.hist-row' : '[data-close]');
   }
 
-  /* ---------- manage ---------- */
   function renderCatOptions() {
     pmCat.innerHTML = CATS.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   }
@@ -2354,6 +2149,10 @@ body{
   }
 
   function openManage() {
+    if (!isOwner()) {
+      showToast('Kelola menu dan toko hanya untuk mode owner');
+      return;
+    }
     resetProductForm();
     renderManageProducts();
     setManageTab('produk');
@@ -2364,14 +2163,6 @@ body{
     const link = stQrMode.value === 'link';
     $$('#paneToko .qr-wifi').forEach((el) => { el.hidden = link; });
     $$('#paneToko .qr-link').forEach((el) => { el.hidden = !link; });
-  }
-
-  function syncPrinterFields() {
-    const mode = stPrinterMode.value;
-    panePrinterBrowser.hidden = mode !== 'browser';
-    panePrinterBluetooth.hidden = mode !== 'bluetooth';
-    panePrinterRawbt.hidden = mode !== 'rawbt';
-    updateBtStatus();
   }
 
   function fillStoreForm() {
@@ -2385,10 +2176,9 @@ body{
     stQrPass.value = state.store.qrPass || '';
     stQrUrl.value = state.store.qrUrl || '';
     stPaper.value = PAPERS.includes(state.store.paper) ? state.store.paper : '58';
-    stPrinterMode.value = PRINTER_MODES.includes(state.store.printerMode) ? state.store.printerMode : 'browser';
     stName.classList.remove('invalid');
     syncQrFields();
-    syncPrinterFields();
+    updateBtStatus();
     disarmReset();
   }
 
@@ -2400,7 +2190,6 @@ body{
     btnResetDemo.classList.remove('armed');
   }
 
-  /* ---------- render all ---------- */
   function renderAll() {
     renderChips();
     renderProducts();
@@ -2408,7 +2197,6 @@ body{
     renderHistory();
   }
 
-  /* ---------- PWA: pasang sebagai aplikasi ---------- */
   const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function refreshInstallUI() {
@@ -2418,8 +2206,8 @@ body{
   function openInstallHelp() {
     const ios = isIOS();
     installSteps.innerHTML = ios
-      ? '<ol class="install-list"><li>Buka situs ini di <strong>Safari</strong>.</li><li>Ketuk tombol <strong>Bagikan</strong> (ikon kotak dengan panah ke atas).</li><li>Pilih <strong>Tambah ke Layar Utama</strong>, lalu ketuk <strong>Tambah</strong>.</li><li>Buka ikon <strong>Dapur Cilok</strong> di layar utama — tampil seperti aplikasi.</li></ol><p class="pay-note">Di iPhone/iPad, Bluetooth langsung &amp; RawBT tidak didukung browser; gunakan tombol cetak biasa (dialog print) atau aplikasi printer bawaan.</p>'
-      : '<ol class="install-list"><li>Buka menu browser (⋮) di Chrome/Edge.</li><li>Pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.</li><li>Konfirmasi — ikon <strong>Dapur Cilok</strong> akan muncul seperti aplikasi.</li></ol><p class="pay-note">Tombol “Pasang app” muncul otomatis di Chrome/Edge setelah situs dibuka lewat HTTPS; di Android bisa juga lewat menu ⋮ → Instal aplikasi.</p>';
+      ? '<ol class="install-list"><li>Buka situs ini di <strong>Safari</strong>.</li><li>Ketuk tombol <strong>Bagikan</strong>, ikon kotak dengan panah ke atas.</li><li>Pilih <strong>Tambah ke Layar Utama</strong>, lalu ketuk <strong>Tambah</strong>.</li><li>Buka ikon <strong>Dapur Cilok</strong> di layar utama.</li></ol><p class="pay-note">Di iPhone dan iPad, Bluetooth langsung dan RawBT tidak didukung browser. Pakai dialog cetak browser atau aplikasi printer bawaan.</p>'
+      : '<ol class="install-list"><li>Buka menu browser di Chrome atau Edge.</li><li>Pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.</li><li>Konfirmasi, ikon <strong>Dapur Cilok</strong> akan muncul seperti aplikasi.</li></ol><p class="pay-note">Tombol Pasang app muncul setelah situs dibuka lewat HTTPS. Di Android bisa juga lewat menu browser, pilih Instal aplikasi.</p>';
     openModal('installModal', '[data-close]');
   }
   async function promptInstall() {
@@ -2436,7 +2224,7 @@ body{
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     refreshInstallUI();
-    showToast('Aplikasi terpasang!');
+    showToast('Aplikasi terpasang');
   });
   if (btnInstall) btnInstall.addEventListener('click', promptInstall);
   if (btnInstall2) btnInstall2.addEventListener('click', promptInstall);
@@ -2446,34 +2234,119 @@ body{
     });
   }
 
-  /* ---------- events ---------- */
+  /* session gate: nama kasir dan mode owner/karyawan */
+  function setGateRole(role) {
+    gateRole = role === 'owner' ? 'owner' : 'karyawan';
+    $$('#gateRole [data-role]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.role === gateRole)));
+    const needPin = gateRole === 'owner' && !state.ownerPin;
+    gatePinField.hidden = gateRole !== 'owner';
+    gatePinLabel.textContent = state.ownerPin ? 'PIN owner' : 'Buat PIN owner (4–6 angka)';
+    gatePin.value = '';
+    gateName.placeholder = gateRole === 'owner' ? 'Contoh: Bu Dina' : 'Contoh: Sari';
+    gateSubmit.textContent = gateRole === 'owner' ? 'Masuk mode owner' : 'Mulai jualan';
+    gateNoteText(needPin);
+    gateError.hidden = true;
+  }
+  function gateNoteText(needPin) {
+    const note = $('#gateNote');
+    if (needPin) note.textContent = 'PIN owner diperlukan untuk membuka pengaturan toko, menu, dan reset data. Simpan PIN ini dan catat, karena dipakai lagi setiap masuk mode owner.';
+    else if (gateRole === 'owner') note.textContent = 'Mode owner: jual, cetak struk, lihat riwayat, plus kelola menu dan pengaturan toko.';
+    else note.textContent = 'Mode karyawan: jual, cetak struk, lihat riwayat. Pengaturan toko dan menu hanya untuk owner.';
+  }
+  function openGate(prefill) {
+    gateError.hidden = true;
+    gatePin.value = '';
+    gateForm.reset();
+    gateName.value = prefill && prefill.name ? prefill.name : state.lastCashier;
+    setGateRole((prefill && prefill.role) || 'karyawan');
+    gateEl.hidden = false;
+    appRoot.hidden = true;
+    document.body.classList.add('gate-open');
+    document.body.classList.remove('modal-open');
+    setTimeout(() => { gateName.focus(); }, 40);
+  }
+  function startSession(name, role) {
+    session = { name, role, startAt: Date.now() };
+    state.lastCashier = name;
+    state.lastRole = role;
+    persist();
+    sessionName.textContent = name;
+    sessionRole.textContent = role === 'owner' ? 'Owner' : 'Karyawan';
+    gateEl.hidden = true;
+    document.body.classList.remove('gate-open');
+    document.body.classList.remove('modal-open');
+    appRoot.hidden = false;
+    renderAll();
+    applyPrintPageSize();
+    showToast('Sesi dimulai: ' + name);
+  }
+  gateRoleWrap.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-role]');
+    if (b) setGateRole(b.dataset.role);
+  });
+  gateName.addEventListener('input', () => { gateError.hidden = true; });
+  gatePin.addEventListener('input', () => {
+    gatePin.value = gatePin.value.replace(/\D/g, '').slice(0, 6);
+    gateError.hidden = true;
+  });
+  gateForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = gateName.value.trim();
+    if (!name) {
+      gateError.textContent = 'Nama kasir wajib diisi.';
+      gateError.hidden = false;
+      gateName.focus();
+      return;
+    }
+    if (gateRole === 'owner') {
+      const pin = gatePin.value;
+      if (!state.ownerPin) {
+        if (!/^\d{4,6}$/.test(pin)) {
+          gateError.textContent = 'Buat PIN owner 4 sampai 6 angka.';
+          gateError.hidden = false;
+          gatePin.focus();
+          return;
+        }
+        state.ownerPin = pin;
+      } else if (pin !== state.ownerPin) {
+        gateError.textContent = 'PIN owner salah.';
+        gateError.hidden = false;
+        gatePin.value = '';
+        gatePin.focus();
+        return;
+      }
+    }
+    startSession(name, gateRole);
+  });
+  sessionPill.addEventListener('click', () => {
+    const current = { name: session.name, role: session.role };
+    openGate(current);
+  });
+
   // catalog
   searchInput.addEventListener('input', () => {
-    renderProducts(true);
-    scrollCatalogTop();
+    renderProducts();
+    if (window.innerWidth > 819 && catalogEl) catalogEl.scrollTop = 0;
   });
   chipsEl.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
     if (!chip) return;
     activeCat = chip.dataset.cat || 'Semua';
     renderChips();
-    renderProducts(true);
-    scrollCatalogTop();
+    renderProducts();
     const active = chipsEl.querySelector('.chip[aria-pressed="true"]');
     if (active && active.scrollIntoView) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
   gridEl.addEventListener('click', (e) => {
     const card = e.target.closest('.product');
     if (!card) return;
-    const rect = card.getBoundingClientRect();
-    if (addToCart(card.dataset.id)) flyToCart(rect);
+    addToCart(card.dataset.id);
   });
   btnResetFilter.addEventListener('click', () => {
     searchInput.value = '';
     activeCat = 'Semua';
     renderChips();
-    renderProducts(true);
-    scrollCatalogTop();
+    renderProducts();
     searchInput.focus();
   });
 
@@ -2608,9 +2481,8 @@ body{
   btnQrisZoomClose.addEventListener('click', closeQrisZoom);
   qrisZoom.addEventListener('click', (e) => { if (e.target === qrisZoom) closeQrisZoom(); });
 
-  // receipt
+  // receipt + print dialog
   btnPrint.addEventListener('click', printCurrentReceipt);
-  btnPrintAlt.addEventListener('click', () => { window.print(); });
   btnReceiptDone.addEventListener('click', () => {
     if (receiptCtx && receiptCtx.fromHistory) {
       closeModal('receiptModal');
@@ -2619,6 +2491,21 @@ body{
       closeModal('receiptModal');
       if (no) showToast('Transaksi #' + padNo(no) + ' selesai');
     }
+  });
+  optPrintBrowser.addEventListener('click', () => {
+    const txn = receiptCtx && receiptCtx.txn;
+    closeModal('printModal');
+    if (txn) browserPrint(txn);
+  });
+  optPrintBt.addEventListener('click', () => {
+    const txn = receiptCtx && receiptCtx.txn;
+    closeModal('printModal');
+    if (txn) printViaBluetooth(txn);
+  });
+  optPrintRawbt.addEventListener('click', () => {
+    const txn = receiptCtx && receiptCtx.txn;
+    closeModal('printModal');
+    if (txn) printViaRawbt(txn);
   });
 
   // history
@@ -2717,7 +2604,7 @@ body{
       return;
     }
     if (qrMode === 'link' && qrUrl.length > 300) {
-      showToast('URL terlalu panjang untuk QR (maks. 300 karakter)');
+      showToast('URL terlalu panjang untuk QR, maksimal 300 karakter');
       stQrUrl.focus();
       return;
     }
@@ -2731,20 +2618,16 @@ body{
       qrSsid: stQrSsid.value.trim(),
       qrPass: stQrPass.value,
       qrUrl,
-      paper: PAPERS.includes(stPaper.value) ? stPaper.value : '58',
-      printerMode: PRINTER_MODES.includes(stPrinterMode.value) ? stPrinterMode.value : 'browser'
+      paper: PAPERS.includes(stPaper.value) ? stPaper.value : '58'
     };
     persist();
     applyStore();
+    applyPrintPageSize();
     syncQrFields();
-    syncPrinterFields();
     showToast('Pengaturan toko disimpan');
   });
   stQrMode.addEventListener('change', syncQrFields);
-  stPrinterMode.addEventListener('change', syncPrinterFields);
   btnBtConnect.addEventListener('click', () => { btConnect(); });
-  btnBtTest.addEventListener('click', () => { printViaBluetooth(sampleTxn()); });
-  btnRawbtTest.addEventListener('click', () => { printViaRawbt(sampleTxn()); });
   stName.addEventListener('input', () => stName.classList.remove('invalid'));
   btnResetDemo.addEventListener('click', () => {
     if (!resetArmed) {
@@ -2804,7 +2687,7 @@ body{
     }
     const target = e.target;
     const editable = target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
-    if (e.key === '/' && !editable && !modalStack.length) {
+    if (e.key === '/' && !editable && !modalStack.length && gateEl.hidden) {
       e.preventDefault();
       searchInput.focus();
       searchInput.select();
@@ -2812,21 +2695,23 @@ body{
     }
     if (e.key === 'F4') {
       e.preventDefault();
-      if (!modalStack.length && computeTotals().count) openPay();
+      if (gateEl.hidden && !modalStack.length && computeTotals().count) openPay();
     }
   });
 
-  /* ---------- init ---------- */
+  // init
   renderCatOptions();
   applyStore();
+  applyPrintPageSize();
   renderChips();
-  renderProducts(true);
+  renderProducts();
   renderCart();
   renderHistory();
   tickClock();
-  setInterval(tickClock, 15000);
-  updateSaveState();
+  setInterval(tickClock, 30000);
   refreshInstallUI();
+  updateBtStatus();
+  openGate(null);
   const viewParam = new URLSearchParams(location.search).get('view');
   if (viewParam === 'riwayat') setTimeout(openHistory, 350);
   else if (viewParam === 'kelola') setTimeout(openManage, 350);
