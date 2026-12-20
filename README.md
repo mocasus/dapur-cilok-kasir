@@ -1,6 +1,6 @@
 # Kasir Dapur Cilok
 
-Aplikasi kasir (POS) untuk **Dapur Cilok** — warung seblak, cilok, mie pedas & nasi lalapan. Satu halaman HTML statis, bisa dipasang sebagai aplikasi (PWA), data tersimpan di browser perangkat, dan struk bisa dicetak ke printer thermal **58mm / 76mm / 80mm / A4** lewat dialog print, **Bluetooth langsung (Web Bluetooth)**, atau **RawBT** di Android.
+Aplikasi kasir (POS) untuk **Dapur Cilok** — warung seblak, cilok, mie pedas & nasi lalapan. Berjalan di browser dan bisa dipasang sebagai aplikasi (PWA), dengan data tersimpan di browser perangkat. Struk bisa dicetak ke printer thermal **58mm / 76mm / 80mm / A4** lewat dialog print, **Bluetooth langsung (Web Bluetooth)**, atau **RawBT** di Android.
 
 **Live:** https://dapur-cilok-kasir.vercel.app · **Repo:** https://github.com/mocasus/dapur-cilok-kasir (deploy otomatis ke Vercel setiap push ke `main`).
 
@@ -9,7 +9,7 @@ Aplikasi kasir (POS) untuk **Dapur Cilok** — warung seblak, cilok, mie pedas &
 - **Katalog 61 menu asli Dapur Cilok** dengan kategori, deskripsi, harga, pencarian, dan filter kategori sticky di desktop.
 - **Keranjang** dengan tambah/kurang jumlah, diskon rupiah, catatan per item, tombol cepat **Level 0–5** dan **varian rasa** Mie (Njedir/Juara/Jawara/Anak). Catatan dirapikan otomatis (Level → rasa → catatan lain).
 - **Bayar Tunai** (keypad, nominal cepat, hitung kembalian) dan **QRIS** memakai **gambar QRIS merchant asli Dapur Cilok** (`assets/qris-dapur-cilok.jpg`) yang bisa diketuk untuk diperbesar layar penuh. Pembayaran QRIS dikonfirmasi manual setelah dana masuk.
-- **Struk thermal**: nama toko, "SINCE 2022", alamat/telepon, item + catatan, subtotal, TOTAL, Tunai/QRIS + kembalian, cap **LUNAS**, teks terima kasih, **`Wifi DAPUR CILOK : followdapurcilok`**, dan **QR code** yang bisa dipindai.
+- **Struk thermal**: nama toko, "SINCE 2022", alamat/telepon, item + catatan, subtotal, TOTAL, Tunai/QRIS + kembalian, teks terima kasih, **`Wifi DAPUR CILOK : followdapurcilok`**, dan **QR code** yang bisa dipindai.
 - **QR struk bisa diatur** di **Kelola → Toko**: default WiFi toko (`WIFI:T:WPA;S:DAPUR CILOK;P:followdapurcilok;;`) atau mode tautan URL.
 - **Tiga cara cetak struk** (pilih di **Kelola → Toko → Printer struk**):
   1. **Dialog cetak browser** — semua perangkat (PC/laptop/Android/iPhone/iPad). Ukuran kertas 58mm (disarankan), 76mm, 80mm, atau A4/Letter.
@@ -39,6 +39,7 @@ python3 -m http.server 8000
 - Tombol **Reset ke data demo** di **Kelola → Toko** mengembalikan menu & pengaturan ke bawaan.
 - **QRIS**: gambar yang dipakai adalah QRIS merchant asli Dapur Cilok dari situs lama (NMID `ID1024335917232`, QR terverifikasi bisa di-decode). Aplikasi belum terhubung ke payment gateway; kasir menekan *Konfirmasi pembayaran diterima* setelah dana masuk.
 - **Cetak Bluetooth di iPhone/iPad**: Safari tidak mendukung Web Bluetooth dan RawBT hanya untuk Android. Di iPhone/iPad gunakan **dialog cetak browser** (AirPrint / printer yang didukung) atau aplikasi bawaan printer.
+- **QR saat dicetak**: QR struk disimpan sebagai gambar dan aturan print memaksa tampilan final (bukan state animasi), supaya tidak muncul kosong/tertipa. Untuk Bluetooth/RawBT, ukuran modul QR disesuaikan ukuran kertas.
 - **Kalau printer tidak muncul di daftar Web Bluetooth**: printer kemungkinan hanya Bluetooth klasik (SPP) — gunakan mode **RawBT** di Android. Di komputer, gunakan dialog cetak dengan driver printer.
 - Logo Dapur Cilok diambil dari situs sebelumnya (`dapurcilok.lovable.app`) dan dipotong/dioptimalkan untuk header.
 
