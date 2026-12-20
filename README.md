@@ -6,7 +6,7 @@ Aplikasi kasir untuk **Dapur Cilok**: warung seblak, cilok, mie pedas, dan nasi 
 
 ## Alur pemakaian
 
-1. **Mulai sesi**: isi nama kasir, pilih mode Karyawan atau Owner. Mode owner memakai PIN 4 sampai 6 angka (dibuat sekali, lalu dipakai setiap masuk mode owner). Nama kasir dan mode tercatat di setiap transaksi, riwayat, dan struk. Tombol sesi di topbar untuk ganti kasir.
+1. **Mulai sesi**: isi nama kasir, pilih mode Karyawan atau Owner. Mode owner memakai PIN 4 sampai 6 angka. Saat pertama membuat PIN, ketik PIN lalu ulangi di field kedua supaya tidak salah ketik. Ikon mata di kedua field untuk menampilkan atau menyembunyikan angka. Nama kasir dan mode tercatat di setiap transaksi, riwayat, dan struk. Tombol sesi di topbar untuk ganti kasir.
 2. **Jualan**: ketuk menu untuk masuk keranjang, atur jumlah, diskon rupiah, dan catatan per item.
 3. **Bayar**: Tunai dengan keypad atau nominal cepat, atau QRIS dengan gambar QRIS merchant asli.
 4. **Cetak**: tekan *Cetak struk*, lalu pilih tujuan di dialog: dialog cetak browser, Bluetooth langsung, atau RawBT.
@@ -50,7 +50,7 @@ PWA dan Web Bluetooth aktif lewat `https://` atau `http://localhost`.
 - Tombol *Reset ke data demo* di Kelola, tab Toko mengembalikan menu, transaksi, dan pengaturan. PIN owner ikut terhapus.
 - QRIS memakai gambar merchant asli Dapur Cilok (NMID `ID1024335917232`). Belum terhubung payment gateway, dana masuk dicek manual.
 - Safari di iPhone dan iPad tidak mendukung Web Bluetooth. Pakai dialog cetak browser.
-- Arah desain ada di `DESIGN.md`.
+- Arah desain ada di `DESIGN.md`. Sistem visual memakai bahasa shadcn/ui (putih, zinc, border tipis, radius 8-14px, tombol utama hitam) dengan font Geist lokal. Animasi pendek 220-260ms mengikuti gaya Animate UI, tanpa loop, dan mati saat `prefers-reduced-motion`.
 
 ## Deploy
 

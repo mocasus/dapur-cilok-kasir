@@ -1,5 +1,5 @@
 /* Service worker Kasir Dapur Cilok: bikin app tetap kebuka walau internet putus. */
-const CACHE = 'dapur-cilok-v4';
+const CACHE = 'dapur-cilok-v5';
 const CORE = [
   './',
   './index.html',
@@ -8,8 +8,8 @@ const CORE = [
   './assets/favicon.png',
   './assets/qrcode.js',
   './assets/qris-dapur-cilok.jpg',
-  './assets/fonts/bricolage.woff2',
-  './assets/fonts/plus-jakarta.woff2',
+  './assets/fonts/geist.woff2',
+  './assets/fonts/geist-mono.woff2',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/icon-maskable-512.png',
