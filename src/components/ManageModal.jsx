@@ -379,6 +379,14 @@ export function ManageModal({
                 <label htmlFor="stWifi">Teks WiFi di struk</label>
                 <input id="stWifi" className="input" value={form.wifiText} onChange={(e) => patchForm({ wifiText: e.target.value })} />
               </div>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={form.showLogoInReceipt !== false}
+                  onChange={(e) => patchForm({ showLogoInReceipt: e.target.checked })}
+                />
+                Tampilkan logo Dapur Cilok di bagian atas struk pembeli
+              </label>
             </div>
 
             <div className="store-card">

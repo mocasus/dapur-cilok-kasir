@@ -184,7 +184,8 @@ export const DEFAULT_STORE = {
   qrSsid: 'DAPUR CILOK',
   qrPass: 'followdapurcilok',
   qrUrl: 'https://dapurcilok.lovable.app',
-  paper: '58'
+  paper: '58',
+  showLogoInReceipt: true
 };
 
 export const PAPERS = ['58', '76', '80', 'a4'];

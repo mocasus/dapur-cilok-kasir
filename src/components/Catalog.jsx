@@ -59,7 +59,7 @@ export function Catalog({
               ref={searchRef}
               type="text"
               className="search-input"
-              placeholder="Cari menu, contoh: seblak, mie, es teh..."
+              placeholder="Cari menu..."
               autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

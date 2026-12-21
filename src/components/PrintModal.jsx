@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Bluetooth, ChefHat, Copy, Printer, ReceiptText, Smartphone } from 'lucide-react';
 import {
+  Bluetooth,
+  ChefHat,
+  Copy,
+  Download,
+  ExternalLink,
+  Info,
+  Printer,
+  ReceiptText,
+  Share2,
+  Smartphone
+} from 'lucide-react';
+import {
+  buildRawbtUrls,
+  downloadRawEscposFile,
+  formatPlainReceiptText,
+  launchRawbtUrl,
   rawbtSupported,
   subscribeBt
 } from '../utils/print';
@@ -8,24 +23,101 @@ import { Modal } from './Modal';
 
 export function PrintModal({
   open,
+  txn,
   paper,
   initialMode = 'customer',
   onClose,
   onPrintBrowser,
   onPrintBluetooth,
-  onPrintRawbt
+  onToast
 }) {
   const [mode, setMode] = useState(initialMode);
-  const [btInfo, setBtInfo] = useState({ supported: false, connected: false, name: '' });
+  const [btInfo, setBtInfo] = useState({
+    supported: false,
+    connected: false,
+    name: '',
+    huawei: false,
+    browserName: 'Browser ini'
+  });
+  const [helpPanel, setHelpPanel] = useState(null); // 'bt' | 'rawbt' | null
+  const [rawbtBusy, setRawbtBusy] = useState(false);
 
   useEffect(() => {
     setMode(initialMode);
+    if (open) setHelpPanel(null);
   }, [initialMode, open]);
 
   useEffect(() => subscribeBt(setBtInfo), []);
 
   const rawbtOk = rawbtSupported();
   const paperLabel = paper === 'a4' ? 'A4' : `${paper}mm`;
+
+  const handleBluetoothClick = () => {
+    if (!btInfo.supported) {
+      setHelpPanel((cur) => (cur === 'bt' ? null : 'bt'));
+      return;
+    }
+    onClose();
+    onPrintBluetooth(mode);
+  };
+
+  const handleRawbtClick = async (scheme = 'direct') => {
+    if (!txn) return;
+    if (!rawbtOk) {
+      setHelpPanel('rawbt');
+      return;
+    }
+    setRawbtBusy(true);
+    try {
+      const { directUrl, intentUrl } = await buildRawbtUrls(txn, mode, paper);
+      launchRawbtUrl(scheme === 'intent' ? intentUrl : directUrl);
+      setHelpPanel('rawbt');
+      onToast?.('Membuka RawBT... Kalau belum terbuka, coba tombol alternatif di bawah.');
+    } catch (err) {
+      onToast?.(err?.message || 'Gagal menyiapkan data cetak RawBT');
+    } finally {
+      setRawbtBusy(false);
+    }
+  };
+
+  const handleDownloadBin = async () => {
+    if (!txn) return;
+    try {
+      const { bytes } = await buildRawbtUrls(txn, mode, paper);
+      downloadRawEscposFile(bytes, `struk-${String(txn.no || 0).padStart(3, '0')}-${mode}.bin`);
+      onToast?.('File cetak (.bin) diunduh. Buka lewat app printer / RawBT.');
+    } catch {
+      onToast?.('Gagal membuat file cetak.');
+    }
+  };
+
+  const handleCopyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      onToast?.('Tautan aplikasi disalin. Tempel di Google Chrome / Edge.');
+    } catch {
+      onToast?.('Salin URL manual dari address bar browser.');
+    }
+  };
+
+  const handleShareOrCopyReceipt = async () => {
+    if (!txn) return;
+    const text = formatPlainReceiptText(txn, mode === 'kitchen' ? 'kitchen' : 'customer');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `Struk Dapur Cilok #${String(txn.no || 0).padStart(3, '0')}`, text });
+        return;
+      } catch {
+        // user cancelled or share unavailable — fallback to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      onToast?.('Teks struk disalin ke clipboard');
+    } catch {
+      onToast?.('Tidak dapat menyalin struk di browser ini');
+    }
+  };
 
   return (
     <Modal
@@ -34,7 +126,6 @@ export function PrintModal({
       subtitle={`Kertas ${paperLabel} · pilih jenis & tujuan cetak.`}
       onClose={onClose}
       zIndex={80}
-      size="sm"
     >
       <div>
         <div className="sheet-section-title"><span>Jenis struk</span></div>
@@ -78,51 +169,120 @@ export function PrintModal({
           }}
         >
           <span className="print-opt-ic"><Printer size={19} /></span>
-          <span>
-            <strong>Dialog cetak browser</strong>
-            <span>Printer thermal lewat driver, printer biasa, atau Simpan PDF.</span>
+          <span className="print-opt-copy">
+            <strong>
+              Dialog cetak browser
+              <span className="opt-badge ok">Paling stabil</span>
+            </strong>
+            <span>Printer thermal via driver, printer biasa, atau Simpan PDF.</span>
           </span>
         </button>
 
         <button
           type="button"
-          className="print-opt"
-          disabled={!btInfo.supported}
-          onClick={() => {
-            onClose();
-            onPrintBluetooth(mode);
-          }}
+          className={`print-opt ${!btInfo.supported ? 'needs-help' : ''}`}
+          onClick={handleBluetoothClick}
         >
           <span className="print-opt-ic"><Bluetooth size={19} /></span>
-          <span>
-            <strong>Bluetooth langsung (ESC/POS)</strong>
+          <span className="print-opt-copy">
+            <strong>
+              Bluetooth langsung (ESC/POS)
+              <span className={`opt-badge ${btInfo.supported ? (btInfo.connected ? 'ok' : '') : 'warn'}`}>
+                {btInfo.supported
+                  ? btInfo.connected ? 'Terhubung' : 'Siap'
+                  : 'Perlu Chrome'}
+              </span>
+            </strong>
             <span>
               {btInfo.supported
                 ? btInfo.connected
-                  ? `Terhubung: ${btInfo.name || 'Printer Bluetooth'}`
-                  : 'Web Bluetooth Chrome/Edge. Printer thermal BLE.'
-                : 'Tidak didukung di browser ini.'}
+                  ? `Terhubung ke ${btInfo.name || 'Printer Bluetooth'}.`
+                  : 'Hubungkan printer thermal BLE dari Chrome / Edge.'
+                : `${btInfo.browserName} belum mendukung Web Bluetooth. Ketuk untuk panduan.`}
             </span>
           </span>
         </button>
 
+        {helpPanel === 'bt' && (
+          <div className="print-help-box">
+            <div className="print-help-title">
+              <Info size={15} /> Cara pakai cetak Bluetooth di {btInfo.huawei ? 'Huawei Tab / HarmonyOS' : 'perangkat ini'}
+            </div>
+            <ul>
+              <li>Web Bluetooth saat ini hanya berjalan di <strong>Google Chrome</strong> atau <strong>Microsoft Edge</strong> (bukan Huawei Browser / Safari / Firefox).</li>
+              <li>Pastikan printer thermal sudah menyala dan Bluetooth HP/tablet aktif.</li>
+              <li>Kalau di tablet Huawei belum ada Chrome, gunakan <strong>Dialog cetak browser</strong> atau aplikasi <strong>RawBT</strong> / printer bawaan.</li>
+            </ul>
+            <div className="print-help-actions">
+              <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={handleCopyUrl}>
+                <Copy size={14} /> Salin tautan untuk Chrome
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ height: 34, fontSize: 12.5 }}
+                onClick={() => {
+                  onClose();
+                  onPrintBrowser(mode);
+                }}
+              >
+                <Printer size={14} /> Pakai cetak browser
+              </button>
+            </div>
+          </div>
+        )}
+
+        <button
+          type="button"
+          className={`print-opt ${!rawbtOk ? 'needs-help' : ''}`}
+          disabled={rawbtBusy}
+          onClick={() => handleRawbtClick('direct')}
+        >
+          <span className="print-opt-ic"><Smartphone size={19} /></span>
+          <span className="print-opt-copy">
+            <strong>
+              RawBT (Android / HarmonyOS)
+              <span className={`opt-badge ${rawbtOk ? '' : 'warn'}`}>
+                {rawbtOk ? 'Coba kirim' : 'Android'}
+              </span>
+            </strong>
+            <span>
+              {rawbtBusy
+                ? 'Menyiapkan data cetak...'
+                : 'Kirim perintah ESC/POS langsung ke aplikasi RawBT.'}
+            </span>
+          </span>
+        </button>
+
+        {helpPanel === 'rawbt' && (
+          <div className="print-help-box">
+            <div className="print-help-title">
+              <Info size={15} /> RawBT tidak terbuka di Huawei Tab?
+            </div>
+            <ul>
+              <li>Pastikan aplikasi <strong>RawBT Print Service</strong> sudah terpasang & printer sudah dipilih di dalam RawBT.</li>
+              <li>Sebagian browser Huawei memblokir tautan otomatis — coba metode <strong>Intent</strong> atau unduh file cetak <code>.bin</code> di bawah.</li>
+            </ul>
+            <div className="print-help-actions">
+              <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={() => handleRawbtClick('intent')}>
+                <ExternalLink size={14} /> Coba mode Intent
+              </button>
+              <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={handleDownloadBin}>
+                <Download size={14} /> Unduh .bin
+              </button>
+            </div>
+          </div>
+        )}
+
         <button
           type="button"
           className="print-opt"
-          disabled={!rawbtOk}
-          onClick={() => {
-            onClose();
-            onPrintRawbt(mode);
-          }}
+          onClick={handleShareOrCopyReceipt}
         >
-          <span className="print-opt-ic"><Smartphone size={19} /></span>
-          <span>
-            <strong>RawBT (Android)</strong>
-            <span>
-              {rawbtOk
-                ? 'Kirim perintah ESC/POS langsung ke aplikasi RawBT.'
-                : 'Hanya tersedia di Android dengan app RawBT.'}
-            </span>
+          <span className="print-opt-ic"><Share2 size={19} /></span>
+          <span className="print-opt-copy">
+            <strong>Bagikan / salin teks struk</strong>
+            <span>Kirim struk ke WhatsApp atau app printer lain tanpa kabel.</span>
           </span>
         </button>
       </div>

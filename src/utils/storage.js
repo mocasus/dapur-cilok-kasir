@@ -71,6 +71,7 @@ export function normalizeState(raw) {
     base.store.qrPass = typeof s.qrPass === 'string' ? s.qrPass : base.store.qrPass;
     base.store.qrUrl = typeof s.qrUrl === 'string' ? s.qrUrl : base.store.qrUrl;
     base.store.paper = PAPERS.includes(s.paper) ? s.paper : base.store.paper;
+    base.store.showLogoInReceipt = typeof s.showLogoInReceipt === 'boolean' ? s.showLogoInReceipt : true;
   }
 
   if (Array.isArray(raw.products) && raw.products.length) {

@@ -623,7 +623,7 @@
 
 .chips {
   display: flex;
-  gap: 7px;
+  gap: 6px;
   overflow-x: auto;
   padding-bottom: 2px;
   padding-right: 20px;
@@ -632,23 +632,33 @@
   mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 24px), transparent 100%);
 }
 
+@media (min-width: 960px) {
+  .chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-right: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 .chips::-webkit-scrollbar {
   display: none;
 }
 
 .chip {
   flex: none;
-  height: 36px;
-  padding: 0 12px;
+  height: 33px;
+  padding: 0 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 650;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   white-space: nowrap;
   box-shadow: var(--shadow-xs);
   transition: all 0.16s var(--ease-out);
@@ -848,15 +858,16 @@
 .pc-name {
   margin: 0;
   font-family: var(--display);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 750;
-  line-height: 1.25;
+  line-height: 1.28;
   color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 2.5em;
+  overflow-wrap: break-word;
+  min-height: 2.56em;
 }
 
 .pc-desc {
@@ -1714,7 +1725,7 @@
 /* Print options */
 .print-opt {
   width: 100%;
-  padding: 13px 14px;
+  padding: 12px 13px;
   border-radius: var(--r-m);
   border: 1px solid var(--line);
   background: var(--surface);
@@ -1730,6 +1741,12 @@
   background: var(--brand-soft);
 }
 
+.print-opt.needs-help {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: #fcfaf7;
+}
+
 .print-opt-ic {
   width: 40px;
   height: 40px;
@@ -1742,16 +1759,81 @@
   flex: none;
 }
 
-.print-opt strong {
-  display: block;
-  font-size: 14px;
+.print-opt-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.print-opt-copy strong {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13.5px;
   font-weight: 750;
 }
 
-.print-opt span {
+.print-opt-copy > span {
   display: block;
+  margin-top: 2px;
   font-size: 12px;
   color: var(--muted);
+  line-height: 1.35;
+}
+
+.opt-badge {
+  font-size: 10px;
+  font-weight: 750;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+}
+
+.opt-badge.ok {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.opt-badge.warn {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.print-help-box {
+  padding: 11px 12px;
+  border-radius: var(--r-s);
+  border: 1px solid #f2cf8b;
+  background: var(--amber-soft);
+  color: #5c2e04;
+  font-size: 12.2px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: cardIn 0.2s var(--ease-out) both;
+}
+
+.print-help-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 750;
+  color: #7c3a04;
+}
+
+.print-help-box ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.print-help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 /* History & Reports */
@@ -2061,12 +2143,11 @@
 /* Toast */
 .toast {
   position: fixed;
-  left: 50%;
-  top: 12px;
-  transform: translateX(-50%);
+  left: 18px;
+  bottom: 18px;
   z-index: 250;
-  max-width: calc(100vw - 28px);
-  padding: 8px 15px;
+  max-width: min(360px, calc(100vw - 36px));
+  padding: 9px 15px;
   border-radius: 999px;
   background: rgba(34, 24, 19, 0.94);
   backdrop-filter: blur(8px);
@@ -2077,8 +2158,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  white-space: nowrap;
+  pointer-events: none;
   animation: toastIn 0.22s var(--ease-out) both;
+}
+
+.toast .toast-action {
+  pointer-events: auto;
 }
 
 .toast-action {
@@ -2184,11 +2269,15 @@
   }
 
   .product-card {
-    padding: 10px;
+    padding: 10px 10px 11px;
+  }
+
+  .pc-name {
+    font-size: 12.8px;
   }
 
   .pc-media {
-    height: 54px;
+    height: 52px;
   }
 
   .cart {
@@ -2280,7 +2369,11 @@
   }
 
   .toast {
-    top: max(10px, env(safe-area-inset-top));
+    left: 50%;
+    bottom: max(84px, calc(env(safe-area-inset-bottom) + 78px));
+    transform: translateX(-50%);
+    white-space: nowrap;
+    animation: toastInMobile 0.22s var(--ease-out) both;
   }
 
   .form-grid-2 {
@@ -2297,5 +2390,16 @@
 
   .btn-pay kbd {
     display: none;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 819px) {
+  .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .pc-name {
+    font-size: 13.5px;
   }
 }

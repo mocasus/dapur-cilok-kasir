@@ -365,7 +365,8 @@ export function usePosState() {
           name: state.store.name,
           addr: state.store.addr,
           phone: state.store.phone,
-          footer: state.store.footer
+          footer: state.store.footer,
+          showLogoInReceipt: state.store.showLogoInReceipt !== false
         },
         wifiText: (state.store.wifiText || '').trim(),
         qrText: qrPayload ? qrPayload.text : '',

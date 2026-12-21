@@ -18,8 +18,7 @@ import { usePosState } from './hooks/usePosState';
 import { fmtRp, isProductCustomizable, padNo } from './utils/format';
 import {
   applyPrintPageSize,
-  printViaBluetooth,
-  printViaRawbt
+  printViaBluetooth
 } from './utils/print';
 
 export function App() {
@@ -186,15 +185,6 @@ export function App() {
     }
   };
 
-  const handlePrintRawbt = (txn, mode) => {
-    try {
-      printViaRawbt(txn, mode, state.store.paper || '58');
-      pos.showToast('Struk dikirim ke RawBT');
-    } catch (err) {
-      pos.showToast(err?.message || 'Gagal membuka RawBT');
-    }
-  };
-
   const handleOpenPrintDialog = (txn, mode = 'customer') => {
     setPrintState({ open: true, txn, mode });
   };
@@ -331,12 +321,13 @@ export function App() {
 
       <PrintModal
         open={printState.open}
+        txn={printState.txn}
         paper={state.store.paper}
         initialMode={printState.mode}
         onClose={() => setPrintState({ open: false, txn: null, mode: 'customer' })}
         onPrintBrowser={(mode) => triggerBrowserPrint(printState.txn, mode)}
         onPrintBluetooth={(mode) => handlePrintBluetooth(printState.txn, mode)}
-        onPrintRawbt={(mode) => handlePrintRawbt(printState.txn, mode)}
+        onToast={pos.showToast}
       />
 
       <HeldOrdersModal

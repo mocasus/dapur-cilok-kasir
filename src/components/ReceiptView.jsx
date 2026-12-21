@@ -7,11 +7,22 @@ export function CustomerReceipt({ txn, paper = '58' }) {
   if (!txn) return null;
   const itemCount = txn.items.reduce((s, i) => s + i.qty, 0);
   const footer = txn.store?.footer || 'Terima kasih sudah mampir! Sampai jumpa lagi.';
+  const showLogo = txn.store?.showLogoInReceipt !== false;
 
   return (
     <div className={`receipt-paper paper-${paper}`}>
       <div className="rcpt">
-        <div className="rcpt-store">{txn.store?.name || 'Dapur Cilok'}</div>
+        {showLogo ? (
+          <div className="rcpt-logo-wrap">
+            <img
+              src="/assets/logo-dapur-cilok.webp"
+              alt={txn.store?.name || 'Dapur Cilok'}
+              className="rcpt-logo"
+            />
+          </div>
+        ) : (
+          <div className="rcpt-store">{txn.store?.name || 'Dapur Cilok'}</div>
+        )}
         {txn.store?.addr && <div className="rcpt-addr">{txn.store.addr}</div>}
         {txn.store?.phone && <div className="rcpt-addr">Telp. {txn.store.phone}</div>}
         <div className="rcpt-rule" />

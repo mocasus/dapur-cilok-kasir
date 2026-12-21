@@ -3,15 +3,28 @@
   width: 100%;
   max-width: 280px;
   margin: 0 auto;
-  padding: 16px 14px;
+  padding: 13px 14px;
   background: #fffdf9;
   color: #111111;
   border: 1px dashed #d6cabd;
   border-radius: 10px;
   font-family: var(--mono);
-  font-size: 11.5px;
-  line-height: 1.45;
+  font-size: 11px;
+  line-height: 1.4;
   box-shadow: var(--shadow-sm);
+}
+
+.rcpt-logo-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.rcpt-logo {
+  display: block;
+  width: 112px;
+  height: auto;
+  object-fit: contain;
 }
 
 .receipt-paper.paper-76 {
@@ -133,14 +146,14 @@
 }
 
 .rcpt-qr {
-  margin: 10px auto 4px;
+  margin: 8px auto 3px;
   display: flex;
   justify-content: center;
 }
 
 .rcpt-qr img {
-  width: 118px;
-  height: 118px;
+  width: 102px;
+  height: 102px;
   display: block;
   image-rendering: pixelated;
 }
@@ -278,6 +291,13 @@
     max-width: 78mm !important;
     padding: 8px 10px !important;
     border: 1px dashed #999 !important;
+  }
+
+  .print-area .rcpt-logo {
+    width: 120px;
+    filter: grayscale(100%) contrast(1.45);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .print-area .rcpt-qr img {
