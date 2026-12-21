@@ -96,18 +96,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.2.2
+          name: Kasir Dapur Cilok APK v2.2.3
           body: |
-            <!-- version:2.2.2+6 -->
-            File APK **Kasir Dapur Cilok v2.2.2** (Release Signed — bisa langsung timpa v2.2.1 tanpa uninstall!).
+            <!-- version:2.2.3+7 -->
+            File APK **Kasir Dapur Cilok v2.2.3** (Release Signed — bisa langsung timpa v2.2.1/v2.2.2 tanpa uninstall!).
 
-            ### Yang Baru di v2.2.2
-            - **Topbar baru lebih lega & penuh ikon**: chip status live dengan ikon (`Jam`, `Cloud/Online/Offline`, & status **Printer Bluetooth**), tombol aksi dengan **badge ikon berwarna** (`Antrian`, `Shift & Kas`, `Laporan/Riwayat`, `Kelola`), serta layout 2-baris nyaman di layar HP/tablet kecil supaya semua label & ikon tetap terbaca lega
-            - **Tinggi workspace fleksibel**: otomatis menyesuaikan tinggi topbar & banner auto-update
+            ### Yang Baru di v2.2.3
+            - **Ikon APK & Splash Screen Dapur Cilok baru**: mengganti ikon bawaan biru Capacitor dengan logo resmi **Dapur Cilok** di seluruh resolusi Android (`mdpi`–`xxxhdpi`, adaptive + round + splash screen `#F7EFE3`)
+            - **Toast notification baru**: kartu notifikasi modern dengan ikon berwarna otomatis (`sukses`, `error`, `peringatan`, `keranjang`, `printer`, `info`), tombol tutup, dukungan multi-baris di HP, dan progress bar animasi
 
             ### Catatan Update
-            - Dari **v2.2.1 → v2.2.2** bisa langsung ditimpa tanpa uninstall!
-            - Jika masih pakai versi lama sebelum v2.2.1 (debug), uninstall sekali dulu lalu pasang v2.2.2.
+            - Dari **v2.2.1 / v2.2.2 → v2.2.3** bisa langsung ditimpa tanpa uninstall!
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:
