@@ -38,6 +38,7 @@ export function PrintModal({
     connected: false,
     name: '',
     huawei: false,
+    ios: false,
     browserName: 'Browser ini'
   });
   const [helpPanel, setHelpPanel] = useState(null); // 'bt' | 'rawbt' | null
@@ -187,7 +188,7 @@ export function PrintModal({
               <span className={`opt-badge ${btInfo.supported ? (btInfo.connected ? 'ok' : '') : 'warn'}`}>
                 {btInfo.supported
                   ? btInfo.connected ? 'Terhubung' : 'Siap'
-                  : 'Perlu Chrome'}
+                  : btInfo.ios ? 'Panduan iOS' : 'Perlu Chrome'}
               </span>
             </strong>
             <span>
@@ -195,7 +196,9 @@ export function PrintModal({
                 ? btInfo.connected
                   ? `Terhubung ke ${btInfo.name || 'Printer Bluetooth'}.`
                   : 'Hubungkan printer thermal BLE dari Chrome / Edge.'
-                : `${btInfo.browserName} belum mendukung Web Bluetooth. Ketuk untuk panduan.`}
+                : btInfo.ios
+                  ? 'Semua browser iPhone belum mendukung Web Bluetooth. Ketuk untuk panduan.'
+                  : `${btInfo.browserName} belum mendukung Web Bluetooth. Ketuk untuk panduan.`}
             </span>
           </span>
         </button>
@@ -203,17 +206,27 @@ export function PrintModal({
         {helpPanel === 'bt' && (
           <div className="print-help-box">
             <div className="print-help-title">
-              <Info size={15} /> Cara pakai cetak Bluetooth di {btInfo.huawei ? 'Huawei Tab / HarmonyOS' : 'perangkat ini'}
+              <Info size={15} /> Cara cetak thermal di {btInfo.ios ? 'iPhone / iPad (iOS)' : btInfo.huawei ? 'Huawei Tab / HarmonyOS' : 'perangkat ini'}
             </div>
-            <ul>
-              <li>Web Bluetooth saat ini hanya berjalan di <strong>Google Chrome</strong> atau <strong>Microsoft Edge</strong> (bukan Huawei Browser / Safari / Firefox).</li>
-              <li>Pastikan printer thermal sudah menyala dan Bluetooth HP/tablet aktif.</li>
-              <li>Kalau di tablet Huawei belum ada Chrome, gunakan <strong>Dialog cetak browser</strong> atau aplikasi <strong>RawBT</strong> / printer bawaan.</li>
-            </ul>
+            {btInfo.ios ? (
+              <ul>
+                <li>Apple membatasi Web Bluetooth di <strong>semua browser iOS</strong> (termasuk Safari & Chrome iPhone).</li>
+                <li>Jika printer mendukung <strong>AirPrint / Wi-Fi / LAN</strong>, langsung pilih <strong>Dialog cetak browser</strong>.</li>
+                <li>Untuk printer thermal Bluetooth biasa di iPhone: ketuk <strong>Bagikan / salin teks struk</strong> (atau simpan PDF dari dialog cetak) lalu kirim ke aplikasi printer dari App Store (mis. Thermer / Bluetooth Print / Epson TM).</li>
+              </ul>
+            ) : (
+              <ul>
+                <li>Web Bluetooth saat ini hanya berjalan di <strong>Google Chrome</strong> atau <strong>Microsoft Edge</strong> (bukan Huawei Browser / Safari / Firefox).</li>
+                <li>Pastikan printer thermal sudah menyala dan Bluetooth HP/tablet aktif.</li>
+                <li>Kalau di tablet Huawei belum ada Chrome, gunakan <strong>Dialog cetak browser</strong> atau aplikasi <strong>RawBT</strong> / printer bawaan.</li>
+              </ul>
+            )}
             <div className="print-help-actions">
-              <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={handleCopyUrl}>
-                <Copy size={14} /> Salin tautan untuk Chrome
-              </button>
+              {!btInfo.ios && (
+                <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={handleCopyUrl}>
+                  <Copy size={14} /> Salin tautan untuk Chrome
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-secondary"
@@ -224,6 +237,14 @@ export function PrintModal({
                 }}
               >
                 <Printer size={14} /> Pakai cetak browser
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ height: 34, fontSize: 12.5 }}
+                onClick={handleShareOrCopyReceipt}
+              >
+                <Share2 size={14} /> Bagikan teks struk
               </button>
             </div>
           </div>
@@ -240,13 +261,15 @@ export function PrintModal({
             <strong>
               RawBT (Android / HarmonyOS)
               <span className={`opt-badge ${rawbtOk ? '' : 'warn'}`}>
-                {rawbtOk ? 'Coba kirim' : 'Android'}
+                {rawbtOk ? 'Coba kirim' : btInfo.ios ? 'Bukan iOS' : 'Android'}
               </span>
             </strong>
             <span>
               {rawbtBusy
                 ? 'Menyiapkan data cetak...'
-                : 'Kirim perintah ESC/POS langsung ke aplikasi RawBT.'}
+                : btInfo.ios
+                  ? 'Tidak tersedia di iPhone. Pakai Dialog cetak browser atau Bagikan teks struk.'
+                  : 'Kirim perintah ESC/POS langsung ke aplikasi RawBT.'}
             </span>
           </span>
         </button>
@@ -254,16 +277,25 @@ export function PrintModal({
         {helpPanel === 'rawbt' && (
           <div className="print-help-box">
             <div className="print-help-title">
-              <Info size={15} /> RawBT tidak terbuka di Huawei Tab?
+              <Info size={15} /> {btInfo.ios ? 'RawBT tidak tersedia di iPhone / iPad' : 'RawBT tidak terbuka di Huawei Tab?'}
             </div>
-            <ul>
-              <li>Pastikan aplikasi <strong>RawBT Print Service</strong> sudah terpasang & printer sudah dipilih di dalam RawBT.</li>
-              <li>Sebagian browser Huawei memblokir tautan otomatis — coba metode <strong>Intent</strong> atau unduh file cetak <code>.bin</code> di bawah.</li>
-            </ul>
+            {btInfo.ios ? (
+              <ul>
+                <li>Aplikasi RawBT hanya ada untuk <strong>Android / HarmonyOS</strong>.</li>
+                <li>Di iPhone, gunakan <strong>Dialog cetak browser</strong> (AirPrint / simpan PDF) atau <strong>Bagikan / salin teks struk</strong> ke aplikasi printer App Store.</li>
+              </ul>
+            ) : (
+              <ul>
+                <li>Pastikan aplikasi <strong>RawBT Print Service</strong> sudah terpasang & printer sudah dipilih di dalam RawBT.</li>
+                <li>Sebagian browser Huawei memblokir tautan otomatis — coba metode <strong>Intent</strong> atau unduh file cetak <code>.bin</code> di bawah.</li>
+              </ul>
+            )}
             <div className="print-help-actions">
-              <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={() => handleRawbtClick('intent')}>
-                <ExternalLink size={14} /> Coba mode Intent
-              </button>
+              {!btInfo.ios && (
+                <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={() => handleRawbtClick('intent')}>
+                  <ExternalLink size={14} /> Coba mode Intent
+                </button>
+              )}
               <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={handleDownloadBin}>
                 <Download size={14} /> Unduh .bin
               </button>

@@ -49,13 +49,21 @@ export function btSupported() {
   );
 }
 
+export function isIOSDevice() {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
 export function isHuaweiDevice() {
   if (typeof navigator === 'undefined') return false;
   return /Huawei|HarmonyOS|OpenHarmony|HMSCore|HONOR|HiBrowser/i.test(navigator.userAgent || '');
 }
 
 export function rawbtSupported() {
-  if (typeof navigator === 'undefined') return false;
+  if (typeof navigator === 'undefined' || isIOSDevice()) return false;
   const ua = navigator.userAgent || '';
   const platform = navigator.userAgentData?.platform || '';
   return /Android|HarmonyOS|OpenHarmony|Huawei|HMSCore|HONOR|Linux/i.test(ua) || /Android/i.test(platform);
@@ -82,6 +90,7 @@ export function getBtInfo() {
     connected: btConnected(),
     name: btName,
     huawei: isHuaweiDevice(),
+    ios: isIOSDevice(),
     browserName: getBrowserHint()
   };
 }
