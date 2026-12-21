@@ -1,0 +1,84 @@
+name: Build Android APK (Kasir Dapur Cilok)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - 'android/**'
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Build APK (Debug signed — installable directly on Android & Huawei Tab)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Copy APK to friendly filename
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk KasirDapurCilok.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KasirDapurCilok-apk
+          path: KasirDapurCilok.apk
+          retention-days: 30
+
+      - name: Publish APK to GitHub Release (android-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Kasir Dapur Cilok APK (Terbaru)
+          body: |
+            File APK **Kasir Dapur Cilok** siap install di **Huawei Tab / Android** (tanpa perlu Google Play / Chrome).
+
+            ### Cara Install di Huawei Tab
+            1. Unduh **`KasirDapurCilok.apk`** di bawah.
+            2. Pair printer thermal Bluetooth dulu di **Pengaturan -> Bluetooth** tablet (PIN biasanya `0000` atau `1234`).
+            3. Buka file `.apk` -> izinkan **Instal aplikasi dari sumber ini**.
+            4. Buka **Kasir Dapur Cilok** -> saat cetak struk pilih **`Printer Bluetooth (App)`** -> pilih nama printer -> **1-tap cetak langsung**!
+          files: KasirDapurCilok.apk
+          make_latest: "true"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
