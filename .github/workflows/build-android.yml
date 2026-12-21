@@ -96,21 +96,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.5.2
+          name: Kasir Dapur Cilok APK v2.5.3
           body: |
-            <!-- version:2.5.2+14 -->
-            File APK **Kasir Dapur Cilok v2.5.2** (Release Signed — update langsung via In-App OTA dari v2.4.0+!).
+            <!-- version:2.5.3+15 -->
+            File APK **Kasir Dapur Cilok v2.5.3** (Release Signed — update langsung via In-App OTA dari v2.4.0+!).
 
-            ### Yang Baru di v2.5.2 (Polish Animasi & Performa Sentuh)
-            - **Katalog lebih instan**: hapus stagger delay `cardIn` saat pindah kategori atau ketik pencarian
-            - **Toast lebih mulus (interruptible)**: tap menu cepat tidak lagi me-restart animasi toast dari nol
-            - **Hapus semua `transition: all`** di 9 komponen interaktif agar lebih ringan di tablet Android
-            - **Mobile sheet & hover ramah layar sentuh**: sheet bottom bisa langsung ditangkap mid-open (`@starting-style`) dan hover lengket di-gate untuk mouse saja
-            - **Aksesibilitas `prefers-reduced-motion`**: tetap menampilkan fade opacity & indikator loading `.spin` tanpa gerakan posisi berlebihan
-            - **Polish tambahan**: `.scrim` drawer sinkron `--ease-drawer`, transisi halus QRIS di Layar Pelanggan, dan badge `Pembayaran diterima` di struk
+            ### Yang Baru di v2.5.3 (Dropdown Modern, Kelola Kategori & +20 Ikon)
+            - **Dropdown Custom Modern (`CustomSelect`)**: menggantikan dropdown bawaan browser di Kelola Menu & Form Produk dengan menu floating yang menampilkan badge ikon berwarna, jumlah menu, indikator centang, navigasi keyboard, dan tombol cepat `+ Tambah kategori baru`
+            - **Kelola Kategori Dinamis (Tab Kategori)**: tambah kategori baru, ubah nama (menu otomatis ikut pindah), atur label pendek chip, urutkan atas/bawah, dan hapus kategori (menu otomatis pindah aman ke `Lainnya`)
+            - **30 Pilihan Ikon Kategori (+20 ikon baru)**: Kopi/Teh, Es/Dessert, Pizza, Daging, Ikan/Seafood, Telur, Salad, Roti/Burger, Kue, Kue Potong, Cemilan, Ayam, Sayuran, Buah, Jeruk/Segar, Susu/Shake, Pastry, Manisan, Menu Chef, dan Favorit — lengkap dengan 10 preset warna hangat & pratinjau langsung
+            - **Sinkronisasi Cloud & Fallback Aman**: tersimpan di `store_settings.categories` (Supabase schema diperbarui dengan fallback lokal aman bila SQL belum dijalankan)
 
             ### Catatan Update
-            - Pengguna **v2.4.0 – v2.5.1**: cukup ketuk **Update** langsung di dalam app!
+            - Pengguna **v2.4.0 – v2.5.2**: cukup ketuk **Update** langsung di dalam app!
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:

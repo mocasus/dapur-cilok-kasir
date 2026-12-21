@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Bluetooth,
   CheckCircle2,
   Cloud,
   Download,
   Edit3,
+  FolderKanban,
   KeyRound,
   Plus,
   Printer,
@@ -16,7 +19,7 @@ import {
   UtensilsCrossed,
   Volume2
 } from 'lucide-react';
-import { APP_VERSION, AUTO_PRINT_MODES, CATEGORY_META, CATS, PAPER_DESC, PAPERS } from '../data/defaults';
+import { APP_VERSION, AUTO_PRINT_MODES, DEFAULT_CATEGORIES, getCategoryMeta, PAPER_DESC, PAPERS } from '../data/defaults';
 import { checkForApkUpdate, getInstalledVersion, openApkDownload } from '../utils/appUpdate';
 import { dayKey, fmtRp } from '../utils/format';
 import {
@@ -32,6 +35,8 @@ import {
 import { announceQueueOrder } from '../utils/queueCall';
 import { btConnect, subscribeBt } from '../utils/print';
 import { downloadTextFile, storageAdapter } from '../utils/storage';
+import { CategoryEditorModal } from './CategoryEditorModal';
+import { CustomSelect } from './CustomSelect';
 import { CategoryIcon } from './Icons';
 import { Modal } from './Modal';
 import { NativePrinterPanel } from './NativePrinterPanel';
@@ -40,6 +45,7 @@ import { ProductEditorModal } from './ProductEditorModal';
 export function ManageModal({
   open,
   products,
+  categories = DEFAULT_CATEGORIES,
   store,
   ownerPin,
   fullState,
@@ -55,6 +61,9 @@ export function ManageModal({
   onSaveProduct,
   onDeleteProduct,
   onToggleSoldOut,
+  onSaveCategory,
+  onDeleteCategory,
+  onMoveCategory,
   onSaveStore,
   onChangePin,
   onRestoreState,
@@ -67,6 +76,11 @@ export function ManageModal({
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingProd, setEditingProd] = useState(null);
   const [confirmDelId, setConfirmDelId] = useState(null);
+  const [catEditorOpen, setCatEditorOpen] = useState(false);
+  const [editingCat, setEditingCat] = useState(null);
+  const [confirmDelCat, setConfirmDelCat] = useState(null);
+  const [newCatForProduct, setNewCatForProduct] = useState(null);
+  const [selectNewCatInEditor, setSelectNewCatInEditor] = useState(false);
 
   // Store form
   const [form, setForm] = useState(store);
@@ -113,6 +127,7 @@ export function ManageModal({
       setForm(store);
       setStoreDirty(false);
       setConfirmDelId(null);
+      setConfirmDelCat(null);
       setResetArmed(false);
       setOldPin('');
       setNewPin('');
@@ -218,6 +233,42 @@ export function ManageModal({
       setUpdateChecking(false);
     }
   };
+
+  const catCountMap = useMemo(() => {
+    const map = new Map();
+    products.forEach((p) => map.set(p.cat, (map.get(p.cat) || 0) + 1));
+    return map;
+  }, [products]);
+
+  const catFilterOptions = useMemo(
+    () => [
+      {
+        value: 'Semua',
+        label: 'Semua kategori',
+        count: products.length,
+        icon: 'layers',
+        bg: 'var(--surface-2)',
+        border: 'var(--line)',
+        color: 'var(--ink-soft)'
+      },
+      ...categories.map((c) => ({
+        value: c.name,
+        label: c.name,
+        count: catCountMap.get(c.name) || 0,
+        icon: c.icon,
+        bg: c.bg,
+        border: c.border,
+        color: c.color
+      }))
+    ],
+    [categories, catCountMap, products.length]
+  );
+
+  useEffect(() => {
+    if (catFilter !== 'Semua' && !categories.some((c) => c.name === catFilter)) {
+      setCatFilter('Semua');
+    }
+  }, [catFilter, categories]);
 
   const filteredProducts = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -362,8 +413,11 @@ export function ManageModal({
           <button type="button" role="tab" aria-selected={tab === 'menu'} onClick={() => setTab('menu')}>
             <UtensilsCrossed size={15} /> Menu ({products.length})
           </button>
+          <button type="button" role="tab" aria-selected={tab === 'kategori'} onClick={() => setTab('kategori')}>
+            <FolderKanban size={15} /> Kategori ({categories.length})
+          </button>
           <button type="button" role="tab" aria-selected={tab === 'toko'} onClick={() => setTab('toko')}>
-            <Store size={15} /> Toko & Sistem
+            <Store size={15} /> Toko
           </button>
         </div>
 
@@ -373,26 +427,31 @@ export function ManageModal({
               <input
                 type="text"
                 className="input"
-                style={{ flex: '1 1 180px', height: 38 }}
+                style={{ flex: '1 1 170px', height: 40 }}
                 placeholder="Cari menu..."
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
-              <select
-                className="select"
-                style={{ flex: '0 1 180px', height: 38 }}
+              <CustomSelect
                 value={catFilter}
-                onChange={(e) => setCatFilter(e.target.value)}
-              >
-                <option value="Semua">Semua kategori</option>
-                {CATS.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+                options={catFilterOptions}
+                onChange={setCatFilter}
+                compact
+                ariaLabel="Filter kategori menu"
+                style={{ flex: '1 1 180px', minWidth: 165, maxWidth: 240 }}
+                footerAction={{
+                  label: 'Kelola / tambah kategori',
+                  onClick: () => {
+                    setEditingCat(null);
+                    setSelectNewCatInEditor(false);
+                    setCatEditorOpen(true);
+                  }
+                }}
+              />
               <button
                 type="button"
                 className="btn-primary"
-                style={{ height: 38, padding: '0 12px', fontSize: 13 }}
+                style={{ height: 40, padding: '0 13px', fontSize: 13 }}
                 onClick={() => {
                   setEditingProd(null);
                   setEditorOpen(true);
@@ -404,7 +463,7 @@ export function ManageModal({
 
             <div className="pm-list">
               {filteredProducts.map((p) => {
-                const meta = CATEGORY_META[p.cat] || CATEGORY_META.Lainnya;
+                const meta = getCategoryMeta(p.cat, categories);
                 if (confirmDelId === p.id) {
                   return (
                     <div
@@ -447,7 +506,7 @@ export function ManageModal({
                       {p.image ? (
                         <img src={p.image} alt={p.name} />
                       ) : (
-                        <CategoryIcon cat={p.cat} size={18} />
+                        <CategoryIcon cat={p.cat} categories={categories} size={18} />
                       )}
                     </div>
                     <div className="pm-info">
@@ -494,6 +553,130 @@ export function ManageModal({
                   <strong>Menu tidak ditemukan</strong>
                 </div>
               )}
+            </div>
+          </div>
+        ) : tab === 'kategori' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="cat-tab-head">
+              <p className="hint" style={{ flex: 1, minWidth: 200 }}>
+                Atur urutan, nama, warna, dan ikon kategori (30 pilihan ikon tersedia). Perubahan langsung tampil di katalog & dropdown.
+              </p>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ height: 38, padding: '0 13px', fontSize: 13 }}
+                onClick={() => {
+                  setEditingCat(null);
+                  setSelectNewCatInEditor(false);
+                  setCatEditorOpen(true);
+                }}
+              >
+                <Plus size={15} /> Tambah kategori
+              </button>
+            </div>
+
+            <div className="pm-list">
+              {categories.map((c, idx) => {
+                const count = catCountMap.get(c.name) || 0;
+                const isLocked = c.name.toLowerCase() === 'lainnya';
+
+                if (confirmDelCat === c.name) {
+                  return (
+                    <div
+                      key={c.name}
+                      className="pm-row"
+                      style={{ background: 'var(--danger-soft)', borderColor: '#f3bcbc', flexWrap: 'wrap' }}
+                    >
+                      <span style={{ flex: 1, fontSize: 13, minWidth: 170 }}>
+                        Hapus <strong>{c.name}</strong>?
+                        {count > 0 ? ` ${count} menu akan dipindah ke Lainnya.` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        style={{ height: 32, padding: '0 11px', fontSize: 12.5 }}
+                        onClick={() => {
+                          onDeleteCategory?.(c.name);
+                          setConfirmDelCat(null);
+                        }}
+                      >
+                        Hapus
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ height: 32, padding: '0 11px', fontSize: 12.5 }}
+                        onClick={() => setConfirmDelCat(null)}
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={c.name} className="pm-row cat-manage-row">
+                    <div
+                      className="pm-thumb"
+                      style={{ background: c.bg, color: c.color, border: `1px solid ${c.border}` }}
+                    >
+                      <CategoryIcon icon={c.icon} size={19} strokeWidth={2} />
+                    </div>
+                    <div className="pm-info">
+                      <div className="pm-name">{c.name}</div>
+                      <div className="pm-meta">
+                        <span>Chip: <strong>{c.short}</strong></span>
+                        <span className="cat-count-pill num">{count} menu</span>
+                        {isLocked && <span className="tag-pill takeaway">Default</span>}
+                      </div>
+                    </div>
+                    <div className="cat-order-btns">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        style={{ width: 32, height: 32 }}
+                        disabled={idx === 0}
+                        aria-label={`Geser ${c.name} ke atas`}
+                        onClick={() => onMoveCategory?.(c.name, -1)}
+                      >
+                        <ArrowUp size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        style={{ width: 32, height: 32 }}
+                        disabled={idx === categories.length - 1}
+                        aria-label={`Geser ${c.name} ke bawah`}
+                        onClick={() => onMoveCategory?.(c.name, 1)}
+                      >
+                        <ArrowDown size={14} />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Atur kategori ${c.name}`}
+                      onClick={() => {
+                        setEditingCat(c);
+                        setSelectNewCatInEditor(false);
+                        setCatEditorOpen(true);
+                      }}
+                    >
+                      <Edit3 size={15} />
+                    </button>
+                    {!isLocked && (
+                      <button
+                        type="button"
+                        className="icon-btn danger"
+                        aria-label={`Hapus kategori ${c.name}`}
+                        onClick={() => setConfirmDelCat(c.name)}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         ) : (
@@ -1000,8 +1183,33 @@ export function ManageModal({
       <ProductEditorModal
         open={editorOpen}
         product={editingProd}
+        categories={categories}
+        selectedCategoryOverride={newCatForProduct}
+        onClearCategoryOverride={() => setNewCatForProduct(null)}
+        onRequestAddCategory={() => {
+          setEditingCat(null);
+          setSelectNewCatInEditor(true);
+          setCatEditorOpen(true);
+        }}
         onClose={() => setEditorOpen(false)}
         onSave={onSaveProduct}
+      />
+
+      <CategoryEditorModal
+        open={catEditorOpen}
+        category={editingCat}
+        existingCategories={categories}
+        onClose={() => {
+          setCatEditorOpen(false);
+          setSelectNewCatInEditor(false);
+        }}
+        onSave={(catData, oldName) => {
+          const ok = onSaveCategory?.(catData, oldName);
+          if (ok && selectNewCatInEditor) {
+            setNewCatForProduct(catData.name);
+          }
+          setSelectNewCatInEditor(false);
+        }}
       />
     </>
   );

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { CATS } from '../data/defaults';
+import { DEFAULT_CATEGORIES, getCategoryMeta } from '../data/defaults';
 import { uploadMenuPhotoToCloud } from '../utils/cloudSync';
 import { fmtNum, isProductCustomizable } from '../utils/format';
+import { CustomSelect } from './CustomSelect';
 import { CategoryIcon } from './Icons';
 import { Modal } from './Modal';
 
@@ -37,10 +38,20 @@ function compressImageToBlob(file, maxDim = 480, quality = 0.8) {
   });
 }
 
-export function ProductEditorModal({ open, product, onClose, onSave }) {
+export function ProductEditorModal({
+  open,
+  product,
+  categories = DEFAULT_CATEGORIES,
+  selectedCategoryOverride = null,
+  onClearCategoryOverride,
+  onRequestAddCategory,
+  onClose,
+  onSave
+}) {
+  const catNames = useMemo(() => categories.map((c) => c.name), [categories]);
   const [name, setName] = useState('');
   const [priceStr, setPriceStr] = useState('');
-  const [cat, setCat] = useState(CATS[0]);
+  const [cat, setCat] = useState(categories[0]?.name || 'Lainnya');
   const [desc, setDesc] = useState('');
   const [image, setImage] = useState('');
   const [bestSeller, setBestSeller] = useState(false);
@@ -53,7 +64,7 @@ export function ProductEditorModal({ open, product, onClose, onSave }) {
     if (product) {
       setName(product.name || '');
       setPriceStr(product.price ? fmtNum(product.price) : '');
-      setCat(CATS.includes(product.cat) ? product.cat : 'Lainnya');
+      setCat(catNames.includes(product.cat) ? product.cat : 'Lainnya');
       setDesc(product.desc || '');
       setImage(product.image || '');
       setBestSeller(!!product.bestSeller);
@@ -62,7 +73,7 @@ export function ProductEditorModal({ open, product, onClose, onSave }) {
     } else {
       setName('');
       setPriceStr('');
-      setCat(CATS[0]);
+      setCat(catNames[0] || 'Lainnya');
       setDesc('');
       setImage('');
       setBestSeller(false);
@@ -70,7 +81,31 @@ export function ProductEditorModal({ open, product, onClose, onSave }) {
       setSoldOut(false);
     }
     setError('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, product]);
+
+  useEffect(() => {
+    if (open && selectedCategoryOverride && catNames.includes(selectedCategoryOverride)) {
+      setCat(selectedCategoryOverride);
+      onClearCategoryOverride?.();
+    }
+  }, [open, selectedCategoryOverride, catNames, onClearCategoryOverride]);
+
+  const catOptions = useMemo(
+    () =>
+      categories.map((c) => ({
+        value: c.name,
+        label: c.name,
+        sublabel: c.short && c.short !== c.name ? `Chip: ${c.short}` : undefined,
+        icon: c.icon,
+        bg: c.bg,
+        border: c.border,
+        color: c.color
+      })),
+    [categories]
+  );
+
+  const activeMeta = getCategoryMeta(cat, categories);
 
   const [uploading, setUploading] = useState(false);
 
@@ -139,11 +174,18 @@ export function ProductEditorModal({ open, product, onClose, onSave }) {
     >
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <div className="photo-preview">
+          <div
+            className="photo-preview"
+            style={{
+              background: activeMeta.bg,
+              borderColor: activeMeta.border,
+              color: activeMeta.color
+            }}
+          >
             {image ? (
               <img src={image} alt="Pratinjau menu" />
             ) : (
-              <CategoryIcon cat={cat} size={26} />
+              <CategoryIcon cat={cat} categories={categories} size={26} />
             )}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
@@ -208,16 +250,18 @@ export function ProductEditorModal({ open, product, onClose, onSave }) {
 
           <div className="field">
             <label htmlFor="pmCat">Kategori</label>
-            <select
+            <CustomSelect
               id="pmCat"
-              className="select"
               value={cat}
-              onChange={(e) => setCat(e.target.value)}
-            >
-              {CATS.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+              options={catOptions}
+              onChange={setCat}
+              ariaLabel="Pilih kategori menu"
+              footerAction={
+                onRequestAddCategory
+                  ? { label: 'Tambah kategori baru', onClick: onRequestAddCategory }
+                  : null
+              }
+            />
           </div>
         </div>
 

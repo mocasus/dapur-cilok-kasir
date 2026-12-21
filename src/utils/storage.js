@@ -1,5 +1,9 @@
 import {
   AUTO_PRINT_MODES,
+  CATEGORY_COLOR_PRESETS,
+  CATEGORY_ICON_OPTIONS,
+  CATEGORY_META,
+  DEFAULT_CATEGORIES,
   DEFAULT_PRODUCTS,
   DEFAULT_STORE,
   LEGACY_STORAGE_KEY,
@@ -11,11 +15,67 @@ import {
 import { dayKey, uid } from './format';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
+const VALID_ICON_IDS = new Set(CATEGORY_ICON_OPTIONS.map((i) => i.id));
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export function normalizeCategories(rawCats, products = []) {
+  const source = Array.isArray(rawCats) && rawCats.length ? rawCats : DEFAULT_CATEGORIES;
+  const seen = new Set();
+  const list = [];
+
+  for (const item of source) {
+    const rawName = typeof item === 'string' ? item : item?.name;
+    const name = typeof rawName === 'string' ? rawName.trim().slice(0, 36) : '';
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const fallback = CATEGORY_META[name] || CATEGORY_COLOR_PRESETS[list.length % CATEGORY_COLOR_PRESETS.length];
+    const shortRaw = typeof item === 'object' && typeof item?.short === 'string' ? item.short.trim() : '';
+    const short = (shortRaw || fallback.short || name.split(/\s+/)[0]).slice(0, 16);
+    const icon =
+      typeof item === 'object' && VALID_ICON_IDS.has(item?.icon)
+        ? item.icon
+        : fallback.icon || 'tag';
+    const bg = typeof item === 'object' && HEX_COLOR_RE.test(item?.bg || '') ? item.bg : fallback.bg || '#f5f2ee';
+    const border = typeof item === 'object' && HEX_COLOR_RE.test(item?.border || '') ? item.border : fallback.border || '#dfd7cf';
+    const color = typeof item === 'object' && HEX_COLOR_RE.test(item?.color || '') ? item.color : fallback.color || '#574c43';
+
+    list.push({ name, short, icon, bg, border, color });
+  }
+
+  // Ensure any product category not yet in list is preserved
+  if (Array.isArray(products)) {
+    for (const p of products) {
+      const name = typeof p?.cat === 'string' ? p.cat.trim() : '';
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      const fallback = CATEGORY_META[name] || CATEGORY_META.Lainnya;
+      list.push({
+        name,
+        short: (fallback.short || name.split(/\s+/)[0]).slice(0, 16),
+        icon: fallback.icon || 'tag',
+        bg: fallback.bg || '#f5f2ee',
+        border: fallback.border || '#dfd7cf',
+        color: fallback.color || '#574c43'
+      });
+    }
+  }
+
+  // Ensure 'Lainnya' fallback always exists
+  if (!seen.has('lainnya')) {
+    list.push({ name: 'Lainnya', ...CATEGORY_META.Lainnya });
+  }
+
+  return list;
+}
 
 export function createDefaultState() {
   return {
     version: 3,
     store: clone(DEFAULT_STORE),
+    categories: clone(DEFAULT_CATEGORIES),
     products: clone(DEFAULT_PRODUCTS),
     cartLines: [],
     orderType: 'dine_in',
@@ -97,6 +157,8 @@ export function normalizeState(raw) {
     const normalized = raw.products.map(normalizeProduct).filter(Boolean);
     if (normalized.length) base.products = normalized;
   }
+
+  base.categories = normalizeCategories(raw.categories, base.products);
 
   // v3 cartLines OR migrate legacy v2 cart + notes object
   if (Array.isArray(raw.cartLines)) {

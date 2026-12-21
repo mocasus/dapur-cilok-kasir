@@ -1,5 +1,6 @@
 import { AUTO_PRINT_MODES } from '../data/defaults';
 import { dayKey } from './format';
+import { normalizeCategories } from './storage';
 import { supabase } from './supabase';
 
 const SYNC_QUEUE_KEY = 'kasir.dapurcilok.syncQueue.v1';
@@ -62,7 +63,7 @@ function isMissingColumnError(error) {
 }
 
 /* Mapping helpers between app camelCase and Postgres snake_case */
-export function storeToRow(store, ownerPin = '', includeNewCols = true) {
+export function storeToRow(store, ownerPin = '', includeNewCols = true, categories = undefined) {
   const base = {
     id: 'default',
     name: store.name || 'Dapur Cilok',
@@ -84,12 +85,16 @@ export function storeToRow(store, ownerPin = '', includeNewCols = true) {
       ? store.autoPrintMode
       : 'both';
     base.sound_feedback = store.soundFeedback !== false;
+    if (Array.isArray(categories) && categories.length) {
+      base.categories = categories;
+    }
   }
   return base;
 }
 
 export function rowToStore(row) {
   if (!row) return null;
+  const hasCategories = Array.isArray(row.categories) && row.categories.length > 0;
   return {
     store: {
       name: row.name || 'Dapur Cilok',
@@ -108,6 +113,7 @@ export function rowToStore(row) {
         : 'both',
       soundFeedback: typeof row.sound_feedback === 'boolean' ? row.sound_feedback : true
     },
+    categories: hasCategories ? normalizeCategories(row.categories) : null,
     ownerPin: typeof row.owner_pin === 'string' && /^\d{4,6}$/.test(row.owner_pin) ? row.owner_pin : ''
   };
 }
@@ -305,10 +311,15 @@ export function rowToCash(row) {
   };
 }
 
-async function upsertStoreCompat(store, ownerPin) {
-  let res = await supabase.from('store_settings').upsert(storeToRow(store, ownerPin, true));
+async function upsertStoreCompat(store, ownerPin, categories = undefined) {
+  let res = await supabase.from('store_settings').upsert(storeToRow(store, ownerPin, true, categories));
   if (res.error && isMissingColumnError(res.error)) {
-    res = await supabase.from('store_settings').upsert(storeToRow(store, ownerPin, false));
+    // Retry without categories first (in case auto_print_mode/sound_feedback exist)
+    const withoutCats = storeToRow(store, ownerPin, true, undefined);
+    res = await supabase.from('store_settings').upsert(withoutCats);
+    if (res.error && isMissingColumnError(res.error)) {
+      res = await supabase.from('store_settings').upsert(storeToRow(store, ownerPin, false));
+    }
   }
   return res;
 }
@@ -317,7 +328,7 @@ async function executeQueuedItem(item) {
   const { op, payload } = item;
   switch (op) {
     case 'save_store':
-      return upsertStoreCompat(payload.store, payload.ownerPin);
+      return upsertStoreCompat(payload.store, payload.ownerPin, payload.categories);
     case 'upsert_product':
       return supabase.from('products').upsert(productToRow(payload.product, payload.sortOrder || 0));
     case 'delete_product':
@@ -442,7 +453,7 @@ export async function pullOrSeedCloud(localState) {
 
   // Seed store_settings if missing
   if (!storeRes.data) {
-    await upsertStoreCompat(localState.store, localState.ownerPin);
+    await upsertStoreCompat(localState.store, localState.ownerPin, localState.categories);
   }
 
   // Seed products if empty (first-time setup!)
@@ -484,6 +495,7 @@ export async function pullOrSeedCloud(localState) {
     status: 'connected',
     shiftSchemaMissing,
     store: mergedStore,
+    categories: storeData?.categories || localState.categories,
     ownerPin: storeData?.ownerPin || localState.ownerPin,
     products,
     txns,
@@ -496,7 +508,7 @@ export async function pullOrSeedCloud(localState) {
 export async function pushAllToCloud(state) {
   if (!supabase) throw new Error('Supabase belum dikonfigurasi');
   const results = await Promise.all([
-    upsertStoreCompat(state.store, state.ownerPin),
+    upsertStoreCompat(state.store, state.ownerPin, state.categories),
     state.products.length
       ? supabase.from('products').upsert(state.products.map((p, idx) => productToRow(p, idx)))
       : Promise.resolve({ error: null }),
@@ -522,8 +534,8 @@ export async function pushAllToCloud(state) {
 }
 
 export const cloudOps = {
-  saveStore(store, ownerPin) {
-    return runOrQueue('save_store', 'save_store', { store, ownerPin });
+  saveStore(store, ownerPin, categories = undefined) {
+    return runOrQueue('save_store', 'save_store', { store, ownerPin, categories });
   },
   upsertProduct(product, sortOrder = 0) {
     return runOrQueue(`prod:${product.id}`, 'upsert_product', { product, sortOrder });

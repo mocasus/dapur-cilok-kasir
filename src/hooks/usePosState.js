@@ -17,7 +17,7 @@ import {
   subscribeSyncQueue
 } from '../utils/cloudSync';
 import { feedbackAdd, feedbackPaySuccess } from '../utils/feedback';
-import { createDefaultState, storageAdapter } from '../utils/storage';
+import { createDefaultState, normalizeCategories, storageAdapter } from '../utils/storage';
 
 export function usePosState() {
   const [state, setState] = useState(() => storageAdapter.load().state);
@@ -57,16 +57,20 @@ export function usePosState() {
         setCloudStatus('connected');
         setCloudError('');
         setShiftSchemaMissing(!!res.shiftSchemaMissing);
-        updateState((prev) => ({
-          ...prev,
-          store: { ...prev.store, ...res.store },
-          ownerPin: res.ownerPin || prev.ownerPin,
-          products: res.products?.length ? res.products : prev.products,
-          txns: res.txns || prev.txns,
-          heldOrders: res.heldOrders || prev.heldOrders,
-          shifts: res.shiftSchemaMissing ? prev.shifts : (res.shifts || prev.shifts),
-          cashMovements: res.shiftSchemaMissing ? prev.cashMovements : (res.cashMovements || prev.cashMovements)
-        }));
+        updateState((prev) => {
+          const nextProducts = res.products?.length ? res.products : prev.products;
+          return {
+            ...prev,
+            store: { ...prev.store, ...res.store },
+            categories: normalizeCategories(res.categories || prev.categories, nextProducts),
+            ownerPin: res.ownerPin || prev.ownerPin,
+            products: nextProducts,
+            txns: res.txns || prev.txns,
+            heldOrders: res.heldOrders || prev.heldOrders,
+            shifts: res.shiftSchemaMissing ? prev.shifts : (res.shifts || prev.shifts),
+            cashMovements: res.shiftSchemaMissing ? prev.cashMovements : (res.cashMovements || prev.cashMovements)
+          };
+        });
         if (showFeedback) {
           clearTimeout(toastTimer.current);
           setToast({ id: uid('toast'), message: 'Data tersinkron dengan Supabase', action: null });
@@ -125,6 +129,7 @@ export function usePosState() {
         updateState((prev) => ({
           ...prev,
           store: { ...prev.store, ...data.store },
+          categories: data.categories ? normalizeCategories(data.categories, prev.products) : prev.categories,
           ownerPin: data.ownerPin || prev.ownerPin
         }));
       },
@@ -281,7 +286,7 @@ export function usePosState() {
           lastCashier: name,
           lastRole: role
         };
-        if (newPin) cloudOps.saveStore(next.store, newPin).catch(() => {});
+        if (newPin) cloudOps.saveStore(next.store, newPin, next.categories).catch(() => {});
         return next;
       });
       setSession({ name, role, startAt: Date.now() });
@@ -671,7 +676,7 @@ export function usePosState() {
     (storePatch) => {
       const merged = { ...stateRef.current.store, ...storePatch };
       updateState((prev) => ({ ...prev, store: merged }));
-      cloudOps.saveStore(merged, stateRef.current.ownerPin).catch(() => {});
+      cloudOps.saveStore(merged, stateRef.current.ownerPin, stateRef.current.categories).catch(() => {});
       showToast('Pengaturan toko disimpan');
     },
     [updateState, showToast]
@@ -680,10 +685,114 @@ export function usePosState() {
   const changeOwnerPin = useCallback(
     (newPin) => {
       updateState((prev) => ({ ...prev, ownerPin: newPin }));
-      cloudOps.saveStore(stateRef.current.store, newPin).catch(() => {});
+      cloudOps.saveStore(stateRef.current.store, newPin, stateRef.current.categories).catch(() => {});
       showToast('PIN owner berhasil diperbarui');
     },
     [updateState, showToast]
+  );
+
+  const saveCategory = useCallback(
+    (catData, oldName = null) => {
+      const cleanName = String(catData?.name || '').trim().slice(0, 36);
+      if (!cleanName) return false;
+      const cleanShort = String(catData?.short || '').trim().slice(0, 16) || cleanName.split(/\s+/)[0].slice(0, 16);
+      const entry = {
+        name: cleanName,
+        short: cleanShort,
+        icon: catData.icon || 'tag',
+        bg: catData.bg || '#f5f2ee',
+        border: catData.border || '#dfd7cf',
+        color: catData.color || '#574c43'
+      };
+
+      const curCats = stateRef.current.categories || [];
+      const curProducts = stateRef.current.products || [];
+      const renamed = !!oldName && oldName !== cleanName;
+
+      const updatedCats = oldName
+        ? curCats.map((c) => (c.name === oldName ? entry : c))
+        : [...curCats, entry];
+      const nextCats = normalizeCategories(updatedCats, renamed ? curProducts.map((p) => (p.cat === oldName ? { ...p, cat: cleanName } : p)) : curProducts);
+
+      const changedProducts = [];
+      const nextProducts = renamed
+        ? curProducts.map((p, idx) => {
+            if (p.cat !== oldName) return p;
+            const upd = { ...p, cat: cleanName };
+            changedProducts.push({ product: upd, sortOrder: idx });
+            return upd;
+          })
+        : curProducts;
+
+      updateState((prev) => ({
+        ...prev,
+        categories: nextCats,
+        products: nextProducts
+      }));
+
+      cloudOps.saveStore(stateRef.current.store, stateRef.current.ownerPin, nextCats).catch(() => {});
+      changedProducts.forEach(({ product, sortOrder }) => {
+        cloudOps.upsertProduct(product, sortOrder).catch(() => {});
+      });
+
+      showToast(oldName ? `Kategori "${cleanName}" diperbarui` : `Kategori "${cleanName}" ditambahkan`);
+      return true;
+    },
+    [updateState, showToast]
+  );
+
+  const deleteCategory = useCallback(
+    (catName) => {
+      if (!catName || catName.toLowerCase() === 'lainnya') {
+        showToast('Kategori "Lainnya" tidak dapat dihapus');
+        return;
+      }
+      const curCats = stateRef.current.categories || [];
+      const curProducts = stateRef.current.products || [];
+      const movedProducts = [];
+      const nextProducts = curProducts.map((p, idx) => {
+        if (p.cat !== catName) return p;
+        const upd = { ...p, cat: 'Lainnya' };
+        movedProducts.push({ product: upd, sortOrder: idx });
+        return upd;
+      });
+      const nextCats = normalizeCategories(
+        curCats.filter((c) => c.name !== catName),
+        nextProducts
+      );
+
+      updateState((prev) => ({
+        ...prev,
+        categories: nextCats,
+        products: nextProducts
+      }));
+
+      cloudOps.saveStore(stateRef.current.store, stateRef.current.ownerPin, nextCats).catch(() => {});
+      movedProducts.forEach(({ product, sortOrder }) => {
+        cloudOps.upsertProduct(product, sortOrder).catch(() => {});
+      });
+
+      showToast(
+        movedProducts.length
+          ? `Kategori dihapus (${movedProducts.length} menu pindah ke Lainnya)`
+          : `Kategori "${catName}" dihapus`
+      );
+    },
+    [updateState, showToast]
+  );
+
+  const moveCategory = useCallback(
+    (catName, direction) => {
+      const curCats = [...(stateRef.current.categories || [])];
+      const idx = curCats.findIndex((c) => c.name === catName);
+      const targetIdx = idx + direction;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= curCats.length) return;
+      const [item] = curCats.splice(idx, 1);
+      curCats.splice(targetIdx, 0, item);
+      updateState((prev) => ({ ...prev, categories: curCats }));
+      cloudOps.saveStore(stateRef.current.store, stateRef.current.ownerPin, curCats).catch(() => {});
+    },
+    [updateState]
   );
 
   const voidTransaction = useCallback(
@@ -919,6 +1028,9 @@ export function usePosState() {
     deleteProduct,
     saveStore,
     changeOwnerPin,
+    saveCategory,
+    deleteCategory,
+    moveCategory,
     voidTransaction,
     restoreState,
     resetToDemo

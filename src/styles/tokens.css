@@ -218,7 +218,8 @@ kbd {
   .cart-item,
   .print-help-box,
   .toast,
-  .rcpt-done-pill {
+  .rcpt-done-pill,
+  .cselect-menu {
     animation-name: fadeIn !important;
     animation-duration: 160ms !important;
     animation-timing-function: ease !important;

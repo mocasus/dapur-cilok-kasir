@@ -18,6 +18,7 @@ create table if not exists public.store_settings (
   show_logo_in_receipt boolean not null default true,
   auto_print_mode text not null default 'both',
   sound_feedback boolean not null default true,
+  categories jsonb,
   owner_pin text not null default '',
   updated_at timestamptz not null default now()
 );
@@ -25,6 +26,7 @@ create table if not exists public.store_settings (
 -- Migrasi aman untuk database lama
 alter table public.store_settings add column if not exists auto_print_mode text not null default 'both';
 alter table public.store_settings add column if not exists sound_feedback boolean not null default true;
+alter table public.store_settings add column if not exists categories jsonb;
 
 -- 2. Katalog produk / menu
 create table if not exists public.products (

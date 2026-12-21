@@ -1,7 +1,7 @@
 export const STORAGE_KEY = 'kasir.dapurcilok.v3';
 export const LEGACY_STORAGE_KEY = 'kasir.dapurcilok.v2';
-export const APP_VERSION = '2.5.2';
-export const APP_VERSION_CODE = 14;
+export const APP_VERSION = '2.5.3';
+export const APP_VERSION_CODE = 15;
 export const GITHUB_REPO = 'mocasus/dapur-cilok-kasir';
 
 export const CATS = [
@@ -89,6 +89,75 @@ export const CATEGORY_META = {
     icon: 'tag'
   }
 };
+
+export const CATEGORY_ICON_OPTIONS = [
+  // 10 ikon bawaan
+  { id: 'flame', label: 'Pedas' },
+  { id: 'soup', label: 'Kuah / Mie' },
+  { id: 'sparkles', label: 'Snack' },
+  { id: 'utensils', label: 'Makan' },
+  { id: 'package', label: 'Paket' },
+  { id: 'plus-circle', label: 'Topping' },
+  { id: 'layers', label: 'Kering' },
+  { id: 'cup', label: 'Minuman' },
+  { id: 'crown', label: 'Spesial' },
+  { id: 'tag', label: 'Lainnya' },
+  // 20 ikon baru
+  { id: 'coffee', label: 'Kopi / Teh' },
+  { id: 'ice-cream', label: 'Es / Dessert' },
+  { id: 'pizza', label: 'Pizza' },
+  { id: 'beef', label: 'Daging' },
+  { id: 'fish', label: 'Ikan / Seafood' },
+  { id: 'egg', label: 'Telur' },
+  { id: 'salad', label: 'Sayur / Salad' },
+  { id: 'sandwich', label: 'Roti / Burger' },
+  { id: 'cookie', label: 'Kue / Biskuit' },
+  { id: 'cake', label: 'Kue Potong' },
+  { id: 'popcorn', label: 'Cemilan' },
+  { id: 'drumstick', label: 'Ayam' },
+  { id: 'carrot', label: 'Sayuran' },
+  { id: 'cherry', label: 'Buah' },
+  { id: 'citrus', label: 'Jeruk / Segar' },
+  { id: 'milk', label: 'Susu / Shake' },
+  { id: 'croissant', label: 'Pastry' },
+  { id: 'candy', label: 'Manisan' },
+  { id: 'chef-hat', label: 'Menu Chef' },
+  { id: 'star', label: 'Favorit' }
+];
+
+export const CATEGORY_COLOR_PRESETS = [
+  { id: 'chili', label: 'Cabai', bg: '#fff1eb', border: '#f7d1c1', color: '#b83214' },
+  { id: 'amber', label: 'Kunyit', bg: '#fff7e8', border: '#f5dcb0', color: '#b45309' },
+  { id: 'rose', label: 'Merah Muda', bg: '#fef3f2', border: '#f6cdd1', color: '#be123c' },
+  { id: 'leaf', label: 'Daun', bg: '#f2f8ef', border: '#cfe3c6', color: '#2f6f2b' },
+  { id: 'olive', label: 'Zaitun', bg: '#f4f7ee', border: '#d6e3be', color: '#4d6b18' },
+  { id: 'terracotta', label: 'Terakota', bg: '#fdf4f0', border: '#ecd2c7', color: '#9a3412' },
+  { id: 'caramel', label: 'Karamel', bg: '#f9f5ef', border: '#e5d8c6', color: '#7c5329' },
+  { id: 'sky', label: 'Segar', bg: '#eff7fb', border: '#c6e2f0', color: '#0369a1' },
+  { id: 'plum', label: 'Ubi', bg: '#faf2f8', border: '#e8cbe0', color: '#86198f' },
+  { id: 'stone', label: 'Krem', bg: '#f5f2ee', border: '#dfd7cf', color: '#574c43' }
+];
+
+export const DEFAULT_CATEGORIES = CATS.map((name) => ({
+  name,
+  short: CATEGORY_META[name]?.short || name,
+  bg: CATEGORY_META[name]?.bg || '#f5f2ee',
+  border: CATEGORY_META[name]?.border || '#dfd7cf',
+  color: CATEGORY_META[name]?.color || '#574c43',
+  icon: CATEGORY_META[name]?.icon || 'tag'
+}));
+
+export function getCategoryMeta(cat, categories = DEFAULT_CATEGORIES) {
+  const list = Array.isArray(categories) && categories.length ? categories : DEFAULT_CATEGORIES;
+  const match = list.find((c) => c.name === cat);
+  if (match) return match;
+  if (CATEGORY_META[cat]) return { name: cat, ...CATEGORY_META[cat] };
+  return {
+    name: cat || 'Lainnya',
+    short: cat || 'Lainnya',
+    ...CATEGORY_META.Lainnya
+  };
+}
 
 export const SPICY_DEFAULT_CATS = ['Seblak & Cilok', 'Mie'];
 export const SPICY_DEFAULT_IDS = new Set(['w1', 'w2', 'w3', 'w5']);

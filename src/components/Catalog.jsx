@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PackageX, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
-import { CATEGORY_META, CATS } from '../data/defaults';
+import { DEFAULT_CATEGORIES, getCategoryMeta } from '../data/defaults';
 import { fmtRp, isProductCustomizable } from '../utils/format';
 import { CategoryIcon } from './Icons';
 
 export function Catalog({
   products,
+  categories = DEFAULT_CATEGORIES,
   productQtyMap,
   searchRef,
   onSelectProduct,
@@ -20,13 +21,20 @@ export function Catalog({
     products.forEach((p) => {
       map.set(p.cat, (map.get(p.cat) || 0) + 1);
     });
+    const orderNames = categories.map((c) => c.name);
     const ordered = [...map.keys()].sort((a, b) => {
-      const ia = CATS.indexOf(a);
-      const ib = CATS.indexOf(b);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'id');
+      const ia = orderNames.indexOf(a);
+      const ib = orderNames.indexOf(b);
+      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, 'id');
     });
     return ordered.map((cat) => ({ cat, count: map.get(cat) }));
-  }, [products]);
+  }, [products, categories]);
+
+  useEffect(() => {
+    if (activeCat !== 'Semua' && !categoryCounts.some((c) => c.cat === activeCat)) {
+      setActiveCat('Semua');
+    }
+  }, [activeCat, categoryCounts]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -107,7 +115,7 @@ export function Catalog({
             Semua <span className="chip-count">{products.length}</span>
           </button>
           {categoryCounts.map(({ cat, count }) => {
-            const meta = CATEGORY_META[cat] || CATEGORY_META.Lainnya;
+            const meta = getCategoryMeta(cat, categories);
             return (
               <button
                 key={cat}
@@ -116,7 +124,7 @@ export function Catalog({
                 aria-pressed={activeCat === cat}
                 onClick={() => setActiveCat(cat)}
               >
-                <CategoryIcon cat={cat} size={14} strokeWidth={2.2} />
+                <CategoryIcon cat={cat} categories={categories} size={14} strokeWidth={2.2} />
                 {meta.short || cat}
                 <span className="chip-count">{count}</span>
               </button>
@@ -162,7 +170,7 @@ export function Catalog({
       ) : (
         <div className="product-grid">
           {filtered.map((p) => {
-            const meta = CATEGORY_META[p.cat] || CATEGORY_META.Lainnya;
+            const meta = getCategoryMeta(p.cat, categories);
             const qty = productQtyMap.get(p.id) || 0;
             const custom = isProductCustomizable(p);
 
@@ -186,7 +194,7 @@ export function Catalog({
                   {p.image ? (
                     <img src={p.image} alt={p.name} loading="lazy" />
                   ) : (
-                    <CategoryIcon cat={p.cat} size={26} strokeWidth={1.8} />
+                    <CategoryIcon cat={p.cat} categories={categories} size={26} strokeWidth={1.8} />
                   )}
                   <div className="pc-badges">
                     {p.soldOut ? (

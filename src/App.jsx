@@ -427,6 +427,7 @@ export function App() {
           <main className="workspace">
             <Catalog
               products={state.products}
+              categories={state.categories}
               productQtyMap={pos.productQtyMap}
               searchRef={searchRef}
               onSelectProduct={handleSelectProduct}
@@ -598,6 +599,7 @@ export function App() {
       <ManageModal
         open={manageOpen}
         products={state.products}
+        categories={state.categories}
         store={state.store}
         ownerPin={state.ownerPin}
         fullState={state}
@@ -613,6 +615,9 @@ export function App() {
         onSaveProduct={pos.saveProduct}
         onDeleteProduct={pos.deleteProduct}
         onToggleSoldOut={pos.toggleSoldOut}
+        onSaveCategory={pos.saveCategory}
+        onDeleteCategory={pos.deleteCategory}
+        onMoveCategory={pos.moveCategory}
         onSaveStore={pos.saveStore}
         onChangePin={pos.changeOwnerPin}
         onRestoreState={pos.restoreState}
