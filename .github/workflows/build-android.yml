@@ -51,12 +51,39 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x android/gradlew
 
-      - name: Build APK (Debug signed — installable directly on Android & Huawei Tab)
-        working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Decode persistent signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          KS_PATH="$RUNNER_TEMP/dapur-cilok-release.p12"
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KS_PATH"
+          test -s "$KS_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+          ALIAS=$(keytool -list -storetype PKCS12 -keystore "$KS_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" | awk -F',' '/PrivateKeyEntry/{print $1; exit}' | xargs)
+          if [ -z "$ALIAS" ]; then
+            echo "ERROR: No PrivateKeyEntry found in keystore"
+            keytool -list -storetype PKCS12 -keystore "$KS_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD"
+            exit 1
+          fi
+          echo "Resolved keystore alias: $ALIAS"
+          echo "ANDROID_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
 
-      - name: Copy APK to friendly filename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk KasirDapurCilok.apk
+      - name: Build signed Release APK (persistent keystore — direct in-place updates!)
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Copy & verify signed APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk KasirDapurCilok.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs KasirDapurCilok.apk
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -69,21 +96,26 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.2.0
+          name: Kasir Dapur Cilok APK v2.2.1
           body: |
-            <!-- version:2.2.0+4 -->
-            File APK **Kasir Dapur Cilok v2.2.0** siap install di **Huawei Tab / Android** (tanpa perlu Google Play / Chrome).
+            <!-- version:2.2.1+5 -->
+            File APK **Kasir Dapur Cilok v2.2.1** (Release Signed dengan keystore permanen!).
 
-            ### Yang Baru di v2.2.0
-            - **Auto-detect printer thermal saja**: menyembunyikan perangkat non-printer (headset, speaker, HP, laptop, smartwatch) dari daftar Bluetooth default, dengan tombol opsional `Lainnya (+N)` jika perlu
-            - **Polish UI/UX APK**: kartu status printer Bluetooth native yang bersih (`Terhubung` / `Menghubungkan...` / `Siap`), tombol **Sambungkan / Putuskan** & **Test Print**, panel **Log teknis** + **Salin log**, serta safe-area layar penuh Android
-            - **Auto-update banner**: otomatis cek update APK saat app dibuka dan menampilkan tombol **Unduh** di atas layar (termasuk kartu **Versi & Update APK** dipindah ke paling atas menu **Kelola → Toko & Sistem**)
+            ### Penting (Sekali Ini Saja)
+            - Mulai **v2.2.1**, APK sudah ditandatangani dengan **keystore tetap** (bukan debug key acak lagi).
+            - Jika sebelumnya masih pakai versi lama (debug), uninstall sekali untuk pindah ke v2.2.1.
+            - **Setelah v2.2.1 terpasang, semua update berikutnya bisa langsung ditimpa tanpa uninstall dan tanpa kehilangan data!**
+
+            ### Fitur Utama
+            - **Auto-detect printer thermal saja** (RPP02N, POS, EPPOS, Xprinter, dll.) + multi-strategy RFCOMM ladder + auto-reconnect + log teknis
+            - **Auto-print** (Pembeli / Dapur / Keduanya), **Shift & Kas Keluar**, **Z-Report**, **Sync Offline Retry**
+            - **Auto-update banner** di atas layar saat ada versi baru
 
             ### Cara Install di Huawei Tab
             1. Unduh **`KasirDapurCilok.apk`** di bawah.
             2. Pair printer thermal Bluetooth dulu di **Pengaturan -> Bluetooth** tablet (PIN biasanya `0000` atau `1234`).
             3. Buka file `.apk` -> izinkan **Instal aplikasi dari sumber ini**.
-            4. Buka **Kasir Dapur Cilok** -> printer thermal otomatis terdeteksi di **Kelola -> Toko & Sistem** -> tekan **Sambungkan** lalu **Test Print**!
+            4. Buka **Kasir Dapur Cilok** -> **Kelola -> Toko & Sistem** -> tekan **Sambungkan** lalu **Test Print**!
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:
