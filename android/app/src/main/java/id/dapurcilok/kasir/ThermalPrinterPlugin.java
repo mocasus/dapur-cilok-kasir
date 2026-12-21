@@ -73,11 +73,11 @@ public class ThermalPrinterPlugin extends Plugin {
     private static final String PREF_STRATEGY_PREFIX = "strategy_";
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
-    private static final long CONNECT_TIMEOUT_MS = 5500L;
-    private static final long BLE_CONNECT_TIMEOUT_MS = 10000L;
+    private static final long CONNECT_TIMEOUT_MS = 8000L;
+    private static final long BLE_CONNECT_TIMEOUT_MS = 12000L;
     private static final long BLE_WRITE_TIMEOUT_MS = 1500L;
-    private static final long DISCOVERY_SETTLE_MS = 300L;
-    private static final long RETRY_SETTLE_MS = 450L;
+    private static final long DISCOVERY_SETTLE_MS = 400L;
+    private static final long RETRY_SETTLE_MS = 900L;
     private static final int WRITE_CHUNK_SIZE = 256;
     private static final long WRITE_CHUNK_DELAY_MS = 20L;
     private static final long POST_WRITE_FLUSH_WAIT_MS = 180L;
@@ -609,18 +609,23 @@ public class ThermalPrinterPlugin extends Plugin {
         if (gatt != null && gattChar != null) {
             int maxChunk = Math.max(20, Math.min(180, mtu - 3));
             int props = gattChar.getProperties();
-            int writeType = (props & BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
-                ? BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-                : BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;
-            appendLog("Mengirim via BLE GATT " + data.length + " byte (chunk " + maxChunk + " byte, mtu=" + mtu + ")...");
+            // Prefer WRITE_TYPE_DEFAULT (with ack) when available so chunks never silently drop on HarmonyOS;
+            // fall back to WRITE_TYPE_NO_RESPONSE with pacing (avoid waiting on callback that some OEM stacks skip).
+            boolean useAck = (props & BluetoothGattCharacteristic.PROPERTY_WRITE) != 0;
+            int writeType = useAck
+                ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
+            appendLog("Mengirim via BLE GATT " + data.length + " byte (chunk " + maxChunk + "B, mtu=" + mtu + ", ack=" + useAck + ")...");
             for (int i = 0; i < data.length; i += maxChunk) {
                 int len = Math.min(maxChunk, data.length - i);
                 byte[] chunk = new byte[len];
                 System.arraycopy(data, i, chunk, 0, len);
 
-                CountDownLatch latch = new CountDownLatch(1);
-                activeBleWriteLatch = latch;
-                activeBleWriteStatus = BluetoothGatt.GATT_SUCCESS;
+                CountDownLatch latch = useAck ? new CountDownLatch(1) : null;
+                if (useAck) {
+                    activeBleWriteLatch = latch;
+                    activeBleWriteStatus = BluetoothGatt.GATT_SUCCESS;
+                }
 
                 boolean ok;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -635,24 +640,25 @@ public class ThermalPrinterPlugin extends Plugin {
                     throw new IOException("BLE writeCharacteristic ditolak pada offset " + i);
                 }
 
-                boolean acked;
-                try {
-                    acked = latch.await(BLE_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
+                if (useAck) {
+                    boolean acked;
+                    try {
+                        acked = latch.await(BLE_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        activeBleWriteLatch = null;
+                        throw new IOException("BLE write terinterupsi");
+                    }
                     activeBleWriteLatch = null;
-                    throw new IOException("BLE write terinterupsi");
-                }
-                activeBleWriteLatch = null;
 
-                if (!acked) {
-                    throw new IOException("BLE write timeout pada offset " + i);
-                }
-                if (activeBleWriteStatus != BluetoothGatt.GATT_SUCCESS) {
-                    throw new IOException("BLE write status=" + activeBleWriteStatus + " pada offset " + i);
-                }
-                if (writeType == BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE && i + maxChunk < data.length) {
-                    sleepQuietly(15L);
+                    if (!acked) {
+                        throw new IOException("BLE write timeout pada offset " + i);
+                    }
+                    if (activeBleWriteStatus != BluetoothGatt.GATT_SUCCESS) {
+                        throw new IOException("BLE write status=" + activeBleWriteStatus + " pada offset " + i);
+                    }
+                } else if (i + maxChunk < data.length) {
+                    sleepQuietly(35L);
                 }
             }
             sleepQuietly(POST_WRITE_FLUSH_WAIT_MS);
@@ -748,7 +754,7 @@ public class ThermalPrinterPlugin extends Plugin {
         if (devType == BluetoothDevice.DEVICE_TYPE_LE) {
             appendLog("Perangkat BLE terdeteksi — langsung mencoba koneksi BLE GATT...");
             try {
-                return connectBleGatt(device, mac, devName);
+                return connectBleGatt(device, mac, devName, true);
             } catch (PrinterException bleErr) {
                 appendLog("BLE GATT gagal: " + bleErr.getMessage());
                 closeActiveConnection(bleErr.code, bleErr.getMessage());
@@ -773,7 +779,7 @@ public class ThermalPrinterPlugin extends Plugin {
         if ("ble_gatt".equals(preferred)) {
             appendLog("Mencoba strategi pemenang sebelumnya: BLE GATT...");
             try {
-                return connectBleGatt(device, mac, devName);
+                return connectBleGatt(device, mac, devName, true);
             } catch (PrinterException bleErr) {
                 appendLog("BLE GATT gagal, mencoba Classic RFCOMM...");
                 clearPreferredStrategy(mac);
@@ -800,13 +806,23 @@ public class ThermalPrinterPlugin extends Plugin {
         if (r1 != null) return r1;
         sawTimeout = failureSummaries.stream().anyMatch(s -> s.toLowerCase().contains("timeout"));
 
-        // Try native BLE GATT early on DUAL devices (RPP02N)
-        appendLog("Mencoba protokol BLE GATT native...");
+        // Try native BLE GATT early on DUAL devices (RPP02N) — retry once with TRANSPORT_AUTO if GATT fails (e.g. status 133 on Huawei)
+        appendLog("Mencoba protokol BLE GATT native (TRANSPORT_LE)...");
         try {
-            return connectBleGatt(device, mac, devName);
+            return connectBleGatt(device, mac, devName, true);
         } catch (PrinterException bleErr) {
-            appendLog("BLE GATT gagal: " + bleErr.getMessage());
-            failureSummaries.add("ble_gatt: " + bleErr.getMessage());
+            appendLog("BLE GATT (LE) gagal: " + bleErr.getMessage());
+            failureSummaries.add("ble_le: " + bleErr.getMessage());
+            if (isDual) {
+                sleepQuietly(RETRY_SETTLE_MS);
+                appendLog("Mencoba ulang BLE GATT (TRANSPORT_AUTO)...");
+                try {
+                    return connectBleGatt(device, mac, devName, false);
+                } catch (PrinterException bleAutoErr) {
+                    appendLog("BLE GATT (AUTO) gagal: " + bleAutoErr.getMessage());
+                    failureSummaries.add("ble_auto: " + bleAutoErr.getMessage());
+                }
+            }
         }
 
         if (!lateBatch.isEmpty()) {
@@ -899,7 +915,7 @@ public class ThermalPrinterPlugin extends Plugin {
     }
 
     @SuppressLint("MissingPermission")
-    private ConnectResult connectBleGatt(BluetoothDevice device, String mac, String devName) throws PrinterException {
+    private ConnectResult connectBleGatt(BluetoothDevice device, String mac, String devName, boolean forceLe) throws PrinterException {
         CountDownLatch readyLatch = new CountDownLatch(1);
         CountDownLatch mtuLatch = new CountDownLatch(1);
         AtomicReference<BluetoothGattCharacteristic> foundChar = new AtomicReference<>(null);
@@ -984,7 +1000,8 @@ public class ThermalPrinterPlugin extends Plugin {
         BluetoothGatt gatt;
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                gatt = device.connectGatt(getContext(), false, cb, BluetoothDevice.TRANSPORT_LE);
+                int transport = forceLe ? BluetoothDevice.TRANSPORT_LE : BluetoothDevice.TRANSPORT_AUTO;
+                gatt = device.connectGatt(getContext(), false, cb, transport);
             } else {
                 gatt = device.connectGatt(getContext(), false, cb);
             }
@@ -1043,10 +1060,11 @@ public class ThermalPrinterPlugin extends Plugin {
 
     private BluetoothGattCharacteristic pickBlePrintCharacteristic(List<BluetoothGattService> services) {
         if (services == null) return null;
-        List<BluetoothGattCharacteristic> writable = new ArrayList<>();
-        // First pass: check known thermal printer services
+        List<BluetoothGattCharacteristic> knownSvcWritable = new ArrayList<>();
+        List<BluetoothGattCharacteristic> fallbackWritable = new ArrayList<>();
         for (BluetoothGattService svc : services) {
             String sUuid = svc.getUuid() != null ? svc.getUuid().toString().toLowerCase() : "";
+            boolean isStdSkip = sUuid.startsWith("00001800-") || sUuid.startsWith("00001801-") || sUuid.startsWith("0000180a-");
             boolean knownSvc = false;
             for (String target : BLE_PRINT_SERVICES) {
                 if (target.equalsIgnoreCase(sUuid)) {
@@ -1054,20 +1072,27 @@ public class ThermalPrinterPlugin extends Plugin {
                     break;
                 }
             }
+            List<String> chLog = new ArrayList<>();
             for (BluetoothGattCharacteristic ch : svc.getCharacteristics()) {
                 int props = ch.getProperties();
                 boolean canWrite = (props & (BluetoothGattCharacteristic.PROPERTY_WRITE
                     | BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE)) != 0;
-                if (!canWrite) continue;
                 String cUuid = ch.getUuid() != null ? ch.getUuid().toString().toLowerCase() : "";
+                chLog.add((cUuid.length() >= 8 ? cUuid.substring(0, 8) : cUuid) + (canWrite ? "(W)" : "(R)"));
+                if (!canWrite || isStdSkip) continue;
                 for (String pref : BLE_PREF_CHARS) {
-                    if (pref.equalsIgnoreCase(cUuid)) return ch;
+                    if (pref.equalsIgnoreCase(cUuid)) {
+                        appendLog("BLE cocok pref char: " + cUuid.substring(0, 8) + " pada svc " + sUuid.substring(0, 8));
+                        return ch;
+                    }
                 }
-                if (knownSvc) return ch;
-                writable.add(ch);
+                if (knownSvc) knownSvcWritable.add(ch);
+                else fallbackWritable.add(ch);
             }
+            appendLog("BLE svc " + (sUuid.length() >= 8 ? sUuid.substring(0, 8) : sUuid) + ": " + String.join(",", chLog));
         }
-        return writable.isEmpty() ? null : writable.get(0);
+        if (!knownSvcWritable.isEmpty()) return knownSvcWritable.get(0);
+        return fallbackWritable.isEmpty() ? null : fallbackWritable.get(0);
     }
 
     private List<ConnectStrategy> buildStrategies(String mac, ParcelUuid[] sdpUuids) {
