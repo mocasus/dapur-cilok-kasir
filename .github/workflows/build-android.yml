@@ -96,18 +96,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.3.0
+          name: Kasir Dapur Cilok APK v2.3.1
           body: |
-            <!-- version:2.3.0+8 -->
-            File APK **Kasir Dapur Cilok v2.3.0** (Release Signed — bisa langsung timpa v2.2.x tanpa uninstall!).
+            <!-- version:2.3.1+9 -->
+            File APK **Kasir Dapur Cilok v2.3.1** (Release Signed — bisa langsung timpa v2.2.x / v2.3.0 tanpa uninstall!).
 
-            ### Yang Baru di v2.3.0
-            - **Ikon APK simpel & bersih baru**: emblem minimalis mangkuk cilok di atas gradien merah-oranye Dapur Cilok (tajam di ukuran kecil!)
-            - **Auto-fallback BLE GATT native untuk RPP02N**: jika Classic RFCOMM SPP ditolak/gagal (sering terjadi di RPP02N batch baru & HarmonyOS), app otomatis beralih ke mode **BLE GATT native** tanpa perlu setting manual & tanpa perlu baca log
-            - **Pesan error ramah pengguna** untuk kasir/client
+            ### Perbaikan di v2.3.1 (RPP02N DUAL di Tablet Huawei)
+            - **Fix race condition BLE GATT** (`discoverServices` dijalankan terpisah 350ms setelah connect, `requestMtu(247)` setelah services ditemukan) agar tidak silently drop / GATT 133 di HarmonyOS/Android
+            - **BLE chunk write ack (`onCharacteristicWrite` latch)**: tidak ada lagi byte hilang saat kirim struk/logo/QR
+            - **Prioritas BLE GATT lebih cepat untuk perangkat `DUAL`** (seperti `RPP02N` `06:01:C6:22:F1:79`)
 
             ### Catatan Update
-            - Dari **v2.2.1 / v2.2.2 / v2.2.3 → v2.3.0** bisa langsung ditimpa tanpa uninstall!
+            - Dari **v2.2.1 – v2.3.0 → v2.3.1** bisa langsung ditimpa tanpa uninstall!
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:
