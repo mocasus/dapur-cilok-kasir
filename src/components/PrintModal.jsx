@@ -15,11 +15,14 @@ import {
 } from 'lucide-react';
 import { copyTextUniversal } from '../utils/clipboard';
 import {
+  connectNativePrinter,
+  disconnectNativePrinter,
   getSavedNativePrinter,
   isNativeAndroid,
   listPairedNativePrinters,
   printViaNativeBluetooth,
-  saveNativePrinter
+  saveNativePrinter,
+  subscribeNativePrinterStatus
 } from '../utils/nativePrint';
 import {
   buildRawbtUrls,
@@ -58,19 +61,27 @@ export function PrintModal({
   // Native Android Bluetooth SPP printer state
   const [nativePrinters, setNativePrinters] = useState([]);
   const [selectedPrinter, setSelectedPrinter] = useState(() => getSavedNativePrinter());
+  const [nativeStatus, setNativeStatus] = useState({ state: 'disconnected', connected: false, address: '', method: '', logs: [] });
   const [nativeLoading, setNativeLoading] = useState(false);
+  const [nativeConnecting, setNativeConnecting] = useState(false);
   const [nativePrinting, setNativePrinting] = useState(false);
   const [nativeErr, setNativeErr] = useState('');
+  const [nativeErrLogs, setNativeErrLogs] = useState([]);
 
   useEffect(() => {
     setMode(initialMode);
     if (open) {
       setHelpPanel(null);
       setNativeErr('');
+      setNativeErrLogs([]);
     }
   }, [initialMode, open]);
 
   useEffect(() => subscribeBt(setBtInfo), []);
+  useEffect(() => {
+    if (!nativeApp) return undefined;
+    return subscribeNativePrinterStatus((st) => setNativeStatus(st));
+  }, [nativeApp]);
 
   // Load paired Bluetooth printers automatically when inside Android APK
   const refreshNativePrinters = async () => {
@@ -78,8 +89,9 @@ export function PrintModal({
     setNativeLoading(true);
     setNativeErr('');
     try {
-      const list = await listPairedNativePrinters();
+      const { printers: list, status } = await listPairedNativePrinters();
       setNativePrinters(list);
+      if (status) setNativeStatus(status);
       const saved = getSavedNativePrinter();
       if (saved && list.some((p) => p.address === saved.address)) {
         setSelectedPrinter(saved);
@@ -90,8 +102,39 @@ export function PrintModal({
       }
     } catch (err) {
       setNativeErr(err?.message || 'Gagal membaca daftar printer Bluetooth.');
+      setNativeErrLogs(Array.isArray(err?.logs) ? err.logs : []);
     } finally {
       setNativeLoading(false);
+    }
+  };
+
+  const handleNativeConnectToggle = async (targetPrinter = null) => {
+    const target = targetPrinter || selectedPrinter;
+    if (!target?.address || nativeConnecting) return;
+    const isTargetConnected =
+      nativeStatus.connected &&
+      nativeStatus.address?.toUpperCase() === target.address.toUpperCase();
+
+    setNativeConnecting(true);
+    setNativeErr('');
+    setNativeErrLogs([]);
+    try {
+      if (isTargetConnected) {
+        await disconnectNativePrinter();
+        onToast?.('Koneksi printer diputus.');
+      } else {
+        saveNativePrinter(target);
+        setSelectedPrinter(target);
+        const res = await connectNativePrinter(target.address);
+        onToast?.(`Terhubung ke ${res?.name || target.name} (${res?.method || 'SPP'})`);
+      }
+    } catch (err) {
+      const msg = err?.message || 'Gagal menghubungkan ke printer Bluetooth.';
+      setNativeErr(msg);
+      setNativeErrLogs(Array.isArray(err?.logs) ? err.logs : []);
+      onToast?.(msg);
+    } finally {
+      setNativeConnecting(false);
     }
   };
 
@@ -131,6 +174,7 @@ export function PrintModal({
     }
     setNativePrinting(true);
     setNativeErr('');
+    setNativeErrLogs([]);
     try {
       saveNativePrinter(target);
       setSelectedPrinter(target);
@@ -140,6 +184,7 @@ export function PrintModal({
     } catch (err) {
       const msg = err?.message || 'Gagal mencetak ke printer Bluetooth.';
       setNativeErr(msg);
+      setNativeErrLogs(Array.isArray(err?.logs) ? err.logs : []);
       setHelpPanel('native');
       onToast?.(msg);
     } finally {
@@ -278,32 +323,76 @@ export function PrintModal({
               <span className="print-opt-copy">
                 <strong>
                   Printer Bluetooth (App)
-                  <span className="opt-badge ok">1-Tap Langsung</span>
+                  <span
+                    className={`opt-badge ${
+                      nativeStatus.connected &&
+                      selectedPrinter?.address &&
+                      nativeStatus.address?.toUpperCase() === selectedPrinter.address.toUpperCase()
+                        ? 'ok'
+                        : ''
+                    }`}
+                  >
+                    {nativeStatus.connected &&
+                    selectedPrinter?.address &&
+                    nativeStatus.address?.toUpperCase() === selectedPrinter.address.toUpperCase()
+                      ? `Terhubung${nativeStatus.method ? ` · ${nativeStatus.method}` : ''}`
+                      : nativeStatus.state === 'connecting' || nativeConnecting
+                        ? 'Menghubungkan...'
+                        : '1-Tap Cetak'}
+                  </span>
                 </strong>
                 <span>
                   {nativePrinting
                     ? 'Mengirim struk ke printer...'
                     : selectedPrinter
-                      ? `Cetak ke: ${selectedPrinter.name}`
+                      ? nativeStatus.connected &&
+                        nativeStatus.address?.toUpperCase() === selectedPrinter.address.toUpperCase()
+                        ? `Siap cetak ke: ${selectedPrinter.name}`
+                        : `Dipilih (belum terhubung): ${selectedPrinter.name}`
                       : 'Pilih printer Bluetooth yang sudah di-pair di bawah.'}
                 </span>
               </span>
             </button>
 
             <div className="print-help-box" style={{ background: '#fcfaf7', borderColor: 'var(--line)' }}>
-              <div className="print-help-title" style={{ color: 'var(--ink)', justifyContent: 'space-between' }}>
+              <div className="print-help-title" style={{ color: 'var(--ink)', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                 <span>Daftar printer Bluetooth (paired)</span>
-                <button
-                  type="button"
-                  className="btn-text"
-                  onClick={refreshNativePrinters}
-                  disabled={nativeLoading}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                >
-                  <RefreshCw size={12} /> {nativeLoading ? 'Muat...' : 'Segarkan'}
-                </button>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                  {selectedPrinter?.address && (
+                    <button
+                      type="button"
+                      className="btn-text"
+                      disabled={nativeConnecting || nativePrinting}
+                      onClick={() => handleNativeConnectToggle()}
+                    >
+                      {nativeConnecting
+                        ? 'Proses...'
+                        : nativeStatus.connected &&
+                            nativeStatus.address?.toUpperCase() === selectedPrinter.address.toUpperCase()
+                          ? 'Putuskan'
+                          : 'Sambungkan'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-text"
+                    onClick={refreshNativePrinters}
+                    disabled={nativeLoading}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  >
+                    <RefreshCw size={12} /> {nativeLoading ? 'Muat...' : 'Segarkan'}
+                  </button>
+                </div>
               </div>
               {nativeErr && <p className="form-error">{nativeErr}</p>}
+              {nativeErrLogs.length > 0 && (
+                <details style={{ fontSize: 10.5, color: 'var(--muted)' }}>
+                  <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Lihat log diagnostik ({nativeErrLogs.length})</summary>
+                  <pre style={{ whiteSpace: 'pre-wrap', margin: '4px 0 0', fontFamily: 'var(--mono)', fontSize: 10, maxHeight: 130, overflow: 'auto', background: '#f4eee6', padding: 6, borderRadius: 6 }}>
+                    {nativeErrLogs.join('\n')}
+                  </pre>
+                </details>
+              )}
               {nativePrinters.length === 0 ? (
                 <span className="hint">
                   Belum ada printer ter-pair. Buka <strong>Pengaturan → Bluetooth</strong> di tablet Huawei, hubungkan printer thermal (PIN biasanya 0000 / 1234), lalu tekan <strong>Segarkan</strong>.
@@ -312,6 +401,9 @@ export function PrintModal({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                   {nativePrinters.map((p) => {
                     const active = selectedPrinter?.address === p.address;
+                    const isConn =
+                      nativeStatus.connected &&
+                      nativeStatus.address?.toUpperCase() === String(p.address || '').toUpperCase();
                     return (
                       <button
                         key={p.address}
@@ -322,14 +414,18 @@ export function PrintModal({
                         onClick={() => {
                           setSelectedPrinter(p);
                           saveNativePrinter(p);
+                          setNativeErr('');
+                          setNativeErrLogs([]);
                         }}
                       >
                         <span>
                           <strong>{p.name}</strong>
-                          <span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)' }}>{p.address}</span>
+                          <span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)' }}>
+                            {p.address}{p.type && p.type !== 'UNKNOWN' ? ` · ${p.type}` : ''}
+                          </span>
                         </span>
-                        <span className={`opt-badge ${active ? 'ok' : ''}`}>
-                          {active ? 'Dipilih' : p.isPrinterLikely ? 'Printer' : 'Pilih'}
+                        <span className={`opt-badge ${isConn ? 'ok' : active ? 'warn' : ''}`}>
+                          {isConn ? 'Terhubung' : active ? 'Dipilih' : p.isPrinterLikely ? 'Printer' : 'Pilih'}
                         </span>
                       </button>
                     );

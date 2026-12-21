@@ -20,11 +20,14 @@ import { APP_VERSION, AUTO_PRINT_MODES, CATEGORY_META, CATS, PAPER_DESC, PAPERS 
 import { checkForApkUpdate, getInstalledVersion, openApkDownload } from '../utils/appUpdate';
 import { dayKey, fmtRp } from '../utils/format';
 import {
+  connectNativePrinter,
+  disconnectNativePrinter,
   getSavedNativePrinter,
   isNativeAndroid,
   listPairedNativePrinters,
   printTestViaNativeBluetooth,
-  saveNativePrinter
+  saveNativePrinter,
+  subscribeNativePrinterStatus
 } from '../utils/nativePrint';
 import { btConnect, subscribeBt } from '../utils/print';
 import { downloadTextFile, storageAdapter } from '../utils/storage';
@@ -71,7 +74,11 @@ export function ManageModal({
   const nativeApp = isNativeAndroid();
   const [nativePrinters, setNativePrinters] = useState([]);
   const [selectedPrinter, setSelectedPrinter] = useState(() => getSavedNativePrinter());
+  const [nativeStatus, setNativeStatus] = useState({ state: 'disconnected', connected: false, address: '', method: '', logs: [] });
   const [nativeLoading, setNativeLoading] = useState(false);
+  const [nativeConnecting, setNativeConnecting] = useState(false);
+  const [nativeErr, setNativeErr] = useState('');
+  const [nativeErrLogs, setNativeErrLogs] = useState([]);
   const [testPrintBusy, setTestPrintBusy] = useState(false);
   const [installedVer, setInstalledVer] = useState(APP_VERSION);
   const [updateChecking, setUpdateChecking] = useState(false);
@@ -92,6 +99,10 @@ export function ManageModal({
   const restoreInputRef = useRef(null);
 
   useEffect(() => subscribeBt(setBtInfo), []);
+  useEffect(() => {
+    if (!nativeApp) return undefined;
+    return subscribeNativePrinterStatus((st) => setNativeStatus(st));
+  }, [nativeApp]);
 
   useEffect(() => {
     if (open) {
@@ -116,9 +127,11 @@ export function ManageModal({
   const refreshNativePrinters = async () => {
     if (!nativeApp) return;
     setNativeLoading(true);
+    setNativeErr('');
     try {
-      const list = await listPairedNativePrinters();
+      const { printers: list, status } = await listPairedNativePrinters();
       setNativePrinters(list);
+      if (status) setNativeStatus(status);
       const saved = getSavedNativePrinter();
       if (saved && list.some((p) => p.address === saved.address)) {
         setSelectedPrinter(saved);
@@ -128,9 +141,36 @@ export function ManageModal({
         saveNativePrinter(best);
       }
     } catch (err) {
-      onToast(err?.message || 'Gagal membaca daftar printer Bluetooth.');
+      setNativeErr(err?.message || 'Gagal membaca daftar printer Bluetooth.');
+      setNativeErrLogs(Array.isArray(err?.logs) ? err.logs : []);
     } finally {
       setNativeLoading(false);
+    }
+  };
+
+  const handleNativeConnectToggle = async () => {
+    if (!selectedPrinter?.address || nativeConnecting) return;
+    const isConn =
+      nativeStatus.connected &&
+      nativeStatus.address?.toUpperCase() === selectedPrinter.address.toUpperCase();
+    setNativeConnecting(true);
+    setNativeErr('');
+    setNativeErrLogs([]);
+    try {
+      if (isConn) {
+        await disconnectNativePrinter();
+        onToast('Koneksi printer diputus.');
+      } else {
+        const res = await connectNativePrinter(selectedPrinter.address);
+        onToast(`Terhubung ke ${res?.name || selectedPrinter.name} (${res?.method || 'SPP'})`);
+      }
+    } catch (err) {
+      const msg = err?.message || 'Gagal menghubungkan ke printer Bluetooth.';
+      setNativeErr(msg);
+      setNativeErrLogs(Array.isArray(err?.logs) ? err.logs : []);
+      onToast(msg);
+    } finally {
+      setNativeConnecting(false);
     }
   };
 
@@ -140,11 +180,16 @@ export function ManageModal({
       return;
     }
     setTestPrintBusy(true);
+    setNativeErr('');
+    setNativeErrLogs([]);
     try {
       const name = await printTestViaNativeBluetooth(form, form.paper || '58', selectedPrinter.address);
       onToast(`Test print berhasil ke ${name}`);
     } catch (err) {
-      onToast(err?.message || 'Test print gagal. Cek koneksi printer.');
+      const msg = err?.message || 'Test print gagal. Cek koneksi printer.';
+      setNativeErr(msg);
+      setNativeErrLogs(Array.isArray(err?.logs) ? err.logs : []);
+      onToast(msg);
     } finally {
       setTestPrintBusy(false);
     }
@@ -583,6 +628,15 @@ export function ManageModal({
                       <RefreshCw size={12} /> {nativeLoading ? 'Muat...' : 'Segarkan'}
                     </button>
                   </div>
+                  {nativeErr && <p className="form-error">{nativeErr}</p>}
+                  {nativeErrLogs.length > 0 && (
+                    <details style={{ fontSize: 10.5, color: 'var(--muted)' }}>
+                      <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Lihat log diagnostik ({nativeErrLogs.length})</summary>
+                      <pre style={{ whiteSpace: 'pre-wrap', margin: '4px 0 0', fontFamily: 'var(--mono)', fontSize: 10, maxHeight: 130, overflow: 'auto', background: '#f4eee6', padding: 6, borderRadius: 6 }}>
+                        {nativeErrLogs.join('\n')}
+                      </pre>
+                    </details>
+                  )}
                   {nativePrinters.length === 0 ? (
                     <span className="hint">
                       Belum ada printer ter-pair. Pair dulu di <strong>Pengaturan → Bluetooth</strong> tablet (PIN 0000 / 1234), lalu tekan <strong>Segarkan</strong>.
@@ -591,6 +645,9 @@ export function ManageModal({
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                       {nativePrinters.map((p) => {
                         const active = selectedPrinter?.address === p.address;
+                        const isConn =
+                          nativeStatus.connected &&
+                          nativeStatus.address?.toUpperCase() === String(p.address || '').toUpperCase();
                         return (
                           <button
                             key={p.address}
@@ -601,14 +658,18 @@ export function ManageModal({
                             onClick={() => {
                               setSelectedPrinter(p);
                               saveNativePrinter(p);
+                              setNativeErr('');
+                              setNativeErrLogs([]);
                             }}
                           >
                             <span>
                               <strong>{p.name}</strong>
-                              <span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)' }}>{p.address}</span>
+                              <span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)' }}>
+                                {p.address}{p.type && p.type !== 'UNKNOWN' ? ` · ${p.type}` : ''}
+                              </span>
                             </span>
-                            <span className={`opt-badge ${active ? 'ok' : ''}`}>
-                              {active ? 'Default' : p.isPrinterLikely ? 'Printer' : 'Pilih'}
+                            <span className={`opt-badge ${isConn ? 'ok' : active ? 'warn' : ''}`}>
+                              {isConn ? `Terhubung${nativeStatus.method ? ` · ${nativeStatus.method}` : ''}` : active ? 'Dipilih' : p.isPrinterLikely ? 'Printer' : 'Pilih'}
                             </span>
                           </button>
                         );
@@ -619,7 +680,22 @@ export function ManageModal({
                     <button
                       type="button"
                       className="btn-secondary"
-                      disabled={testPrintBusy || !selectedPrinter?.address}
+                      disabled={nativeConnecting || testPrintBusy || !selectedPrinter?.address}
+                      onClick={handleNativeConnectToggle}
+                    >
+                      <Bluetooth size={14} />{' '}
+                      {nativeConnecting
+                        ? 'Menghubungkan...'
+                        : nativeStatus.connected &&
+                            selectedPrinter?.address &&
+                            nativeStatus.address?.toUpperCase() === selectedPrinter.address.toUpperCase()
+                          ? 'Putuskan'
+                          : 'Sambungkan'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={testPrintBusy || nativeConnecting || !selectedPrinter?.address}
                       onClick={handleTestPrint}
                     >
                       <Printer size={14} /> {testPrintBusy ? 'Mencetak...' : 'Test Print'}
