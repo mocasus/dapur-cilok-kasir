@@ -9,6 +9,25 @@ import './styles/app.css';
 import './styles/receipt.css';
 import App from './App.jsx';
 
+// Dynamic viewport height fallback for Huawei Browser, HarmonyOS WebView, and older iOS Safari without dvh support
+function syncViewportHeight() {
+  try {
+    const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    if (h > 0) {
+      document.documentElement.style.setProperty('--app-vh', `${h * 0.01}px`);
+    }
+  } catch {
+    // ignore environments without visualViewport
+  }
+}
+
+syncViewportHeight();
+window.addEventListener('resize', syncViewportHeight);
+window.addEventListener('orientationchange', syncViewportHeight);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncViewportHeight);
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />

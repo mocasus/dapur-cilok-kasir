@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: 'dist',
-    emptyOutDir: true
+    emptyOutDir: true,
+    target: ['es2018', 'chrome79', 'safari13', 'firefox78']
   },
   server: {
     port: 5173

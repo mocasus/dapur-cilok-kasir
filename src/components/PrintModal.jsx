@@ -11,6 +11,7 @@ import {
   Share2,
   Smartphone
 } from 'lucide-react';
+import { copyTextUniversal } from '../utils/clipboard';
 import {
   buildRawbtUrls,
   downloadRawEscposFile,
@@ -92,12 +93,12 @@ export function PrintModal({
   };
 
   const handleCopyUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      onToast?.('Tautan aplikasi disalin. Tempel di Google Chrome / Edge.');
-    } catch {
-      onToast?.('Salin URL manual dari address bar browser.');
-    }
+    const ok = await copyTextUniversal(window.location.href);
+    onToast?.(
+      ok
+        ? 'Tautan aplikasi disalin. Tempel di Google Chrome / Edge.'
+        : 'Salin URL manual dari address bar browser.'
+    );
   };
 
   const handleShareOrCopyReceipt = async () => {
@@ -111,12 +112,8 @@ export function PrintModal({
         // user cancelled or share unavailable — fallback to clipboard
       }
     }
-    try {
-      await navigator.clipboard.writeText(text);
-      onToast?.('Teks struk disalin ke clipboard');
-    } catch {
-      onToast?.('Tidak dapat menyalin struk di browser ini');
-    }
+    const ok = await copyTextUniversal(text);
+    onToast?.(ok ? 'Teks struk disalin ke clipboard' : 'Tidak dapat menyalin struk di browser ini');
   };
 
   return (
