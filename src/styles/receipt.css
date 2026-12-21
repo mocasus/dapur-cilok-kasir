@@ -25,6 +25,7 @@
   width: 112px;
   height: auto;
   object-fit: contain;
+  flex-shrink: 0;
 }
 
 .receipt-paper.paper-76 {

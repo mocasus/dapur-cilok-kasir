@@ -109,6 +109,14 @@ button:disabled {
   opacity: 0.52;
 }
 
+svg {
+  flex-shrink: 0;
+}
+
+img {
+  max-width: 100%;
+}
+
 [hidden] {
   display: none !important;
 }
