@@ -1,66 +1,57 @@
-# Kasir Dapur Cilok
+# Kasir Dapur Cilok v2
 
-Aplikasi kasir untuk **Dapur Cilok**: warung seblak, cilok, mie pedas, dan nasi lalapan. Berjalan di browser atau dipasang sebagai aplikasi. Data tersimpan di browser perangkat. Struk dicetak ke printer thermal 58mm / 76mm / 80mm / A4 lewat dialog cetak browser, Bluetooth langsung, atau RawBT.
+Aplikasi kasir (POS) modern untuk **Dapur Cilok** — warung seblak, cilok, mie pedas, wonton, dan nasi lalapan. Dibangun ulang dengan **Vite + React** modular, tampilan **Warm Warung Modern** yang selaras dengan logo Dapur Cilok, offline-first PWA, dan cetak struk thermal (pembeli & dapur).
 
-**Live:** https://dapur-cilok-kasir.vercel.app · **Repo:** https://github.com/mocasus/dapur-cilok-kasir (deploy otomatis setiap push ke `main`).
+**Live:** https://dapur-cilok-kasir.vercel.app · **Repo:** https://github.com/mocasus/dapur-cilok-kasir (otomatis build & deploy di Vercel setiap push ke `main`).
 
-## Alur pemakaian
+## Fitur Utama v2
 
-1. **Mulai sesi**: isi nama kasir, pilih mode Karyawan atau Owner. Mode owner memakai PIN 4 sampai 6 angka. Saat pertama membuat PIN, ketik PIN lalu ulangi di field kedua supaya tidak salah ketik. Ikon mata di kedua field untuk menampilkan atau menyembunyikan angka. Nama kasir dan mode tercatat di setiap transaksi, riwayat, dan struk. Tombol sesi di topbar untuk ganti kasir.
-2. **Jualan**: ketuk menu untuk masuk keranjang, atur jumlah, diskon rupiah, dan catatan per item.
-3. **Bayar**: Tunai dengan keypad atau nominal cepat, atau QRIS dengan gambar QRIS merchant asli.
-4. **Cetak**: tekan *Cetak struk*, lalu pilih tujuan di dialog: dialog cetak browser, Bluetooth langsung, atau RawBT.
+- **Warm Warung Modern & Tipografi Lokal**: tema krem hangat + aksen merah-oranye cabai dari logo, warna & ikon SVG per kategori, badge `Best Seller`, foto menu opsional, pairing **Plus Jakarta Sans** + **Geist** + **Geist Mono** (self-hosted untuk mode offline).
+- **Smart Tap & Split Item**:
+  - Menu pedas/custom (Seblak, Mie, Wonton, Cilok Njedir) otomatis membuka sheet cepat: **Level 0–5**, **varian rasa Mie** (Njedir, Juara, Jawara, Anak), catatan cepat, & checklist **topping tambahan** yang langsung menghitung harga.
+  - Menu non-pedas (Minuman, Nasi, Snack biasa) langsung masuk keranjang dengan 1 ketukan.
+  - Item sama dengan level/rasa/topping/catatan berbeda otomatis dipisah menjadi baris berbeda di keranjang.
+- **Tipe Pesanan, Nomor Antrian & Hold**: toggle **Makan di tempat / Bungkus**, input opsional Nama / No. meja, **nomor antrian harian otomatis** (`#001`, `#002`, ... reset setiap hari), dan tombol **Hold** ke laci **Antrian** (bisa dilanjut atau langsung dicetak struk dapurnya).
+- **Stok Habis Cepat**: Karyawan maupun Owner bisa mengaktifkan mode **Stok** di katalog untuk menandai menu habis/tersedia dengan 1 ketukan.
+- **Cetak Struk Pembeli & Struk Dapur**:
+  - Mendukung **Dialog cetak browser** (58mm / 76mm / 80mm / A4 dengan `@page` dinamis + QR raster), **Bluetooth langsung (Web Bluetooth ESC/POS)**, dan **RawBT (Android ESC/POS)**.
+  - Pilihan cetak: **Pembeli**, **Dapur** (no. antrian besar, tipe pesanan, nama, item + catatan tanpa harga & QR), atau **Keduanya**.
+- **Hak Akses Karyawan vs Owner**:
+  - **Karyawan**: jualan, Hold/lanjut antrian, cetak struk & ulang, toggle Stok habis.
+  - **Owner** (PIN 4–6 angka, bisa **ganti PIN tanpa reset data**): Kelola menu (CRUD + upload foto otomatis dikompres + flag custom/best seller/habis), Pengaturan toko, **Void transaksi** (alasan + konfirmasi PIN, status `VOID` tetap tercatat), **Laporan omzet lengkap** (filter Hari ini / 7 hari / Semua, Tunai vs QRIS, menu terlaris), **Export CSV**, serta **Backup / Restore JSON**.
+- **Migrasi Otomatis**: data lama `localStorage` (`kasir.dapurcilok.v2`) otomatis dimigrasikan ke format v3 (`kasir.dapurcilok.v3`).
 
-Hak akses:
-
-- Karyawan: katalog, keranjang, bayar, struk, riwayat transaksi.
-- Owner: semua yang bisa dilakukan karyawan, plus Kelola (tambah, ubah, hapus menu) dan pengaturan toko (identitas, QR, ukuran kertas, printer, reset data).
-
-## Fitur
-
-- Katalog 61 menu Dapur Cilok dengan pencarian dan filter kategori.
-- Catatan per item dengan tombol cepat Level 0–5 dan varian rasa Mie: Njedir, Juara, Jawara, Anak.
-- Struk thermal: nama toko, alamat, telepon, nomor, waktu, metode, nama kasir, item dan catatan, subtotal, diskon, TOTAL, tunai atau QRIS, kembalian, catatan kaki, teks WiFi, dan QR.
-- QR struk bisa diatur: WiFi toko atau tautan URL.
-- Ukuran kertas 58mm, 76mm, 80mm, atau A4. Aturan `@page` mengikuti pilihan kertas.
-- Riwayat transaksi dengan nama kasir, rekap transaksi dan omzet hari ini, klik transaksi untuk cetak ulang.
-- Bisa dipasang sebagai PWA. Service worker menyimpan aset untuk mode offline.
-- Pintasan keyboard: `/` cari menu, `F4` buka pembayaran, `Esc` tutup dialog atau keranjang.
-
-## Cetak
-
-- **Dialog cetak browser**: semua perangkat. Di Android Chrome, pilih printer thermal atau Simpan sebagai PDF. Ukuran kertas di pengaturan menentukan lebar struk dan `@page size`.
-- **Bluetooth langsung**: Chrome atau Edge, printer thermal BLE (ESC/POS). Hubungkan printer di Kelola, tab Toko.
-- **RawBT**: Android saja. Install app RawBT, pilih printer di dalamnya. Struk dikirim sebagai perintah ESC/POS.
-- QR struk dibuat sebagai gambar raster dan aturan print memaksa state final, jadi QR tidak hilang di PDF.
-- Untuk Bluetooth dan RawBT, ukuran modul QR menyesuaikan lebar kertas (32/42/48 kolom).
-
-## Menjalankan lokal
+## Menjalankan Lokal
 
 ```bash
-python3 -m http.server 8000
-# buka http://localhost:8000
+npm install
+npm run dev
 ```
 
-PWA dan Web Bluetooth aktif lewat `https://` atau `http://localhost`.
+Build produksi:
 
-## Catatan
+```bash
+npm run build
+npm run preview
+```
 
-- Data disimpan di `localStorage` perangkat. Tidak tersinkron antar perangkat.
-- Tombol *Reset ke data demo* di Kelola, tab Toko mengembalikan menu, transaksi, dan pengaturan. PIN owner ikut terhapus.
-- QRIS memakai gambar merchant asli Dapur Cilok (NMID `ID1024335917232`). Belum terhubung payment gateway, dana masuk dicek manual.
-- Safari di iPhone dan iPad tidak mendukung Web Bluetooth. Pakai dialog cetak browser.
-- Arah desain ada di `DESIGN.md`. Sistem visual memakai bahasa shadcn/ui (putih, zinc, border tipis, radius 8-14px, tombol utama hitam) dengan font Geist lokal. Animasi pendek 220-260ms mengikuti gaya Animate UI, tanpa loop, dan mati saat `prefers-reduced-motion`.
-
-## Deploy
-
-Proyek statis, terhubung ke Vercel dari GitHub. Setiap push ke `main` otomatis deploy production.
+## Struktur Proyek
 
 ```
-index.html                     aplikasi (HTML, CSS, JS inline)
-manifest.webmanifest           manifest PWA
-sw.js                          service worker
-assets/                        logo, ikon, QRIS, qrcode.js, font lokal
-vercel.json                    cleanUrls dan header
-DESIGN.md                      arah desain
+index.html                   entry HTML Vite
+vite.config.js               konfigurasi Vite
+vercel.json                  build & header cache sw.js / manifest
+public/
+  manifest.webmanifest       manifest PWA
+  sw.js                      service worker v6 (offline-first)
+  assets/                    logo, ikon PWA, QRIS, font Geist lokal
+src/
+  data/defaults.js           61 menu, kategori, meta warna, konfigurasi toko
+  utils/format.js            formatter Rupiah, antrian, varian & wrapping teks
+  utils/qr.js                generator QR raster (data URL)
+  utils/storage.js           adapter localStorage v3 + migrasi v2 + CSV/JSON
+  utils/print.js             ESC/POS customer & kitchen, Bluetooth BLE, RawBT
+  hooks/usePosState.js       state & aksi kasir terpusat
+  components/                komponen UI modular (Catalog, Cart, VariantSheet, dll.)
+  styles/                    tokens.css, app.css, receipt.css
 ```

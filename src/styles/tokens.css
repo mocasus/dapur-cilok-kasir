@@ -1,0 +1,208 @@
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('/assets/fonts/geist.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/assets/fonts/geist-mono.woff2') format('woff2');
+}
+
+/* Warm Warung Modern tokens — anchored to the Dapur Cilok logo */
+:root {
+  color-scheme: light;
+  --bg: #faf6f1;
+  --surface: #ffffff;
+  --surface-2: #f4eee6;
+  --surface-3: #e8ddd0;
+  --ink: #1f1713;
+  --ink-soft: #3d3028;
+  --muted: #6e5f53;
+  --line: #e5d8c8;
+  --line-strong: #d3c1ab;
+
+  /* Brand chili red-orange from logo */
+  --brand: #c83214;
+  --brand-hover: #ab280e;
+  --brand-active: #90200b;
+  --brand-orange: #ea580c;
+  --brand-soft: #fff1ea;
+  --brand-soft-2: #ffe4d6;
+  --brand-border: #f6c8b4;
+
+  --green: #15803d;
+  --green-soft: #eefbf3;
+  --amber: #b45309;
+  --amber-soft: #fff7e6;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --ring: rgba(200, 50, 20, 0.22);
+
+  --topbar-h: 60px;
+  --r-xs: 8px;
+  --r-s: 10px;
+  --r-m: 14px;
+  --r-l: 18px;
+  --r-xl: 22px;
+
+  --shadow-xs: 0 1px 2px rgba(31, 23, 19, 0.05);
+  --shadow-sm: 0 2px 6px rgba(31, 23, 19, 0.06), 0 1px 2px rgba(31, 23, 19, 0.04);
+  --shadow-md: 0 8px 24px rgba(31, 23, 19, 0.09), 0 2px 6px rgba(31, 23, 19, 0.05);
+  --shadow-lg: 0 24px 60px rgba(31, 23, 19, 0.2), 0 6px 18px rgba(31, 23, 19, 0.08);
+  --shadow-brand: 0 6px 16px rgba(200, 50, 20, 0.24);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+
+  --display: 'Plus Jakarta Sans', 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --sans: 'Geist', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #ffe0d1;
+  color: var(--ink);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+kbd {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+/* Global keyframes */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes popBadge {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.26); }
+  100% { transform: scale(1); }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

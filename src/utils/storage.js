@@ -1,0 +1,272 @@
+import {
+  DEFAULT_PRODUCTS,
+  DEFAULT_STORE,
+  LEGACY_STORAGE_KEY,
+  PAPERS,
+  SPICY_DEFAULT_CATS,
+  SPICY_DEFAULT_IDS,
+  STORAGE_KEY
+} from '../data/defaults';
+import { dayKey, uid } from './format';
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+export function createDefaultState() {
+  return {
+    version: 3,
+    store: clone(DEFAULT_STORE),
+    products: clone(DEFAULT_PRODUCTS),
+    cartLines: [],
+    orderType: 'dine_in',
+    customerName: '',
+    discount: 0,
+    heldOrders: [],
+    queueDate: dayKey(),
+    queueSeq: 0,
+    txns: [],
+    ownerPin: '',
+    lastCashier: '',
+    lastRole: 'karyawan'
+  };
+}
+
+function normalizeProduct(p) {
+  const id = typeof p.id === 'string' && p.id ? p.id : uid('p');
+  const cat = typeof p.cat === 'string' && p.cat.trim() ? p.cat.trim() : 'Lainnya';
+  const name = typeof p.name === 'string' ? p.name.trim() : '';
+  const price = Math.max(0, Math.round(Number(p.price) || 0));
+  if (!name || price <= 0) return null;
+  const defMatch = DEFAULT_PRODUCTS.find((dp) => dp.id === id);
+  const customizable =
+    typeof p.customizable === 'boolean'
+      ? p.customizable
+      : defMatch?.customizable ??
+        (SPICY_DEFAULT_CATS.includes(cat) || SPICY_DEFAULT_IDS.has(id));
+  return {
+    id,
+    cat,
+    name,
+    price,
+    desc: typeof p.desc === 'string' ? p.desc : '',
+    image: typeof p.image === 'string' ? p.image : '',
+    bestSeller: typeof p.bestSeller === 'boolean' ? p.bestSeller : !!defMatch?.bestSeller,
+    customizable,
+    soldOut: !!p.soldOut
+  };
+}
+
+export function normalizeState(raw) {
+  const base = createDefaultState();
+  if (!raw || typeof raw !== 'object') return base;
+
+  if (raw.store && typeof raw.store === 'object') {
+    const s = raw.store;
+    base.store.name = typeof s.name === 'string' && s.name.trim() ? s.name.trim() : base.store.name;
+    base.store.addr = typeof s.addr === 'string' ? s.addr : base.store.addr;
+    base.store.phone = typeof s.phone === 'string' ? s.phone : base.store.phone;
+    base.store.footer = typeof s.footer === 'string' ? s.footer : base.store.footer;
+    base.store.wifiText = typeof s.wifiText === 'string' ? s.wifiText : base.store.wifiText;
+    base.store.qrMode = s.qrMode === 'link' ? 'link' : 'wifi';
+    base.store.qrSsid = typeof s.qrSsid === 'string' ? s.qrSsid : base.store.qrSsid;
+    base.store.qrPass = typeof s.qrPass === 'string' ? s.qrPass : base.store.qrPass;
+    base.store.qrUrl = typeof s.qrUrl === 'string' ? s.qrUrl : base.store.qrUrl;
+    base.store.paper = PAPERS.includes(s.paper) ? s.paper : base.store.paper;
+  }
+
+  if (Array.isArray(raw.products) && raw.products.length) {
+    const normalized = raw.products.map(normalizeProduct).filter(Boolean);
+    if (normalized.length) base.products = normalized;
+  }
+
+  // v3 cartLines OR migrate legacy v2 cart + notes object
+  if (Array.isArray(raw.cartLines)) {
+    base.cartLines = raw.cartLines
+      .filter((l) => l && typeof l.productId === 'string' && Number(l.qty) > 0)
+      .map((l) => ({
+        lineId: typeof l.lineId === 'string' ? l.lineId : uid('l'),
+        productId: l.productId,
+        qty: Math.min(99, Math.max(1, Math.round(Number(l.qty) || 1))),
+        level: l.level === null || l.level === undefined ? null : Number(l.level),
+        flavor: typeof l.flavor === 'string' ? l.flavor : '',
+        toppings: Array.isArray(l.toppings)
+          ? l.toppings
+              .filter((t) => t && typeof t.name === 'string')
+              .map((t) => ({ id: t.id || t.name, name: t.name, price: Math.max(0, Math.round(Number(t.price) || 0)) }))
+          : [],
+        note: typeof l.note === 'string' ? l.note : ''
+      }));
+  } else if (raw.cart && typeof raw.cart === 'object') {
+    const notes = raw.notes && typeof raw.notes === 'object' ? raw.notes : {};
+    base.cartLines = Object.entries(raw.cart)
+      .filter(([, q]) => Number(q) > 0)
+      .map(([productId, q]) => ({
+        lineId: uid('l'),
+        productId,
+        qty: Math.min(99, Math.max(1, Math.round(Number(q) || 1))),
+        level: null,
+        flavor: '',
+        toppings: [],
+        note: typeof notes[productId] === 'string' ? notes[productId] : ''
+      }));
+  }
+
+  base.orderType = raw.orderType === 'takeaway' ? 'takeaway' : 'dine_in';
+  base.customerName = typeof raw.customerName === 'string' ? raw.customerName.slice(0, 40) : '';
+  base.discount = Math.max(0, Math.round(Number(raw.discount) || 0));
+
+  if (Array.isArray(raw.heldOrders)) {
+    base.heldOrders = raw.heldOrders.filter((h) => h && Array.isArray(h.lines) && h.lines.length);
+  }
+
+  const today = dayKey();
+  if (raw.queueDate === today) {
+    base.queueDate = today;
+    base.queueSeq = Math.max(0, Math.round(Number(raw.queueSeq) || 0));
+  } else {
+    base.queueDate = today;
+    base.queueSeq = 0;
+  }
+
+  if (Array.isArray(raw.txns)) {
+    base.txns = raw.txns
+      .filter((t) => t && typeof t === 'object' && Array.isArray(t.items))
+      .map((t) => ({
+        ...t,
+        id: typeof t.id === 'string' ? t.id : uid('t'),
+        no: Number(t.no) || 0,
+        at: Number(t.at) || Date.now(),
+        orderType: t.orderType === 'takeaway' ? 'takeaway' : 'dine_in',
+        customerName: typeof t.customerName === 'string' ? t.customerName : '',
+        voided: !!t.voided,
+        voidReason: typeof t.voidReason === 'string' ? t.voidReason : '',
+        voidAt: t.voidAt ? Number(t.voidAt) : null,
+        voidBy: typeof t.voidBy === 'string' ? t.voidBy : ''
+      }));
+  }
+
+  base.ownerPin = typeof raw.ownerPin === 'string' && /^\d{4,6}$/.test(raw.ownerPin) ? raw.ownerPin : '';
+  base.lastCashier = typeof raw.lastCashier === 'string' ? raw.lastCashier.slice(0, 30) : '';
+  base.lastRole = raw.lastRole === 'owner' ? 'owner' : 'karyawan';
+
+  return base;
+}
+
+/* Storage adapter — localStorage today, ready to swap with Supabase sync adapter later. */
+export const storageAdapter = {
+  load() {
+    try {
+      const current = localStorage.getItem(STORAGE_KEY);
+      if (current) {
+        return { state: normalizeState(JSON.parse(current)), migrated: false };
+      }
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy) {
+        const migrated = normalizeState(JSON.parse(legacy));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+        return { state: migrated, migrated: true };
+      }
+    } catch {
+      // ignore corrupted JSON
+    }
+    return { state: createDefaultState(), migrated: false };
+  },
+
+  save(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  exportBackupJson(state) {
+    return JSON.stringify(
+      {
+        app: 'dapur-cilok-kasir',
+        version: 3,
+        exportedAt: new Date().toISOString(),
+        data: state
+      },
+      null,
+      2
+    );
+  },
+
+  parseBackupJson(text) {
+    const parsed = JSON.parse(text);
+    const payload = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+    if (!payload || typeof payload !== 'object' || (!Array.isArray(payload.products) && !Array.isArray(payload.txns))) {
+      throw new Error('File backup tidak valid.');
+    }
+    return normalizeState(payload);
+  }
+};
+
+export function downloadTextFile(filename, content, mime = 'application/json') {
+  const blob = new Blob([content], { type: mime + ';charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 500);
+}
+
+export function buildTransactionsCsv(txns) {
+  const header = [
+    'No Antrian',
+    'Tanggal',
+    'Jam',
+    'Status',
+    'Tipe Pesanan',
+    'Nama/Meja',
+    'Kasir',
+    'Metode',
+    'Subtotal',
+    'Diskon',
+    'Total',
+    'Tunai/Diterima',
+    'Kembalian',
+    'Item',
+    'Alasan Void'
+  ];
+  const escCsv = (val) => {
+    const s = String(val == null ? '' : val).replace(/"/g, '""');
+    return /[",\n]/.test(s) ? `"${s}"` : s;
+  };
+  const rows = [...txns]
+    .sort((a, b) => b.at - a.at)
+    .map((t) => {
+      const d = new Date(t.at);
+      const tgl = d.toLocaleDateString('id-ID');
+      const jam = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      const items = t.items
+        .map((i) => `${i.qty}x ${i.name}${i.note ? ` (${i.note})` : ''}`)
+        .join('; ');
+      return [
+        String(t.no).padStart(3, '0'),
+        tgl,
+        jam,
+        t.voided ? 'VOID' : 'SELESAI',
+        t.orderType === 'takeaway' ? 'Bungkus' : 'Makan di tempat',
+        t.customerName || '',
+        t.cashier || '',
+        t.method || '',
+        t.subtotal || 0,
+        t.discount || 0,
+        t.total || 0,
+        t.cash || 0,
+        t.change || 0,
+        items,
+        t.voidReason || ''
+      ]
+        .map(escCsv)
+        .join(',');
+    });
+  return '\uFEFF' + [header.map(escCsv).join(','), ...rows].join('\n');
+}

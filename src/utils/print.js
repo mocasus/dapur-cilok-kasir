@@ -1,0 +1,343 @@
+import { PAPER_COLS, PAPERS } from '../data/defaults';
+import { asciiText, dateReceipt, fmtNum, fmtRp, getOrderTypeLabel, padNo, timeOf, wrapText } from './format';
+
+const BT_SERVICES = [
+  '000018f0-0000-1000-8000-00805f9b34fb',
+  '0000ff00-0000-1000-8000-00805f9b34fb',
+  '0000ffe0-0000-1000-8000-00805f9b34fb',
+  '0000fff0-0000-1000-8000-00805f9b34fb',
+  '0000ae30-0000-1000-8000-00805f9b34fb',
+  '0000fee7-0000-1000-8000-00805f9b34fb',
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2'
+];
+
+const BT_PREF_CHARS = [
+  '00002af1-0000-1000-8000-00805f9b34fb',
+  '0000ff02-0000-1000-8000-00805f9b34fb',
+  '0000ffe1-0000-1000-8000-00805f9b34fb',
+  '0000fff2-0000-1000-8000-00805f9b34fb',
+  '0000ae01-0000-1000-8000-00805f9b34fb',
+  '49535343-8841-43f4-a8d4-ecbe34729bb3',
+  '6e400002-b5a3-f393-e0a9-e50e24dcca9e'
+];
+
+let btDevice = null;
+let btChar = null;
+let btName = '';
+const btHooked = new WeakSet();
+const statusListeners = new Set();
+
+function notifyBt() {
+  const info = getBtInfo();
+  statusListeners.forEach((fn) => fn(info));
+}
+
+export function subscribeBt(fn) {
+  statusListeners.add(fn);
+  fn(getBtInfo());
+  return () => statusListeners.delete(fn);
+}
+
+export function btSupported() {
+  return (
+    typeof navigator !== 'undefined' &&
+    'bluetooth' in navigator &&
+    !!navigator.bluetooth &&
+    typeof navigator.bluetooth.requestDevice === 'function'
+  );
+}
+
+export function rawbtSupported() {
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+}
+
+export function btConnected() {
+  return !!(btChar && btDevice && btDevice.gatt && btDevice.gatt.connected);
+}
+
+export function getBtInfo() {
+  return {
+    supported: btSupported(),
+    connected: btConnected(),
+    name: btName
+  };
+}
+
+export async function btConnect() {
+  if (!btSupported()) {
+    throw new Error('Browser ini belum mendukung Bluetooth langsung.');
+  }
+  const device = await navigator.bluetooth.requestDevice({
+    acceptAllDevices: true,
+    optionalServices: BT_SERVICES
+  });
+  const server = await device.gatt.connect();
+  const services = await server.getPrimaryServices();
+  const chars = [];
+  for (const svc of services) {
+    try {
+      const list = await svc.getCharacteristics();
+      list.forEach((ch) => chars.push(ch));
+    } catch {
+      // skip unreadable services
+    }
+  }
+  let chosen = chars.find((ch) => BT_PREF_CHARS.includes(String(ch.uuid).toLowerCase()));
+  if (!chosen) {
+    chosen = chars.find((ch) => ch.properties && (ch.properties.write || ch.properties.writeWithoutResponse));
+  }
+  if (!chosen) {
+    throw new Error('Printer tidak punya jalur tulis, coba RawBT.');
+  }
+  btDevice = device;
+  btChar = chosen;
+  btName = device.name || 'Printer Bluetooth';
+  if (!btHooked.has(device)) {
+    btHooked.add(device);
+    device.addEventListener('gattserverdisconnected', () => {
+      if (btDevice === device) {
+        btChar = null;
+        notifyBt();
+      }
+    });
+  }
+  notifyBt();
+  return btName;
+}
+
+async function btSend(bytes) {
+  if (!btChar) throw new Error('Printer belum terhubung');
+  const ch = btChar;
+  for (let i = 0; i < bytes.length; i += 20) {
+    const chunk = bytes.slice(i, i + 20);
+    if (ch.properties && ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === 'function') {
+      await ch.writeValueWithoutResponse(chunk);
+    } else if (typeof ch.writeValue === 'function') {
+      await ch.writeValue(chunk);
+    } else if (typeof ch.writeValueWithoutResponse === 'function') {
+      await ch.writeValueWithoutResponse(chunk);
+    } else {
+      throw new Error('Karakteristik printer tidak bisa ditulis');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 18));
+  }
+}
+
+function createWriter(cols) {
+  const bytes = [];
+  const push = (arr) => {
+    for (let i = 0; i < arr.length; i++) bytes.push(arr[i] & 0xff);
+  };
+  const text = (s) => {
+    const enc = new TextEncoder().encode(asciiText(s));
+    for (let i = 0; i < enc.length; i++) bytes.push(enc[i]);
+  };
+  const line = (s) => {
+    text(s == null ? '' : s);
+    bytes.push(10);
+  };
+  const rule = (ch = '-') => line(String(ch).repeat(cols));
+  const center = (s) => {
+    const ls = wrapText(asciiText(s), cols);
+    for (let i = 0; i < ls.length; i++) line(ls[i]);
+  };
+  const row = (left, right) => {
+    const r = String(right == null ? '' : right);
+    const maxLeft = Math.max(1, cols - r.length - 1);
+    const ls = wrapText(asciiText(left), maxLeft);
+    for (let i = 0; i < ls.length; i++) {
+      if (i < ls.length - 1) line(ls[i]);
+      else line(ls[i] + ' '.repeat(Math.max(1, cols - ls[i].length - r.length)) + r);
+    }
+  };
+  const printQr = (data) => {
+    const enc = new TextEncoder().encode(String(data));
+    const len = enc.length + 3;
+    push([0x1d, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00]);
+    push([0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, cols >= 48 ? 8 : 6]);
+    push([0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x31]);
+    push([0x1d, 0x28, 0x6b, len & 0xff, (len >> 8) & 0xff, 0x31, 0x50, 0x30]);
+    for (let i = 0; i < enc.length; i++) bytes.push(enc[i]);
+    push([0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x51, 0x30]);
+  };
+  return { bytes, push, line, rule, center, row, printQr };
+}
+
+export function escposCustomerBytes(txn, paper = '58') {
+  const safePaper = PAPERS.includes(paper) ? paper : '58';
+  const cols = PAPER_COLS[safePaper] || 32;
+  const w = createWriter(cols);
+  const itemCount = txn.items.reduce((s, i) => s + i.qty, 0);
+
+  w.push([0x1b, 0x40]);
+  w.push([0x1b, 0x61, 1, 0x1d, 0x21, 0x11, 0x1b, 0x45, 1]);
+  w.line((txn.store?.name || 'Dapur Cilok').toUpperCase().slice(0, Math.max(8, Math.floor(cols / 2))));
+  w.push([0x1d, 0x21, 0x00, 0x1b, 0x45, 0]);
+  if (txn.store?.addr) w.center(txn.store.addr);
+  if (txn.store?.phone) w.line('Telp. ' + txn.store.phone);
+  w.push([0x1b, 0x61, 0]);
+  w.rule('-');
+  w.row('Antrian #' + padNo(txn.no), timeOf(txn.at));
+  w.row(dateReceipt(txn.at), txn.method || 'Tunai');
+  w.row('Tipe', getOrderTypeLabel(txn.orderType));
+  if (txn.customerName) w.row('Pemesan', txn.customerName);
+  if (txn.cashier) w.row('Kasir', txn.cashier);
+  if (txn.voided) {
+    w.rule('*');
+    w.push([0x1b, 0x61, 1, 0x1b, 0x45, 1]);
+    w.line('TRANSAKSI DIBATALKAN (VOID)');
+    w.push([0x1b, 0x45, 0, 0x1b, 0x61, 0]);
+    if (txn.voidReason) w.center('Alasan: ' + txn.voidReason);
+  }
+  w.rule('-');
+  txn.items.forEach((it) => {
+    const unitTotal = (Number(it.unitPrice ?? it.price) || 0) * it.qty;
+    w.row(`${it.qty}x ${it.name}`, fmtNum(unitTotal));
+    if (it.qty > 1) w.line(`   ${fmtNum(it.unitPrice ?? it.price)} x ${it.qty}`);
+    if (it.note) {
+      wrapText(asciiText('Catatan: ' + it.note), cols - 3).forEach((ln) => w.line('   ' + ln));
+    }
+  });
+  w.rule('-');
+  w.row(`Subtotal (${itemCount} item)`, fmtNum(txn.subtotal));
+  if (txn.discount > 0) w.row('Diskon', '-' + fmtNum(txn.discount));
+  w.rule('=');
+  w.push([0x1b, 0x45, 1, 0x1d, 0x21, 0x01]);
+  w.row('TOTAL', fmtRp(txn.total));
+  w.push([0x1d, 0x21, 0x00, 0x1b, 0x45, 0]);
+  w.rule('=');
+  w.row(txn.method === 'QRIS' ? 'QRIS' : 'Tunai', fmtNum(txn.cash));
+  w.row('Kembali', txn.method === 'QRIS' ? '-' : fmtNum(txn.change));
+  w.bytes.push(10);
+  w.rule('-');
+  w.push([0x1b, 0x61, 1]);
+  if (txn.store?.footer) w.center(txn.store.footer);
+  if (txn.wifiText) w.center(txn.wifiText);
+  if (txn.qrText) {
+    w.bytes.push(10);
+    w.printQr(txn.qrText);
+    w.bytes.push(10);
+    if (txn.qrCaption) w.center(txn.qrCaption);
+  }
+  w.push([0x1b, 0x61, 0, 0x1b, 0x64, 4, 0x1d, 0x56, 0x42, 0x00]);
+  return new Uint8Array(w.bytes);
+}
+
+export function escposKitchenBytes(txn, paper = '58') {
+  const safePaper = PAPERS.includes(paper) ? paper : '58';
+  const cols = PAPER_COLS[safePaper] || 32;
+  const w = createWriter(cols);
+
+  w.push([0x1b, 0x40]);
+  w.push([0x1b, 0x61, 1, 0x1b, 0x45, 1]);
+  w.line('*** DAPUR ***');
+  w.push([0x1d, 0x21, 0x11]);
+  w.line('#' + padNo(txn.no || 0));
+  w.push([0x1d, 0x21, 0x00]);
+  w.line(getOrderTypeLabel(txn.orderType).toUpperCase());
+  if (txn.customerName) w.line(txn.customerName.toUpperCase());
+  w.push([0x1b, 0x45, 0, 0x1b, 0x61, 0]);
+  w.rule('=');
+  w.row(dateReceipt(txn.at || Date.now()), timeOf(txn.at || Date.now()));
+  if (txn.cashier) w.row('Kasir', txn.cashier);
+  w.rule('-');
+  txn.items.forEach((it) => {
+    w.push([0x1b, 0x45, 1, 0x1d, 0x21, 0x01]);
+    wrapText(asciiText(`${it.qty}x ${it.name}`), cols).forEach((ln) => w.line(ln));
+    w.push([0x1d, 0x21, 0x00, 0x1b, 0x45, 0]);
+    if (it.note) {
+      wrapText(asciiText('  > ' + it.note), cols).forEach((ln) => w.line(ln));
+    }
+    w.bytes.push(10);
+  });
+  w.rule('=');
+  const totalQty = txn.items.reduce((s, i) => s + i.qty, 0);
+  w.line(`Total item: ${totalQty}`);
+  w.push([0x1b, 0x64, 4, 0x1d, 0x56, 0x42, 0x00]);
+  return new Uint8Array(w.bytes);
+}
+
+export function concatBytes(a, b) {
+  const out = new Uint8Array(a.length + b.length);
+  out.set(a, 0);
+  out.set(b, a.length);
+  return out;
+}
+
+export function buildEscposPayload(txn, mode = 'customer', paper = '58') {
+  if (mode === 'kitchen') return escposKitchenBytes(txn, paper);
+  if (mode === 'both') return concatBytes(escposCustomerBytes(txn, paper), escposKitchenBytes(txn, paper));
+  return escposCustomerBytes(txn, paper);
+}
+
+export function bytesToBase64(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+export async function printViaBluetooth(txn, mode = 'customer', paper = '58') {
+  if (!btSupported()) {
+    throw new Error('Bluetooth langsung tidak didukung browser ini.');
+  }
+  if (!btConnected()) {
+    await btConnect();
+  }
+  try {
+    await btSend(buildEscposPayload(txn, mode, paper));
+    return btName || 'Printer Bluetooth';
+  } catch (err) {
+    if (!btConnected()) {
+      btChar = null;
+      notifyBt();
+    }
+    throw err;
+  }
+}
+
+export function printViaRawbt(txn, mode = 'customer', paper = '58') {
+  if (!rawbtSupported()) {
+    throw new Error('RawBT hanya tersedia di Android.');
+  }
+  const url =
+    'intent:base64,' +
+    bytesToBase64(buildEscposPayload(txn, mode, paper)) +
+    '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+  const a = document.createElement('a');
+  a.href = url;
+  a.style.display = 'none';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    if (a.isConnected) a.remove();
+  }, 800);
+}
+
+export function applyPrintPageSize(paper = '58', measuredPx = 0) {
+  const safePaper = PAPERS.includes(paper) ? paper : '58';
+  let page;
+  if (safePaper === 'a4') {
+    page = '@page{margin:10mm}';
+  } else {
+    const paperW = Number(safePaper);
+    if (measuredPx > 0) {
+      const mmH = Math.min(420, Math.max(60, Math.ceil((measuredPx * 25.4) / 96) + 14));
+      page = `@page{size:${paperW}mm ${mmH}mm; margin:3mm}`;
+    } else {
+      page = `@page{size:${paperW}mm 202mm; margin:3mm}`;
+    }
+  }
+  let styleEl = document.getElementById('printPageStyle');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'printPageStyle';
+    document.head.appendChild(styleEl);
+  }
+  styleEl.textContent = page;
+}

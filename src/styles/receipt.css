@@ -1,0 +1,297 @@
+/* Thermal receipt & kitchen ticket styling (screen preview + @media print) */
+.receipt-paper {
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto;
+  padding: 16px 14px;
+  background: #fffdf9;
+  color: #111111;
+  border: 1px dashed #d6cabd;
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  box-shadow: var(--shadow-sm);
+}
+
+.receipt-paper.paper-76 {
+  max-width: 310px;
+}
+
+.receipt-paper.paper-80,
+.receipt-paper.paper-a4 {
+  max-width: 330px;
+}
+
+.rcpt {
+  color: #111;
+}
+
+.rcpt-store {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.rcpt-addr {
+  font-size: 10.5px;
+  text-align: center;
+  color: #333;
+  margin-top: 2px;
+}
+
+.rcpt-rule {
+  border-top: 1px dashed #777;
+  margin: 8px 0;
+}
+
+.rcpt-rule-solid {
+  border-top: 2px solid #111;
+  margin: 8px 0;
+}
+
+.rcpt-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+}
+
+.rcpt-void {
+  margin: 8px 0;
+  padding: 5px 6px;
+  border: 1.5px solid #111;
+  text-align: center;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.rcpt-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ri-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.ri-unit {
+  font-size: 10px;
+  color: #444;
+  padding-left: 12px;
+}
+
+.ri-note {
+  font-size: 10.5px;
+  color: #222;
+  padding-left: 12px;
+  font-style: italic;
+}
+
+.rcpt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  margin: 2px 0;
+}
+
+.rcpt-total-box {
+  margin: 6px 0;
+  padding: 6px 0;
+  border-top: 1.5px solid #111;
+  border-bottom: 1.5px solid #111;
+}
+
+.rcpt-total {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rcpt-footer {
+  text-align: center;
+  font-size: 10.5px;
+  margin-top: 4px;
+}
+
+.rcpt-wifi {
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.rcpt-qr {
+  margin: 10px auto 4px;
+  display: flex;
+  justify-content: center;
+}
+
+.rcpt-qr img {
+  width: 118px;
+  height: 118px;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.rcpt-qr-cap {
+  text-align: center;
+  font-size: 10px;
+  color: #333;
+}
+
+/* Kitchen ticket */
+.kt-head {
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.kt-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1.5px solid #111;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.kt-queue {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 6px 0 2px;
+}
+
+.kt-type {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kt-name {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.kt-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kt-item-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.kt-item-note {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding-left: 10px;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.kt-foot {
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+}
+
+.print-page-break {
+  height: 12px;
+  margin: 12px 0;
+  border-top: 2px dashed #c8bbb0;
+}
+
+/* Hidden print & measure containers */
+.print-area {
+  display: none;
+}
+
+.measure-box {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  width: 58mm;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .app,
+  .gate,
+  .modal-backdrop,
+  .toast,
+  .mobile-bar,
+  .scrim,
+  .measure-box {
+    display: none !important;
+  }
+
+  .print-area {
+    display: block !important;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  .print-area .receipt-paper {
+    max-width: none !important;
+    width: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  html[data-paper='a4'] .print-area .receipt-paper {
+    max-width: 78mm !important;
+    padding: 8px 10px !important;
+    border: 1px dashed #999 !important;
+  }
+
+  .print-area .rcpt-qr img {
+    opacity: 1 !important;
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-page-break {
+    page-break-before: always;
+    break-before: page;
+    border: none;
+    height: 0;
+    margin: 0;
+  }
+}

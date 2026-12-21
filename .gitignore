@@ -1,5 +1,8 @@
-# berkas sumber logo (tidak dipakai di web)
-assets/dapur-cilok-logo.png
-assets/logo-dapur-cilok.png
-
+node_modules/
+dist/
 .DS_Store
+Thumbs.db
+*.log
+.vercel/
+.env
+.env.*

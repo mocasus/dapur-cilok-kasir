@@ -1,0 +1,558 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bluetooth,
+  Download,
+  Edit3,
+  KeyRound,
+  Plus,
+  RotateCcw,
+  Store,
+  Trash2,
+  Upload,
+  UtensilsCrossed
+} from 'lucide-react';
+import { CATEGORY_META, CATS, PAPER_DESC, PAPERS } from '../data/defaults';
+import { dayKey, fmtRp } from '../utils/format';
+import { btConnect, subscribeBt } from '../utils/print';
+import { downloadTextFile, storageAdapter } from '../utils/storage';
+import { CategoryIcon } from './Icons';
+import { Modal } from './Modal';
+import { ProductEditorModal } from './ProductEditorModal';
+
+export function ManageModal({
+  open,
+  products,
+  store,
+  ownerPin,
+  fullState,
+  onClose,
+  onSaveProduct,
+  onDeleteProduct,
+  onToggleSoldOut,
+  onSaveStore,
+  onChangePin,
+  onRestoreState,
+  onResetDemo,
+  onToast
+}) {
+  const [tab, setTab] = useState('menu');
+  const [q, setQ] = useState('');
+  const [catFilter, setCatFilter] = useState('Semua');
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingProd, setEditingProd] = useState(null);
+  const [confirmDelId, setConfirmDelId] = useState(null);
+
+  // Store form
+  const [form, setForm] = useState(store);
+  const [storeDirty, setStoreDirty] = useState(false);
+  const [btInfo, setBtInfo] = useState({ supported: false, connected: false, name: '' });
+  const [btBusy, setBtBusy] = useState(false);
+
+  // Change PIN form
+  const [oldPin, setOldPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [newPin2, setNewPin2] = useState('');
+  const [pinMsg, setPinMsg] = useState('');
+  const [pinIsErr, setPinIsErr] = useState(false);
+
+  // Reset demo confirm
+  const [resetArmed, setResetArmed] = useState(false);
+  const resetTimer = useRef(null);
+  const restoreInputRef = useRef(null);
+
+  useEffect(() => subscribeBt(setBtInfo), []);
+
+  useEffect(() => {
+    if (open) {
+      setForm(store);
+      setStoreDirty(false);
+      setConfirmDelId(null);
+      setResetArmed(false);
+      setOldPin('');
+      setNewPin('');
+      setNewPin2('');
+      setPinMsg('');
+    }
+    return () => clearTimeout(resetTimer.current);
+  }, [open, store]);
+
+  const filteredProducts = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    return products.filter((p) => {
+      const okCat = catFilter === 'Semua' || p.cat === catFilter;
+      const okQ = !query || p.name.toLowerCase().includes(query) || p.cat.toLowerCase().includes(query);
+      return okCat && okQ;
+    });
+  }, [products, q, catFilter]);
+
+  const patchForm = (patch) => {
+    setForm((prev) => ({ ...prev, ...patch }));
+    setStoreDirty(true);
+  };
+
+  const handleSaveStore = () => {
+    if (!form.name.trim()) {
+      onToast('Nama toko wajib diisi');
+      return;
+    }
+    if (form.qrMode === 'wifi' && !form.qrSsid.trim()) {
+      onToast('Nama WiFi wajib diisi untuk QR WiFi');
+      return;
+    }
+    if (form.qrMode === 'link' && !form.qrUrl.trim()) {
+      onToast('URL tautan wajib diisi untuk QR link');
+      return;
+    }
+    onSaveStore({
+      ...form,
+      name: form.name.trim(),
+      addr: form.addr.trim(),
+      phone: form.phone.trim(),
+      footer: form.footer.trim(),
+      wifiText: form.wifiText.trim(),
+      qrSsid: form.qrSsid.trim(),
+      qrUrl: form.qrUrl.trim()
+    });
+    setStoreDirty(false);
+  };
+
+  const handleBtConnect = async () => {
+    setBtBusy(true);
+    try {
+      const name = await btConnect();
+      onToast(`Printer terhubung: ${name}`);
+    } catch (err) {
+      if (err?.name !== 'NotFoundError') {
+        onToast(err?.message || 'Gagal menghubungkan printer Bluetooth');
+      }
+    } finally {
+      setBtBusy(false);
+    }
+  };
+
+  const handleChangePin = (e) => {
+    e.preventDefault();
+    if (ownerPin && oldPin !== ownerPin) {
+      setPinIsErr(true);
+      setPinMsg('PIN lama tidak sesuai.');
+      return;
+    }
+    if (!/^\d{4,6}$/.test(newPin)) {
+      setPinIsErr(true);
+      setPinMsg('PIN baru harus 4 sampai 6 angka.');
+      return;
+    }
+    if (newPin !== newPin2) {
+      setPinIsErr(true);
+      setPinMsg('Ulangi PIN baru tidak sama.');
+      return;
+    }
+    onChangePin(newPin);
+    setOldPin('');
+    setNewPin('');
+    setNewPin2('');
+    setPinIsErr(false);
+    setPinMsg('PIN owner berhasil diganti.');
+  };
+
+  const handleExportBackup = () => {
+    const json = storageAdapter.exportBackupJson(fullState);
+    downloadTextFile(`dapur-cilok-backup-${dayKey()}.json`, json, 'application/json');
+    onToast('Backup JSON berhasil diunduh');
+  };
+
+  const handleImportBackup = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const restored = storageAdapter.parseBackupJson(text);
+      onRestoreState(restored);
+    } catch (err) {
+      onToast(err.message || 'Gagal membaca file backup');
+    }
+    e.target.value = '';
+  };
+
+  const handleReset = () => {
+    if (!resetArmed) {
+      setResetArmed(true);
+      clearTimeout(resetTimer.current);
+      resetTimer.current = setTimeout(() => setResetArmed(false), 3500);
+      return;
+    }
+    setResetArmed(false);
+    onResetDemo();
+  };
+
+  return (
+    <>
+      <Modal
+        open={open}
+        title="Kelola Dapur Cilok"
+        subtitle="Khusus owner: atur menu, identitas toko, printer, PIN, & backup data."
+        onClose={onClose}
+        size="wide"
+        footer={
+          tab === 'toko' ? (
+            <>
+              {storeDirty && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setForm(store);
+                    setStoreDirty(false);
+                  }}
+                >
+                  Batalkan
+                </button>
+              )}
+              <button type="button" className="btn-primary" onClick={handleSaveStore}>
+                Simpan pengaturan
+              </button>
+            </>
+          ) : null
+        }
+      >
+        <div className="seg seg-brand" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'menu'} onClick={() => setTab('menu')}>
+            <UtensilsCrossed size={15} /> Menu ({products.length})
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'toko'} onClick={() => setTab('toko')}>
+            <Store size={15} /> Toko & Sistem
+          </button>
+        </div>
+
+        {tab === 'menu' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="manage-toolbar">
+              <input
+                type="text"
+                className="input"
+                style={{ flex: '1 1 180px', height: 38 }}
+                placeholder="Cari menu..."
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              <select
+                className="select"
+                style={{ flex: '0 1 180px', height: 38 }}
+                value={catFilter}
+                onChange={(e) => setCatFilter(e.target.value)}
+              >
+                <option value="Semua">Semua kategori</option>
+                {CATS.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ height: 38, padding: '0 12px', fontSize: 13 }}
+                onClick={() => {
+                  setEditingProd(null);
+                  setEditorOpen(true);
+                }}
+              >
+                <Plus size={15} /> Tambah
+              </button>
+            </div>
+
+            <div className="pm-list">
+              {filteredProducts.map((p) => {
+                const meta = CATEGORY_META[p.cat] || CATEGORY_META.Lainnya;
+                if (confirmDelId === p.id) {
+                  return (
+                    <div
+                      key={p.id}
+                      className="pm-row"
+                      style={{ background: 'var(--danger-soft)', borderColor: '#f3bcbc' }}
+                    >
+                      <span style={{ flex: 1, fontSize: 13 }}>
+                        Hapus <strong>{p.name}</strong>?
+                      </span>
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        style={{ height: 32, padding: '0 11px', fontSize: 12.5 }}
+                        onClick={() => {
+                          onDeleteProduct(p.id);
+                          setConfirmDelId(null);
+                        }}
+                      >
+                        Hapus
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ height: 32, padding: '0 11px', fontSize: 12.5 }}
+                        onClick={() => setConfirmDelId(null)}
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={p.id} className="pm-row" style={{ opacity: p.soldOut ? 0.65 : 1 }}>
+                    <div
+                      className="pm-thumb"
+                      style={{ background: meta.bg, color: meta.color, border: `1px solid ${meta.border}` }}
+                    >
+                      {p.image ? (
+                        <img src={p.image} alt={p.name} />
+                      ) : (
+                        <CategoryIcon cat={p.cat} size={18} />
+                      )}
+                    </div>
+                    <div className="pm-info">
+                      <div className="pm-name">{p.name}</div>
+                      <div className="pm-meta">
+                        <span>{p.cat}</span>
+                        {p.soldOut && <span className="tag-pill void">Habis</span>}
+                        {p.bestSeller && <span className="tag-pill takeaway">Best</span>}
+                      </div>
+                    </div>
+                    <div className="pm-price">{fmtRp(p.price)}</div>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ height: 30, padding: '0 8px', fontSize: 11.5 }}
+                      onClick={() => onToggleSoldOut(p.id)}
+                    >
+                      {p.soldOut ? 'Aktif' : 'Habis'}
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Ubah ${p.name}`}
+                      onClick={() => {
+                        setEditingProd(p);
+                        setEditorOpen(true);
+                      }}
+                    >
+                      <Edit3 size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      aria-label={`Hapus ${p.name}`}
+                      onClick={() => setConfirmDelId(p.id)}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                );
+              })}
+              {filteredProducts.length === 0 && (
+                <div className="empty-state" style={{ padding: 24 }}>
+                  <strong>Menu tidak ditemukan</strong>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="store-card">
+              <h3>Identitas Toko</h3>
+              <div className="form-grid-2">
+                <div className="field">
+                  <label htmlFor="stName">Nama toko <span className="req">*</span></label>
+                  <input id="stName" className="input" value={form.name} onChange={(e) => patchForm({ name: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label htmlFor="stPhone">No. telepon</label>
+                  <input id="stPhone" className="input" value={form.phone} onChange={(e) => patchForm({ phone: e.target.value })} />
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="stAddr">Alamat</label>
+                <input id="stAddr" className="input" value={form.addr} onChange={(e) => patchForm({ addr: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="stFooter">Catatan kaki struk</label>
+                <input id="stFooter" className="input" value={form.footer} onChange={(e) => patchForm({ footer: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="stWifi">Teks WiFi di struk</label>
+                <input id="stWifi" className="input" value={form.wifiText} onChange={(e) => patchForm({ wifiText: e.target.value })} />
+              </div>
+            </div>
+
+            <div className="store-card">
+              <h3>Kode QR di Struk</h3>
+              <div className="seg seg-brand" role="group">
+                <button
+                  type="button"
+                  aria-pressed={form.qrMode !== 'link'}
+                  onClick={() => patchForm({ qrMode: 'wifi' })}
+                >
+                  QR WiFi Toko
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={form.qrMode === 'link'}
+                  onClick={() => patchForm({ qrMode: 'link' })}
+                >
+                  QR Tautan URL
+                </button>
+              </div>
+              {form.qrMode === 'link' ? (
+                <div className="field">
+                  <label htmlFor="stQrUrl">URL tautan</label>
+                  <input
+                    id="stQrUrl"
+                    className="input"
+                    placeholder="https://..."
+                    value={form.qrUrl}
+                    onChange={(e) => patchForm({ qrUrl: e.target.value })}
+                  />
+                </div>
+              ) : (
+                <div className="form-grid-2">
+                  <div className="field">
+                    <label htmlFor="stSsid">Nama WiFi (SSID)</label>
+                    <input id="stSsid" className="input" value={form.qrSsid} onChange={(e) => patchForm({ qrSsid: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="stPass">Password WiFi</label>
+                    <input id="stPass" className="input" value={form.qrPass} onChange={(e) => patchForm({ qrPass: e.target.value })} />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="store-card">
+              <h3>Kertas & Printer Thermal</h3>
+              <div className="paper-chips">
+                {PAPERS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={form.paper === p}
+                    onClick={() => patchForm({ paper: p })}
+                  >
+                    {p === 'a4' ? 'A4' : `${p}mm`}
+                  </button>
+                ))}
+              </div>
+              <p className="hint">{PAPER_DESC[form.paper] || PAPER_DESC['58']}</p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span className={`bt-status ${btInfo.connected ? 'on' : ''}`}>
+                  {!btInfo.supported
+                    ? 'Browser ini belum mendukung Web Bluetooth'
+                    : btInfo.connected
+                      ? `Terhubung: ${btInfo.name || 'Printer Bluetooth'}`
+                      : 'Bluetooth belum terhubung'}
+                </span>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={!btInfo.supported || btBusy}
+                  onClick={handleBtConnect}
+                >
+                  <Bluetooth size={15} /> {btBusy ? 'Mencari...' : btInfo.connected ? 'Ganti printer' : 'Hubungkan Bluetooth'}
+                </button>
+              </div>
+            </div>
+
+            <form className="store-card" onSubmit={handleChangePin}>
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <KeyRound size={15} /> Ganti PIN Owner
+              </h3>
+              <div className="form-grid-2">
+                {ownerPin && (
+                  <div className="field">
+                    <label htmlFor="oldPin">PIN lama</label>
+                    <input
+                      id="oldPin"
+                      className="input num"
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={oldPin}
+                      onChange={(e) => { setOldPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setPinMsg(''); }}
+                    />
+                  </div>
+                )}
+                <div className="field">
+                  <label htmlFor="newPin">PIN baru (4–6 angka)</label>
+                  <input
+                    id="newPin"
+                    className="input num"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={newPin}
+                    onChange={(e) => { setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setPinMsg(''); }}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="newPin2">Ulangi PIN baru</label>
+                  <input
+                    id="newPin2"
+                    className="input num"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={newPin2}
+                    onChange={(e) => { setNewPin2(e.target.value.replace(/\D/g, '').slice(0, 6)); setPinMsg(''); }}
+                  />
+                </div>
+              </div>
+              {pinMsg && (
+                <p className={pinIsErr ? 'form-error' : 'hint'} style={!pinIsErr ? { color: 'var(--green)', fontWeight: 700 } : undefined}>
+                  {pinMsg}
+                </p>
+              )}
+              <div>
+                <button type="submit" className="btn-secondary">Simpan PIN baru</button>
+              </div>
+            </form>
+
+            <div className="store-card">
+              <h3>Backup, Restore & Reset Data</h3>
+              <p className="hint">Simpan cadangan menu, pengaturan, PIN, dan seluruh transaksi ke file JSON sebelum ganti perangkat atau hapus cache browser.</p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="btn-secondary" onClick={handleExportBackup}>
+                  <Download size={15} /> Backup JSON
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => restoreInputRef.current?.click()}
+                >
+                  <Upload size={15} /> Restore JSON
+                </button>
+                <input
+                  ref={restoreInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  hidden
+                  onChange={handleImportBackup}
+                />
+                <button
+                  type="button"
+                  className={`btn-danger-outline ${resetArmed ? 'armed' : ''}`}
+                  onClick={handleReset}
+                >
+                  <RotateCcw size={15} />
+                  {resetArmed ? 'Tekan lagi untuk reset!' : 'Reset ke data demo'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ProductEditorModal
+        open={editorOpen}
+        product={editingProd}
+        onClose={() => setEditorOpen(false)}
+        onSave={onSaveProduct}
+      />
+    </>
+  );
+}

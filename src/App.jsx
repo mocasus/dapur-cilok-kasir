@@ -1,0 +1,396 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronRight, ShoppingBag } from 'lucide-react';
+import { CartPanel } from './components/CartPanel';
+import { Catalog } from './components/Catalog';
+import { HeldOrdersModal } from './components/HeldOrdersModal';
+import { HistoryModal } from './components/HistoryModal';
+import { InstallModal } from './components/InstallModal';
+import { ManageModal } from './components/ManageModal';
+import { PayModal } from './components/PayModal';
+import { PrintModal } from './components/PrintModal';
+import { ReceiptModal } from './components/ReceiptModal';
+import { ReceiptView } from './components/ReceiptView';
+import { SessionGate } from './components/SessionGate';
+import { Toast } from './components/Toast';
+import { Topbar } from './components/Topbar';
+import { VariantSheet } from './components/VariantSheet';
+import { usePosState } from './hooks/usePosState';
+import { fmtRp, isProductCustomizable, padNo } from './utils/format';
+import {
+  applyPrintPageSize,
+  printViaBluetooth,
+  printViaRawbt
+} from './utils/print';
+
+export function App() {
+  const pos = usePosState();
+  const { state, session, cartSummary, showToast } = pos;
+
+  const [cartOpen, setCartOpen] = useState(false);
+  const [variantState, setVariantState] = useState({ open: false, product: null, initialLine: null });
+  const [payOpen, setPayOpen] = useState(false);
+  const [heldOpen, setHeldOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const [receiptState, setReceiptState] = useState({ open: false, txn: null, fromHistory: false, mode: 'customer' });
+  const [printState, setPrintState] = useState({ open: false, txn: null, mode: 'customer' });
+  const [printJob, setPrintJob] = useState(null);
+
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const searchRef = useRef(null);
+  const measureRef = useRef(null);
+
+  // PWA install prompt
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    const onInstalled = () => {
+      setDeferredPrompt(null);
+      showToast('Aplikasi Dapur Cilok terpasang');
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, [showToast]);
+
+  const isStandalone =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true);
+  const isIOS =
+    typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+  const showInstall = !isStandalone && (!!deferredPrompt || isIOS);
+
+  const handleInstallClick = async () => {
+    if (deferredPrompt) {
+      try {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+      } catch {
+        // ignore cancel
+      }
+      setDeferredPrompt(null);
+    } else {
+      setInstallOpen(true);
+    }
+  };
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (!session) return;
+      const anyModal =
+        variantState.open ||
+        payOpen ||
+        heldOpen ||
+        historyOpen ||
+        manageOpen ||
+        installOpen ||
+        receiptState.open ||
+        printState.open;
+      const target = e.target;
+      const editable =
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+
+      if (e.key === '/' && !editable && !anyModal) {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      } else if (e.key === 'F4' && !anyModal && cartSummary.count > 0) {
+        e.preventDefault();
+        setCartOpen(false);
+        setPayOpen(true);
+      } else if (e.key === 'Escape' && cartOpen && !anyModal) {
+        setCartOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    session,
+    variantState.open,
+    payOpen,
+    heldOpen,
+    historyOpen,
+    manageOpen,
+    installOpen,
+    receiptState.open,
+    printState.open,
+    cartSummary.count,
+    cartOpen
+  ]);
+
+  const handleSelectProduct = (product) => {
+    if (isProductCustomizable(product)) {
+      setVariantState({ open: true, product, initialLine: null });
+    } else {
+      pos.addCartLine({ productId: product.id, qty: 1 });
+      pos.showToast(`+1 ${product.name}`);
+    }
+  };
+
+  const handleConfirmVariant = (payload) => {
+    if (variantState.initialLine) {
+      pos.updateCartLine(variantState.initialLine.lineId, {
+        qty: payload.qty,
+        level: payload.level,
+        flavor: payload.flavor,
+        toppings: payload.toppings,
+        note: payload.note
+      });
+      pos.showToast('Varian item diperbarui');
+    } else {
+      pos.addCartLine(payload);
+      pos.showToast(`+${payload.qty} ${variantState.product.name}`);
+    }
+    setVariantState({ open: false, product: null, initialLine: null });
+  };
+
+  const handleConfirmPayment = ({ method, cash }) => {
+    const txn = pos.completePayment({ method, cash });
+    setPayOpen(false);
+    setCartOpen(false);
+    if (txn) {
+      setReceiptState({ open: true, txn, fromHistory: false, mode: 'customer' });
+    }
+  };
+
+  const triggerBrowserPrint = useCallback(
+    (txn, mode) => {
+      setPrintJob({ txn, mode });
+      setTimeout(() => {
+        const px = measureRef.current?.getBoundingClientRect().height || 0;
+        applyPrintPageSize(state.store.paper || '58', px);
+        setTimeout(() => {
+          window.print();
+        }, 60);
+      }, 60);
+    },
+    [state.store.paper]
+  );
+
+  const handlePrintBluetooth = async (txn, mode) => {
+    try {
+      const name = await printViaBluetooth(txn, mode, state.store.paper || '58');
+      pos.showToast(`Struk dikirim ke ${name}`);
+    } catch (err) {
+      if (err?.name !== 'NotFoundError') {
+        pos.showToast(err?.message || 'Gagal kirim ke printer Bluetooth');
+      }
+    }
+  };
+
+  const handlePrintRawbt = (txn, mode) => {
+    try {
+      printViaRawbt(txn, mode, state.store.paper || '58');
+      pos.showToast('Struk dikirim ke RawBT');
+    } catch (err) {
+      pos.showToast(err?.message || 'Gagal membuka RawBT');
+    }
+  };
+
+  const handleOpenPrintDialog = (txn, mode = 'customer') => {
+    setPrintState({ open: true, txn, mode });
+  };
+
+  const handlePrintHeldKitchen = (held) => {
+    const pseudoTxn = {
+      ...held,
+      store: state.store
+    };
+    handleOpenPrintDialog(pseudoTxn, 'kitchen');
+  };
+
+  const isOwner = session?.role === 'owner';
+
+  return (
+    <>
+      {!session ? (
+        <SessionGate
+          storeName={state.store.name}
+          lastCashier={state.lastCashier}
+          ownerPin={state.ownerPin}
+          onStart={pos.startSession}
+        />
+      ) : (
+        <div className="app">
+          <Topbar
+            storeName={state.store.name}
+            session={session}
+            heldCount={state.heldOrders.length}
+            showInstall={showInstall}
+            onInstall={handleInstallClick}
+            onOpenHeld={() => setHeldOpen(true)}
+            onOpenHistory={() => setHistoryOpen(true)}
+            onOpenManage={() => setManageOpen(true)}
+            onSwitchSession={() => {
+              setCartOpen(false);
+              setManageOpen(false);
+              setHistoryOpen(false);
+              setHeldOpen(false);
+              pos.switchSession();
+            }}
+          />
+
+          <main className="workspace">
+            <Catalog
+              products={state.products}
+              productQtyMap={pos.productQtyMap}
+              searchRef={searchRef}
+              onSelectProduct={handleSelectProduct}
+              onToggleSoldOut={pos.toggleSoldOut}
+            />
+
+            <CartPanel
+              open={cartOpen}
+              onClose={() => setCartOpen(false)}
+              orderType={state.orderType}
+              customerName={state.customerName}
+              cartSummary={cartSummary}
+              onOrderTypeChange={pos.setOrderType}
+              onCustomerNameChange={pos.setCustomerName}
+              onUpdateQty={pos.updateCartQty}
+              onEditLine={(line) =>
+                setVariantState({ open: true, product: line.product, initialLine: line })
+              }
+              onDiscountChange={pos.setDiscount}
+              onClear={pos.clearCart}
+              onHold={() => {
+                pos.holdCurrentOrder();
+                setCartOpen(false);
+              }}
+              onPay={() => {
+                setCartOpen(false);
+                setPayOpen(true);
+              }}
+            />
+          </main>
+
+          {cartSummary.count > 0 && !cartOpen && (
+            <button
+              type="button"
+              className="mobile-bar"
+              onClick={() => setCartOpen(true)}
+              aria-label="Buka keranjang"
+            >
+              <span className="mb-left">
+                <span className="mb-count">{cartSummary.count} item</span>
+                <span className="mb-total num">{fmtRp(cartSummary.total)}</span>
+              </span>
+              <span className="mb-right">
+                <ShoppingBag size={17} /> Lihat keranjang <ChevronRight size={17} />
+              </span>
+            </button>
+          )}
+
+          <div
+            className={`scrim ${cartOpen ? 'show' : ''}`}
+            onClick={() => setCartOpen(false)}
+          />
+        </div>
+      )}
+
+      {/* Modals & Sheets */}
+      <VariantSheet
+        key={variantState.initialLine?.lineId || variantState.product?.id || 'vs'}
+        open={variantState.open}
+        product={variantState.product}
+        initialLine={variantState.initialLine}
+        toppingProducts={pos.toppingProducts}
+        onClose={() => setVariantState({ open: false, product: null, initialLine: null })}
+        onConfirm={handleConfirmVariant}
+      />
+
+      <PayModal
+        open={payOpen}
+        total={cartSummary.total}
+        itemCount={cartSummary.count}
+        onClose={() => setPayOpen(false)}
+        onConfirm={handleConfirmPayment}
+      />
+
+      <ReceiptModal
+        open={receiptState.open}
+        txn={receiptState.txn}
+        paper={state.store.paper}
+        fromHistory={receiptState.fromHistory}
+        initialMode={receiptState.mode}
+        onClose={() => {
+          const wasNew = !receiptState.fromHistory && receiptState.txn;
+          setReceiptState({ open: false, txn: null, fromHistory: false, mode: 'customer' });
+          if (wasNew) pos.showToast(`Transaksi #${padNo(wasNew.no)} selesai`);
+        }}
+        onOpenPrint={(txn, mode) => handleOpenPrintDialog(txn, mode)}
+      />
+
+      <PrintModal
+        open={printState.open}
+        paper={state.store.paper}
+        initialMode={printState.mode}
+        onClose={() => setPrintState({ open: false, txn: null, mode: 'customer' })}
+        onPrintBrowser={(mode) => triggerBrowserPrint(printState.txn, mode)}
+        onPrintBluetooth={(mode) => handlePrintBluetooth(printState.txn, mode)}
+        onPrintRawbt={(mode) => handlePrintRawbt(printState.txn, mode)}
+      />
+
+      <HeldOrdersModal
+        open={heldOpen}
+        heldOrders={state.heldOrders}
+        onClose={() => setHeldOpen(false)}
+        onResume={pos.resumeHeldOrder}
+        onPrintKitchen={handlePrintHeldKitchen}
+        onDelete={pos.deleteHeldOrder}
+      />
+
+      <HistoryModal
+        open={historyOpen}
+        txns={state.txns}
+        isOwner={isOwner}
+        ownerPin={state.ownerPin}
+        onClose={() => setHistoryOpen(false)}
+        onSelectTxn={(txn) => setReceiptState({ open: true, txn, fromHistory: true, mode: 'customer' })}
+        onVoidTxn={pos.voidTransaction}
+      />
+
+      <ManageModal
+        open={manageOpen}
+        products={state.products}
+        store={state.store}
+        ownerPin={state.ownerPin}
+        fullState={state}
+        onClose={() => setManageOpen(false)}
+        onSaveProduct={pos.saveProduct}
+        onDeleteProduct={pos.deleteProduct}
+        onToggleSoldOut={pos.toggleSoldOut}
+        onSaveStore={pos.saveStore}
+        onChangePin={pos.changeOwnerPin}
+        onRestoreState={pos.restoreState}
+        onResetDemo={pos.resetToDemo}
+        onToast={pos.showToast}
+      />
+
+      <InstallModal open={installOpen} onClose={() => setInstallOpen(false)} />
+
+      <Toast toast={pos.toast} onDismiss={pos.dismissToast} />
+
+      {/* Hidden Print & Measure Areas */}
+      {printJob && (
+        <>
+          <div className="print-area">
+            <ReceiptView txn={printJob.txn} mode={printJob.mode} paper={state.store.paper} />
+          </div>
+          <div className="measure-box" ref={measureRef} aria-hidden="true">
+            <ReceiptView txn={printJob.txn} mode={printJob.mode} paper={state.store.paper} />
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+export default App;
