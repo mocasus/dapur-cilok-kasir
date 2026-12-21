@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bluetooth,
+  Cloud,
   Download,
   Edit3,
   KeyRound,
   Plus,
+  RefreshCw,
   RotateCcw,
   Store,
   Trash2,
@@ -25,6 +27,10 @@ export function ManageModal({
   store,
   ownerPin,
   fullState,
+  cloudStatus,
+  cloudError,
+  onSyncNow,
+  onPushCloud,
   onClose,
   onSaveProduct,
   onDeleteProduct,
@@ -57,6 +63,7 @@ export function ManageModal({
 
   // Reset demo confirm
   const [resetArmed, setResetArmed] = useState(false);
+  const [syncBusy, setSyncBusy] = useState(false);
   const resetTimer = useRef(null);
   const restoreInputRef = useRef(null);
 
@@ -519,6 +526,65 @@ export function ManageModal({
                 <button type="submit" className="btn-secondary">Simpan PIN baru</button>
               </div>
             </form>
+
+            <div className="store-card">
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Cloud size={15} /> Sinkronisasi Cloud (Supabase)
+              </h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span className={`opt-badge ${cloudStatus === 'connected' ? 'ok' : 'warn'}`}>
+                  {cloudStatus === 'connected'
+                    ? 'Terhubung & Realtime'
+                    : cloudStatus === 'needs_schema'
+                      ? 'Perlu jalankan SQL schema'
+                      : cloudStatus === 'connecting'
+                        ? 'Menghubungkan...'
+                        : 'Mode lokal / offline'}
+                </span>
+              </div>
+              {cloudError ? (
+                <p className="hint" style={{ color: 'var(--amber)' }}>{cloudError}</p>
+              ) : (
+                <p className="hint">
+                  Perubahan menu, harga, stok habis, foto, dan transaksi otomatis tersinkron ke semua HP/tablet/laptop. Tetap jalan offline lewat cache lokal.
+                </p>
+              )}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={syncBusy}
+                  onClick={async () => {
+                    setSyncBusy(true);
+                    try {
+                      await onSyncNow?.();
+                    } finally {
+                      setSyncBusy(false);
+                    }
+                  }}
+                >
+                  <RefreshCw size={14} /> {syncBusy ? 'Menyinkron...' : 'Tarik / Sync sekarang'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={syncBusy}
+                  onClick={async () => {
+                    setSyncBusy(true);
+                    try {
+                      await onPushCloud?.();
+                      onToast('Semua data lokal berhasil dikirim ke Supabase');
+                    } catch (err) {
+                      onToast(err?.message || 'Gagal kirim ke Supabase — pastikan schema.sql sudah dijalankan');
+                    } finally {
+                      setSyncBusy(false);
+                    }
+                  }}
+                >
+                  <Upload size={14} /> Kirim data lokal ke Cloud
+                </button>
+              </div>
+            </div>
 
             <div className="store-card">
               <h3>Backup, Restore & Reset Data</h3>

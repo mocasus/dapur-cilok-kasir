@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Image as ImageIcon,
   Info,
   Printer,
   ReceiptText,
@@ -16,10 +17,10 @@ import {
   buildRawbtUrls,
   downloadRawEscposFile,
   formatPlainReceiptText,
-  launchRawbtUrl,
   rawbtSupported,
   subscribeBt
 } from '../utils/print';
+import { renderReceiptPngBlob } from '../utils/receiptImage';
 import { Modal } from './Modal';
 
 export function PrintModal({
@@ -42,7 +43,8 @@ export function PrintModal({
     browserName: 'Browser ini'
   });
   const [helpPanel, setHelpPanel] = useState(null); // 'bt' | 'rawbt' | null
-  const [rawbtBusy, setRawbtBusy] = useState(false);
+  const [rawbtLinks, setRawbtLinks] = useState({ directUrl: '', intentUrl: '', bytes: null });
+  const [pngBusy, setPngBusy] = useState(false);
 
   useEffect(() => {
     setMode(initialMode);
@@ -50,6 +52,22 @@ export function PrintModal({
   }, [initialMode, open]);
 
   useEffect(() => subscribeBt(setBtInfo), []);
+
+  // Pre-build rawbt: & intent: URLs so tapping <a href> preserves genuine user gesture on Huawei / Android!
+  useEffect(() => {
+    let active = true;
+    if (!open || !txn) return;
+    buildRawbtUrls(txn, mode, paper)
+      .then((res) => {
+        if (active) setRawbtLinks(res);
+      })
+      .catch(() => {
+        if (active) setRawbtLinks({ directUrl: '', intentUrl: '', bytes: null });
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, txn, mode, paper]);
 
   const rawbtOk = rawbtSupported();
   const paperLabel = paper === 'a4' ? 'A4' : `${paper}mm`;
@@ -63,34 +81,46 @@ export function PrintModal({
     onPrintBluetooth(mode);
   };
 
-  const handleRawbtClick = async (scheme = 'direct') => {
-    if (!txn) return;
-    if (!rawbtOk) {
-      setHelpPanel('rawbt');
-      return;
-    }
-    setRawbtBusy(true);
+  const handleExportPng = async (preferShare = true) => {
+    if (!txn || pngBusy) return;
+    setPngBusy(true);
     try {
-      const { directUrl, intentUrl } = await buildRawbtUrls(txn, mode, paper);
-      launchRawbtUrl(scheme === 'intent' ? intentUrl : directUrl);
-      setHelpPanel('rawbt');
-      onToast?.('Membuka RawBT... Kalau belum terbuka, coba tombol alternatif di bawah.');
+      const targetMode = mode === 'kitchen' ? 'kitchen' : 'customer';
+      const blob = await renderReceiptPngBlob(txn, targetMode, paper);
+      const filename = `struk-dapur-cilok-${String(txn.no || 0).padStart(3, '0')}-${targetMode}.png`;
+      const file = new File([blob], filename, { type: 'image/png' });
+
+      if (preferShare && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'Struk Dapur Cilok' });
+          return;
+        } catch {
+          // fallback to download below if cancelled or unsupported
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 600);
+      onToast?.('Gambar struk PNG tersimpan! Buka dari aplikasi printer (Thermer/Bluetooth Print/RawBT/Galeri).');
     } catch (err) {
-      onToast?.(err?.message || 'Gagal menyiapkan data cetak RawBT');
+      onToast?.(err?.message || 'Gagal membuat gambar struk.');
     } finally {
-      setRawbtBusy(false);
+      setPngBusy(false);
     }
   };
 
-  const handleDownloadBin = async () => {
-    if (!txn) return;
-    try {
-      const { bytes } = await buildRawbtUrls(txn, mode, paper);
-      downloadRawEscposFile(bytes, `struk-${String(txn.no || 0).padStart(3, '0')}-${mode}.bin`);
-      onToast?.('File cetak (.bin) diunduh. Buka lewat app printer / RawBT.');
-    } catch {
-      onToast?.('Gagal membuat file cetak.');
-    }
+  const handleDownloadBin = () => {
+    if (!rawbtLinks.bytes || !txn) return;
+    downloadRawEscposFile(rawbtLinks.bytes, `struk-${String(txn.no || 0).padStart(3, '0')}-${mode}.bin`);
+    onToast?.('File cetak (.bin) diunduh. Buka lewat app printer / RawBT.');
   };
 
   const handleCopyUrl = async () => {
@@ -110,7 +140,7 @@ export function PrintModal({
         await navigator.share({ title: `Struk Dapur Cilok #${String(txn.no || 0).padStart(3, '0')}`, text });
         return;
       } catch {
-        // user cancelled or share unavailable — fallback to clipboard
+        // fallback to clipboard
       }
     }
     const ok = await copyTextUniversal(text);
@@ -161,6 +191,26 @@ export function PrintModal({
         <button
           type="button"
           className="print-opt"
+          disabled={pngBusy}
+          onClick={() => handleExportPng(true)}
+        >
+          <span className="print-opt-ic"><ImageIcon size={19} /></span>
+          <span className="print-opt-copy">
+            <strong>
+              Gambar Struk (PNG) — Thermal
+              <span className="opt-badge ok">Semua HP/Tab</span>
+            </strong>
+            <span>
+              {pngBusy
+                ? 'Membuat gambar struk...'
+                : 'Simpan/bagikan PNG hitam-putih ke app printer Bluetooth (Thermer, FunPrint, WalkPrint, Bluetooth Print, RawBT).'}
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="print-opt"
           onClick={() => {
             onClose();
             onPrintBrowser(mode);
@@ -170,9 +220,9 @@ export function PrintModal({
           <span className="print-opt-copy">
             <strong>
               Dialog cetak browser
-              <span className="opt-badge ok">Paling stabil</span>
+              <span className="opt-badge">Wi-Fi / PDF</span>
             </strong>
-            <span>Printer thermal via driver, printer biasa, atau Simpan PDF.</span>
+            <span>Printer AirPrint / Wi-Fi / USB, atau Simpan sebagai PDF.</span>
           </span>
         </button>
 
@@ -210,15 +260,13 @@ export function PrintModal({
             </div>
             {btInfo.ios ? (
               <ul>
-                <li>Apple membatasi Web Bluetooth di <strong>semua browser iOS</strong> (termasuk Safari & Chrome iPhone).</li>
-                <li>Jika printer mendukung <strong>AirPrint / Wi-Fi / LAN</strong>, langsung pilih <strong>Dialog cetak browser</strong>.</li>
-                <li>Untuk printer thermal Bluetooth biasa di iPhone: ketuk <strong>Bagikan / salin teks struk</strong> (atau simpan PDF dari dialog cetak) lalu kirim ke aplikasi printer dari App Store (mis. Thermer / Bluetooth Print / Epson TM).</li>
+                <li>Apple membatasi Web Bluetooth di <strong>semua browser iOS</strong>.</li>
+                <li>Paling gampang: pakai <strong>Gambar Struk (PNG)</strong> di atas lalu bagikan ke aplikasi printer Bluetooth dari App Store (mis. <strong>Thermer</strong> / <strong>Bluetooth Print</strong> / <strong>Epson TM</strong>).</li>
               </ul>
             ) : (
               <ul>
-                <li>Web Bluetooth saat ini hanya berjalan di <strong>Google Chrome</strong> atau <strong>Microsoft Edge</strong> (bukan Huawei Browser / Safari / Firefox).</li>
-                <li>Pastikan printer thermal sudah menyala dan Bluetooth HP/tablet aktif.</li>
-                <li>Kalau di tablet Huawei belum ada Chrome, gunakan <strong>Dialog cetak browser</strong> atau aplikasi <strong>RawBT</strong> / printer bawaan.</li>
+                <li>Web Bluetooth hanya jalan di <strong>Google Chrome</strong> / <strong>Microsoft Edge</strong>.</li>
+                <li>Di tablet Huawei: paling mulus pakai <strong>Gambar Struk (PNG)</strong> di atas lalu cetak lewat aplikasi printer Bluetooth di AppGallery/Play Store (mis. <strong>Thermer</strong>, <strong>FunPrint</strong>, <strong>Bluetooth Print</strong>, atau <strong>RawBT</strong>).</li>
               </ul>
             )}
             <div className="print-help-actions">
@@ -227,52 +275,52 @@ export function PrintModal({
                   <Copy size={14} /> Salin tautan untuk Chrome
                 </button>
               )}
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ height: 34, fontSize: 12.5 }}
-                onClick={() => {
-                  onClose();
-                  onPrintBrowser(mode);
-                }}
-              >
-                <Printer size={14} /> Pakai cetak browser
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ height: 34, fontSize: 12.5 }}
-                onClick={handleShareOrCopyReceipt}
-              >
-                <Share2 size={14} /> Bagikan teks struk
+              <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={() => handleExportPng(false)}>
+                <Download size={14} /> Unduh PNG
               </button>
             </div>
           </div>
         )}
 
-        <button
-          type="button"
-          className={`print-opt ${!rawbtOk ? 'needs-help' : ''}`}
-          disabled={rawbtBusy}
-          onClick={() => handleRawbtClick('direct')}
-        >
-          <span className="print-opt-ic"><Smartphone size={19} /></span>
-          <span className="print-opt-copy">
-            <strong>
-              RawBT (Android / HarmonyOS)
-              <span className={`opt-badge ${rawbtOk ? '' : 'warn'}`}>
-                {rawbtOk ? 'Coba kirim' : btInfo.ios ? 'Bukan iOS' : 'Android'}
-              </span>
-            </strong>
-            <span>
-              {rawbtBusy
-                ? 'Menyiapkan data cetak...'
-                : btInfo.ios
-                  ? 'Tidak tersedia di iPhone. Pakai Dialog cetak browser atau Bagikan teks struk.'
-                  : 'Kirim perintah ESC/POS langsung ke aplikasi RawBT.'}
+        {rawbtOk && rawbtLinks.directUrl ? (
+          <a
+            href={rawbtLinks.directUrl}
+            className="print-opt"
+            style={{ textDecoration: 'none', color: 'inherit' }}
+            onClick={() => {
+              setHelpPanel('rawbt');
+              onToast?.('Membuka RawBT... Kalau belum terbuka, coba mode Intent atau Unduh PNG.');
+            }}
+          >
+            <span className="print-opt-ic"><Smartphone size={19} /></span>
+            <span className="print-opt-copy">
+              <strong>
+                RawBT (Android / HarmonyOS)
+                <span className="opt-badge">ESC/POS</span>
+              </strong>
+              <span>Tap langsung untuk mengirim perintah thermal ke aplikasi RawBT.</span>
             </span>
-          </span>
-        </button>
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="print-opt needs-help"
+            onClick={() => setHelpPanel((cur) => (cur === 'rawbt' ? null : 'rawbt'))}
+          >
+            <span className="print-opt-ic"><Smartphone size={19} /></span>
+            <span className="print-opt-copy">
+              <strong>
+                RawBT (Android / HarmonyOS)
+                <span className="opt-badge warn">{btInfo.ios ? 'Bukan iOS' : 'Siap'}</span>
+              </strong>
+              <span>
+                {btInfo.ios
+                  ? 'Tidak tersedia di iPhone. Gunakan Gambar Struk (PNG) di atas.'
+                  : 'Menyiapkan tautan RawBT...'}
+              </span>
+            </span>
+          </button>
+        )}
 
         {helpPanel === 'rawbt' && (
           <div className="print-help-box">
@@ -281,23 +329,31 @@ export function PrintModal({
             </div>
             {btInfo.ios ? (
               <ul>
-                <li>Aplikasi RawBT hanya ada untuk <strong>Android / HarmonyOS</strong>.</li>
-                <li>Di iPhone, gunakan <strong>Dialog cetak browser</strong> (AirPrint / simpan PDF) atau <strong>Bagikan / salin teks struk</strong> ke aplikasi printer App Store.</li>
+                <li>RawBT hanya untuk <strong>Android / HarmonyOS</strong>. Gunakan <strong>Gambar Struk (PNG)</strong> di atas untuk app printer iOS.</li>
               </ul>
             ) : (
               <ul>
-                <li>Pastikan aplikasi <strong>RawBT Print Service</strong> sudah terpasang & printer sudah dipilih di dalam RawBT.</li>
-                <li>Sebagian browser Huawei memblokir tautan otomatis — coba metode <strong>Intent</strong> atau unduh file cetak <code>.bin</code> di bawah.</li>
+                <li>Pastikan app <strong>RawBT Print Service</strong> terpasang & printer sudah dipilih di dalamnya.</li>
+                <li>Kalau browser Huawei memblokir link <code>rawbt:</code>, coba <strong>Mode Intent</strong>, <strong>Unduh .bin</strong>, atau pakai <strong>Gambar Struk (PNG)</strong> yang selalu jalan.</li>
               </ul>
             )}
             <div className="print-help-actions">
-              {!btInfo.ios && (
-                <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={() => handleRawbtClick('intent')}>
-                  <ExternalLink size={14} /> Coba mode Intent
+              {!btInfo.ios && rawbtLinks.intentUrl && (
+                <a
+                  href={rawbtLinks.intentUrl}
+                  className="btn-secondary"
+                  style={{ height: 34, fontSize: 12.5, textDecoration: 'none' }}
+                >
+                  <ExternalLink size={14} /> Mode Intent
+                </a>
+              )}
+              {rawbtLinks.bytes && (
+                <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={handleDownloadBin}>
+                  <Download size={14} /> Unduh .bin
                 </button>
               )}
-              <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={handleDownloadBin}>
-                <Download size={14} /> Unduh .bin
+              <button type="button" className="btn-secondary" style={{ height: 34, fontSize: 12.5 }} onClick={() => handleExportPng(false)}>
+                <ImageIcon size={14} /> Unduh PNG
               </button>
             </div>
           </div>
@@ -311,7 +367,7 @@ export function PrintModal({
           <span className="print-opt-ic"><Share2 size={19} /></span>
           <span className="print-opt-copy">
             <strong>Bagikan / salin teks struk</strong>
-            <span>Kirim struk ke WhatsApp atau app printer lain tanpa kabel.</span>
+            <span>Kirim teks struk ke WhatsApp atau app printer teks.</span>
           </span>
         </button>
       </div>

@@ -6,6 +6,7 @@ export function Topbar({
   storeName,
   session,
   heldCount,
+  cloudStatus,
   showInstall,
   onInstall,
   onOpenHeld,
@@ -20,13 +21,27 @@ export function Topbar({
     return () => clearInterval(id);
   }, []);
 
+  const cloudLabel =
+    cloudStatus === 'connected'
+      ? 'Cloud'
+      : cloudStatus === 'needs_schema'
+        ? 'Setup SQL'
+        : cloudStatus === 'connecting'
+          ? 'Sync...'
+          : 'Lokal';
+
   return (
     <header className="topbar">
       <div className="brand">
         <img className="brand-logo" src="/assets/logo-dapur-cilok.webp" alt="Dapur Cilok" />
         <div className="brand-text">
           <h1 className="brand-title">{storeName || 'Dapur Cilok'}</h1>
-          <p className="brand-sub">Kasir · {clock}</p>
+          <p className="brand-sub">
+            Kasir · {clock} ·{' '}
+            <span className={`cloud-dot-label ${cloudStatus === 'connected' ? 'on' : ''}`}>
+              {cloudLabel}
+            </span>
+          </p>
         </div>
       </div>
 

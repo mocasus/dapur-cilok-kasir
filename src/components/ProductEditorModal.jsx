@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { CATS } from '../data/defaults';
+import { uploadMenuPhotoToCloud } from '../utils/cloudSync';
 import { fmtNum, isProductCustomizable } from '../utils/format';
 import { CategoryIcon } from './Icons';
 import { Modal } from './Modal';
 
-function compressImageToDataUrl(file, maxDim = 320, quality = 0.78) {
+function compressImageToBlob(file, maxDim = 480, quality = 0.8) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Gagal membaca gambar'));
@@ -21,7 +22,14 @@ function compressImageToDataUrl(file, maxDim = 320, quality = 0.78) {
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/webp', quality));
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) return reject(new Error('Gagal mengompres gambar'));
+            resolve({ blob, dataUrl: canvas.toDataURL('image/webp', quality) });
+          },
+          'image/webp',
+          quality
+        );
       };
       img.src = reader.result;
     };
@@ -64,15 +72,21 @@ export function ProductEditorModal({ open, product, onClose, onSave }) {
     setError('');
   }, [open, product]);
 
+  const [uploading, setUploading] = useState(false);
+
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploading(true);
     try {
-      const dataUrl = await compressImageToDataUrl(file);
-      setImage(dataUrl);
+      const { blob, dataUrl } = await compressImageToBlob(file);
+      const cloudUrl = await uploadMenuPhotoToCloud(blob, file.name || 'menu.webp');
+      setImage(cloudUrl || dataUrl);
       setError('');
     } catch (err) {
       setError(err.message || 'Gagal memproses foto.');
+    } finally {
+      setUploading(false);
     }
     e.target.value = '';
   };
@@ -134,9 +148,9 @@ export function ProductEditorModal({ open, product, onClose, onSave }) {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <label className="btn-secondary" style={{ height: 34, padding: '0 10px', fontSize: 12.5, cursor: 'pointer' }}>
-                <ImagePlus size={14} /> Upload foto
-                <input type="file" accept="image/*" hidden onChange={handleFile} />
+              <label className="btn-secondary" style={{ height: 34, padding: '0 10px', fontSize: 12.5, cursor: 'pointer', opacity: uploading ? 0.6 : 1 }}>
+                <ImagePlus size={14} /> {uploading ? 'Mengunggah...' : 'Upload foto'}
+                <input type="file" accept="image/*" hidden disabled={uploading} onChange={handleFile} />
               </label>
               {image && (
                 <button

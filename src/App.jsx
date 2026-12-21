@@ -214,6 +214,7 @@ export function App() {
             storeName={state.store.name}
             session={session}
             heldCount={state.heldOrders.length}
+            cloudStatus={pos.cloudStatus}
             showInstall={showInstall}
             onInstall={handleInstallClick}
             onOpenHeld={() => setHeldOpen(true)}
@@ -355,6 +356,10 @@ export function App() {
         store={state.store}
         ownerPin={state.ownerPin}
         fullState={state}
+        cloudStatus={pos.cloudStatus}
+        cloudError={pos.cloudError}
+        onSyncNow={() => pos.syncFromCloud(true)}
+        onPushCloud={pos.forcePushCloud}
         onClose={() => setManageOpen(false)}
         onSaveProduct={pos.saveProduct}
         onDeleteProduct={pos.deleteProduct}

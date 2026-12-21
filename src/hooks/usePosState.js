@@ -8,13 +8,18 @@ import {
 } from '../utils/format';
 import { buildQrPayload } from '../utils/qr';
 import { applyPrintPageSize } from '../utils/print';
+import { cloudOps, pullOrSeedCloud, pushAllToCloud, subscribeRealtime } from '../utils/cloudSync';
 import { createDefaultState, storageAdapter } from '../utils/storage';
 
 export function usePosState() {
   const [state, setState] = useState(() => storageAdapter.load().state);
   const [session, setSession] = useState(null);
   const [toast, setToast] = useState(null);
+  const [cloudStatus, setCloudStatus] = useState('connecting');
+  const [cloudError, setCloudError] = useState('');
   const toastTimer = useRef(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const persist = useCallback((next) => {
     storageAdapter.save(next);
@@ -30,6 +35,108 @@ export function usePosState() {
     },
     [persist]
   );
+
+  // Pull & seed Supabase cloud on boot + subscribe Realtime
+  const syncFromCloud = useCallback(async (showFeedback = false) => {
+    setCloudStatus('connecting');
+    try {
+      const res = await pullOrSeedCloud(stateRef.current);
+      if (res.status === 'connected') {
+        setCloudStatus('connected');
+        setCloudError('');
+        updateState((prev) => ({
+          ...prev,
+          store: { ...prev.store, ...res.store },
+          ownerPin: res.ownerPin || prev.ownerPin,
+          products: res.products?.length ? res.products : prev.products,
+          txns: res.txns || prev.txns,
+          heldOrders: res.heldOrders || prev.heldOrders
+        }));
+        if (showFeedback) {
+          clearTimeout(toastTimer.current);
+          setToast({ id: uid('toast'), message: 'Data tersinkron dengan Supabase', action: null });
+          toastTimer.current = setTimeout(() => setToast(null), 2400);
+        }
+      } else {
+        setCloudStatus(res.status || 'offline');
+        setCloudError(res.error || '');
+      }
+    } catch (err) {
+      setCloudStatus('offline');
+      setCloudError(err?.message || 'Gagal terhubung ke cloud');
+    }
+  }, [updateState]);
+
+  const forcePushCloud = useCallback(async () => {
+    await pushAllToCloud(stateRef.current);
+    setCloudStatus('connected');
+    setCloudError('');
+  }, []);
+
+  // Only subscribe to Supabase Realtime once tables are confirmed connected!
+  useEffect(() => {
+    syncFromCloud(false);
+  }, [syncFromCloud]);
+
+  useEffect(() => {
+    if (cloudStatus !== 'connected') return;
+    const unsub = subscribeRealtime({
+      onStore: (data) => {
+        if (!data) return;
+        updateState((prev) => ({
+          ...prev,
+          store: { ...prev.store, ...data.store },
+          ownerPin: data.ownerPin || prev.ownerPin
+        }));
+      },
+      onProduct: (eventType, product, oldId) => {
+        updateState((prev) => {
+          if (eventType === 'DELETE' && oldId) {
+            return { ...prev, products: prev.products.filter((p) => p.id !== oldId) };
+          }
+          if (!product) return prev;
+          const exists = prev.products.some((p) => p.id === product.id);
+          return {
+            ...prev,
+            products: exists
+              ? prev.products.map((p) => (p.id === product.id ? product : p))
+              : [...prev.products, product]
+          };
+        });
+      },
+      onTxn: (eventType, txn, oldId) => {
+        updateState((prev) => {
+          if (eventType === 'DELETE' && oldId) {
+            return { ...prev, txns: prev.txns.filter((t) => t.id !== oldId) };
+          }
+          if (!txn) return prev;
+          const exists = prev.txns.some((t) => t.id === txn.id);
+          return {
+            ...prev,
+            txns: exists
+              ? prev.txns.map((t) => (t.id === txn.id ? txn : t))
+              : [...prev.txns, txn]
+          };
+        });
+      },
+      onHeld: (eventType, held, oldId) => {
+        updateState((prev) => {
+          if (eventType === 'DELETE' && oldId) {
+            return { ...prev, heldOrders: prev.heldOrders.filter((h) => h.id !== oldId) };
+          }
+          if (!held) return prev;
+          const exists = prev.heldOrders.some((h) => h.id === held.id);
+          return {
+            ...prev,
+            heldOrders: exists
+              ? prev.heldOrders.map((h) => (h.id === held.id ? held : h))
+              : [held, ...prev.heldOrders]
+          };
+        });
+      }
+    });
+    return () => unsub();
+  }, [cloudStatus, updateState]);
 
   useEffect(() => {
     document.documentElement.dataset.paper = state.store.paper || '58';
@@ -102,12 +209,16 @@ export function usePosState() {
 
   const startSession = useCallback(
     (name, role, newPin = null) => {
-      updateState((prev) => ({
-        ...prev,
-        ownerPin: newPin ? newPin : prev.ownerPin,
-        lastCashier: name,
-        lastRole: role
-      }));
+      updateState((prev) => {
+        const next = {
+          ...prev,
+          ownerPin: newPin ? newPin : prev.ownerPin,
+          lastCashier: name,
+          lastRole: role
+        };
+        if (newPin) cloudOps.saveStore(next.store, newPin).catch(() => {});
+        return next;
+      });
       setSession({ name, role, startAt: Date.now() });
       showToast(`Sesi dimulai: ${name}`);
     },
@@ -269,6 +380,7 @@ export function usePosState() {
       discount: 0,
       customerName: ''
     }));
+    cloudOps.upsertHeld(created).catch(() => {});
     showToast(`Antrian #${String(created.no).padStart(3, '0')} disimpan`);
     return created;
   }, [state, cartSummary, updateState, session, showToast]);
@@ -340,6 +452,7 @@ export function usePosState() {
         ...prev,
         heldOrders: prev.heldOrders.filter((h) => h.id !== holdId)
       }));
+      cloudOps.deleteHeld(holdId).catch(() => {});
       showToast('Antrian dihapus');
     },
     [updateState, showToast]
@@ -401,6 +514,7 @@ export function usePosState() {
         customerName: ''
       }));
 
+      cloudOps.upsertTxn(createdTxn).catch(() => {});
       return createdTxn;
     },
     [state, cartSummary, session, updateState]
@@ -408,48 +522,49 @@ export function usePosState() {
 
   const toggleSoldOut = useCallback(
     (productId) => {
-      let nextLabel = '';
+      const target = stateRef.current.products.find((p) => p.id === productId);
+      if (!target) return;
+      const updated = { ...target, soldOut: !target.soldOut };
+      const idx = stateRef.current.products.findIndex((p) => p.id === productId);
       updateState((prev) => ({
         ...prev,
-        products: prev.products.map((p) => {
-          if (p.id !== productId) return p;
-          const soldOut = !p.soldOut;
-          nextLabel = `${p.name} ditandai ${soldOut ? 'habis' : 'tersedia'}`;
-          return { ...p, soldOut };
-        })
+        products: prev.products.map((p) => (p.id === productId ? updated : p))
       }));
-      if (nextLabel) showToast(nextLabel);
+      cloudOps.upsertProduct(updated, Math.max(0, idx)).catch(() => {});
+      showToast(`${target.name} ditandai ${updated.soldOut ? 'habis' : 'tersedia'}`);
     },
     [updateState, showToast]
   );
 
   const saveProduct = useCallback(
     (productData, editingId = null) => {
-      updateState((prev) => {
-        if (editingId) {
-          return {
-            ...prev,
-            products: prev.products.map((p) =>
-              p.id === editingId ? { ...p, ...productData } : p
-            )
-          };
-        }
-        return {
+      const products = stateRef.current.products;
+      if (editingId) {
+        const idx = products.findIndex((p) => p.id === editingId);
+        const existing = products[idx];
+        const merged = { ...existing, ...productData };
+        updateState((prev) => ({
           ...prev,
-          products: [
-            ...prev.products,
-            {
-              id: uid('p'),
-              soldOut: false,
-              image: '',
-              bestSeller: false,
-              customizable: false,
-              ...productData
-            }
-          ]
+          products: prev.products.map((p) => (p.id === editingId ? merged : p))
+        }));
+        cloudOps.upsertProduct(merged, Math.max(0, idx)).catch(() => {});
+        showToast('Perubahan menu disimpan');
+      } else {
+        const created = {
+          id: uid('p'),
+          soldOut: false,
+          image: '',
+          bestSeller: false,
+          customizable: false,
+          ...productData
         };
-      });
-      showToast(editingId ? 'Perubahan menu disimpan' : `Menu "${productData.name}" ditambahkan`);
+        updateState((prev) => ({
+          ...prev,
+          products: [...prev.products, created]
+        }));
+        cloudOps.upsertProduct(created, products.length).catch(() => {});
+        showToast(`Menu "${productData.name}" ditambahkan`);
+      }
     },
     [updateState, showToast]
   );
@@ -466,6 +581,7 @@ export function usePosState() {
           cartLines: prev.cartLines.filter((l) => l.productId !== productId)
         };
         persist(next);
+        cloudOps.deleteProduct(productId).catch(() => {});
         showToast(`"${removed.name}" dihapus`, {
           label: 'Urungkan',
           onClick: () => {
@@ -475,6 +591,7 @@ export function usePosState() {
               arr.splice(Math.min(idx, arr.length), 0, removed);
               return { ...cur, products: arr };
             });
+            cloudOps.upsertProduct(removed, idx).catch(() => {});
           }
         });
         return next;
@@ -485,7 +602,9 @@ export function usePosState() {
 
   const saveStore = useCallback(
     (storePatch) => {
-      updateState((prev) => ({ ...prev, store: { ...prev.store, ...storePatch } }));
+      const merged = { ...stateRef.current.store, ...storePatch };
+      updateState((prev) => ({ ...prev, store: merged }));
+      cloudOps.saveStore(merged, stateRef.current.ownerPin).catch(() => {});
       showToast('Pengaturan toko disimpan');
     },
     [updateState, showToast]
@@ -494,6 +613,7 @@ export function usePosState() {
   const changeOwnerPin = useCallback(
     (newPin) => {
       updateState((prev) => ({ ...prev, ownerPin: newPin }));
+      cloudOps.saveStore(stateRef.current.store, newPin).catch(() => {});
       showToast('PIN owner berhasil diperbarui');
     },
     [updateState, showToast]
@@ -501,20 +621,21 @@ export function usePosState() {
 
   const voidTransaction = useCallback(
     (txnId, reason) => {
+      const existing = stateRef.current.txns.find((t) => t.id === txnId);
+      const updated = existing
+        ? {
+            ...existing,
+            voided: true,
+            voidReason: reason.trim() || 'Dibatalkan owner',
+            voidAt: Date.now(),
+            voidBy: session?.name || 'Owner'
+          }
+        : null;
       updateState((prev) => ({
         ...prev,
-        txns: prev.txns.map((t) =>
-          t.id === txnId
-            ? {
-                ...t,
-                voided: true,
-                voidReason: reason.trim() || 'Dibatalkan owner',
-                voidAt: Date.now(),
-                voidBy: session?.name || 'Owner'
-              }
-            : t
-        )
+        txns: prev.txns.map((t) => (t.id === txnId && updated ? updated : t))
       }));
+      if (updated) cloudOps.upsertTxn(updated).catch(() => {});
       showToast('Transaksi ditandai VOID');
     },
     [updateState, session, showToast]
@@ -537,6 +658,10 @@ export function usePosState() {
     state,
     session,
     toast,
+    cloudStatus,
+    cloudError,
+    syncFromCloud,
+    forcePushCloud,
     dismissToast,
     showToast,
     productMap,
