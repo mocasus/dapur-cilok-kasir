@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-const IOS_SHEET_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const IOS_SHEET_EASE = 'var(--ease-drawer)';
 const SNAP_BACK_MS = 380;
 const DISMISS_MS = 280;
 

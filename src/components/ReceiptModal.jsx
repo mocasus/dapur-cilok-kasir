@@ -105,6 +105,12 @@ export function ReceiptModal({
         </div>
       )}
 
+      {!fromHistory && !txn.voided && (
+        <div className="rcpt-done-pill">
+          <CheckCircle2 size={14} /> Pembayaran diterima
+        </div>
+      )}
+
       <div className="seg seg-brand" role="tablist" aria-label="Jenis struk">
         <button
           type="button"

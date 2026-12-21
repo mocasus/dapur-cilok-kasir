@@ -57,8 +57,10 @@
   --shadow-lg: 0 24px 60px rgba(31, 23, 19, 0.2), 0 6px 18px rgba(31, 23, 19, 0.08);
   --shadow-brand: 0 6px 16px rgba(200, 50, 20, 0.24);
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring: cubic-bezier(0.34, 1.24, 0.64, 1);
 
   --display: 'Plus Jakarta Sans', 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --sans: 'Geist', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -196,28 +198,6 @@ kbd {
   100% { transform: scale(1); }
 }
 
-@keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes toastInMobile {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 10px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-}
-
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -230,9 +210,49 @@ kbd {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .modal,
+  .mobile-bar,
+  .cart-item,
+  .print-help-box,
+  .toast,
+  .rcpt-done-pill {
+    animation-name: fadeIn !important;
+    animation-duration: 160ms !important;
+    animation-timing-function: ease !important;
+  }
+
+  .top-badge,
+  .badge-qty {
+    animation: none !important;
+  }
+
+  .cart,
+  .modal {
+    transition-property: opacity !important;
+    transition-duration: 160ms !important;
+    transition-timing-function: ease !important;
+  }
+
+  .product-card,
+  .btn-primary,
+  .btn-secondary,
+  .btn-pay,
+  .btn-hold,
+  .btn-top,
+  .session-pill,
+  .level-btn {
+    transition-property: background-color, border-color, color, opacity, box-shadow !important;
+    transition-duration: 140ms !important;
+  }
+
+  .spin {
+    animation: spin 1.6s linear infinite !important;
+  }
+
+  .toast-progress {
+    animation-duration: 1ms !important;
   }
 }

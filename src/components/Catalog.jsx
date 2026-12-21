@@ -161,11 +161,10 @@ export function Catalog({
         </div>
       ) : (
         <div className="product-grid">
-          {filtered.map((p, idx) => {
+          {filtered.map((p) => {
             const meta = CATEGORY_META[p.cat] || CATEGORY_META.Lainnya;
             const qty = productQtyMap.get(p.id) || 0;
             const custom = isProductCustomizable(p);
-            const delay = Math.min(idx * 14, 180);
 
             return (
               <button
@@ -175,8 +174,7 @@ export function Catalog({
                 style={{
                   '--cat-bg': meta.bg,
                   '--cat-border': meta.border,
-                  '--cat-color': meta.color,
-                  animationDelay: `${delay}ms`
+                  '--cat-color': meta.color
                 }}
                 disabled={!stockMode && p.soldOut}
                 onClick={() => {

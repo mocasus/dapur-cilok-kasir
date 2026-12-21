@@ -58,7 +58,6 @@ export function Toast({ toast, onDismiss }) {
 
   return (
     <div
-      key={toast.id}
       ref={toastRef}
       className={`toast toast-${tone}`}
       role={tone === 'error' ? 'alert' : 'status'}
@@ -96,6 +95,7 @@ export function Toast({ toast, onDismiss }) {
       </button>
 
       <span
+        key={toast.id}
         className="toast-progress"
         style={{ animationDuration: `${durationMs}ms` }}
         aria-hidden="true"

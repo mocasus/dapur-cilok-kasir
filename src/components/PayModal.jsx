@@ -169,16 +169,7 @@ export function PayModal({ open, total, itemCount, onClose, onConfirm, onShowCus
           onClick={() => setZoomOpen(false)}
         >
           <div
-            style={{
-              background: '#fff',
-              borderRadius: 20,
-              padding: 18,
-              maxWidth: 380,
-              width: '92vw',
-              textAlign: 'center',
-              position: 'relative',
-              animation: 'dialogIn 0.2s var(--ease-out)'
-            }}
+            className="qris-zoom-card"
             onClick={(e) => e.stopPropagation()}
           >
             <button

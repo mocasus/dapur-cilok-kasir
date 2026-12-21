@@ -96,17 +96,21 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.5.1
+          name: Kasir Dapur Cilok APK v2.5.2
           body: |
-            <!-- version:2.5.1+13 -->
-            File APK **Kasir Dapur Cilok v2.5.1** (Release Signed — update langsung via In-App OTA dari v2.4.0+!).
+            <!-- version:2.5.2+14 -->
+            File APK **Kasir Dapur Cilok v2.5.2** (Release Signed — update langsung via In-App OTA dari v2.4.0+!).
 
-            ### Yang Baru di v2.5.1
-            - **Ikon APK baru (struk kasir minimalis datar)**: ikon struk thermal merah-oranye Dapur Cilok di atas latar krem bersih `#FAF6F1` — simpel, tajam, dan langsung terlihat sebagai aplikasi kasir!
+            ### Yang Baru di v2.5.2 (Polish Animasi & Performa Sentuh)
+            - **Katalog lebih instan**: hapus stagger delay `cardIn` saat pindah kategori atau ketik pencarian
+            - **Toast lebih mulus (interruptible)**: tap menu cepat tidak lagi me-restart animasi toast dari nol
+            - **Hapus semua `transition: all`** di 9 komponen interaktif agar lebih ringan di tablet Android
+            - **Mobile sheet & hover ramah layar sentuh**: sheet bottom bisa langsung ditangkap mid-open (`@starting-style`) dan hover lengket di-gate untuk mouse saja
+            - **Aksesibilitas `prefers-reduced-motion`**: tetap menampilkan fade opacity & indikator loading `.spin` tanpa gerakan posisi berlebihan
+            - **Polish tambahan**: `.scrim` drawer sinkron `--ease-drawer`, transisi halus QRIS di Layar Pelanggan, dan badge `Pembayaran diterima` di struk
 
             ### Catatan Update
-            - Pengguna **v2.4.0 / v2.5.0**: cukup ketuk **Update** langsung di dalam app!
-            - Pengguna **v2.2.1 – v2.3.2**: unduh APK di bawah dan langsung timpa tanpa uninstall.
+            - Pengguna **v2.4.0 – v2.5.1**: cukup ketuk **Update** langsung di dalam app!
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:
