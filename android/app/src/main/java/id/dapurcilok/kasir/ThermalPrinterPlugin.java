@@ -5,6 +5,11 @@ import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothGatt;
+import android.bluetooth.BluetoothGattCallback;
+import android.bluetooth.BluetoothGattCharacteristic;
+import android.bluetooth.BluetoothGattService;
+import android.bluetooth.BluetoothProfile;
 import android.bluetooth.BluetoothSocket;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -40,12 +45,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 @CapacitorPlugin(
     name = "ThermalPrinter",
@@ -67,11 +74,34 @@ public class ThermalPrinterPlugin extends Plugin {
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
     private static final long CONNECT_TIMEOUT_MS = 6500L;
+    private static final long BLE_CONNECT_TIMEOUT_MS = 9000L;
     private static final long DISCOVERY_SETTLE_MS = 300L;
     private static final long RETRY_SETTLE_MS = 450L;
     private static final int WRITE_CHUNK_SIZE = 256;
     private static final long WRITE_CHUNK_DELAY_MS = 20L;
     private static final long POST_WRITE_FLUSH_WAIT_MS = 180L;
+
+    // Common thermal printer BLE GATT service & characteristic UUIDs (RPP02N, MPT-II, Xprinter, etc.)
+    private static final String[] BLE_PRINT_SERVICES = {
+        "000018f0-0000-1000-8000-00805f9b34fb",
+        "0000ff00-0000-1000-8000-00805f9b34fb",
+        "0000ffe0-0000-1000-8000-00805f9b34fb",
+        "0000fff0-0000-1000-8000-00805f9b34fb",
+        "0000ae30-0000-1000-8000-00805f9b34fb",
+        "0000fee7-0000-1000-8000-00805f9b34fb",
+        "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+        "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+        "e7810a71-73ae-499d-8c15-faa9aef0c3f2"
+    };
+    private static final String[] BLE_PREF_CHARS = {
+        "00002af1-0000-1000-8000-00805f9b34fb",
+        "0000ff02-0000-1000-8000-00805f9b34fb",
+        "0000ffe1-0000-1000-8000-00805f9b34fb",
+        "0000fff2-0000-1000-8000-00805f9b34fb",
+        "0000ae01-0000-1000-8000-00805f9b34fb",
+        "49535343-8841-43f4-a8d4-ecbe34729bb3",
+        "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
+    };
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ScheduledExecutorService timeoutScheduler = Executors.newSingleThreadScheduledExecutor();
@@ -79,6 +109,9 @@ public class ThermalPrinterPlugin extends Plugin {
 
     private BluetoothSocket activeSocket = null;
     private OutputStream activeOut = null;
+    private BluetoothGatt activeGatt = null;
+    private BluetoothGattCharacteristic activeGattChar = null;
+    private int activeGattMtu = 23;
     private String activeAddress = null;
     private String activeName = null;
     private String activeMethod = null;
@@ -168,10 +201,16 @@ public class ThermalPrinterPlugin extends Plugin {
         return arr;
     }
 
+    private boolean isActiveConnectionAliveLocked() {
+        boolean sppAlive = activeSocket != null && activeSocket.isConnected() && activeOut != null;
+        boolean bleAlive = activeGatt != null && activeGattChar != null;
+        return sppAlive || bleAlive;
+    }
+
     private JSObject buildStatusObject() {
         JSObject ret = new JSObject();
         synchronized (connectionLock) {
-            boolean actuallyConnected = activeSocket != null && activeSocket.isConnected() && activeOut != null;
+            boolean actuallyConnected = isActiveConnectionAliveLocked();
             if (!actuallyConnected && "connected".equals(connectionState)) {
                 connectionState = "disconnected";
             }
@@ -288,6 +327,7 @@ public class ThermalPrinterPlugin extends Plugin {
         emitStatusChange();
     }
 
+    @SuppressLint("MissingPermission")
     private void closeActiveConnectionLocked(String errCode, String errMsg) {
         if (activeOut != null) {
             try {
@@ -303,6 +343,19 @@ public class ThermalPrinterPlugin extends Plugin {
             }
             activeSocket = null;
         }
+        if (activeGatt != null) {
+            try {
+                activeGatt.disconnect();
+            } catch (Exception ignored) {
+            }
+            try {
+                activeGatt.close();
+            } catch (Exception ignored) {
+            }
+            activeGatt = null;
+        }
+        activeGattChar = null;
+        activeGattMtu = 23;
         activeMethod = null;
         connectionState = errCode == null || errCode.isEmpty() ? "disconnected" : "error";
         lastErrorCode = errCode != null ? errCode : "";
@@ -364,7 +417,7 @@ public class ThermalPrinterPlugin extends Plugin {
         boolean currentConnected;
         synchronized (connectionLock) {
             currentAddr = activeAddress;
-            currentConnected = activeSocket != null && activeSocket.isConnected() && activeOut != null;
+            currentConnected = isActiveConnectionAliveLocked();
         }
 
         if (bonded != null) {
@@ -535,13 +588,49 @@ public class ThermalPrinterPlugin extends Plugin {
         });
     }
 
+    @SuppressLint("MissingPermission")
     private void writeBytesSafely(byte[] data) throws IOException {
         OutputStream out;
         BluetoothSocket socket;
+        BluetoothGatt gatt;
+        BluetoothGattCharacteristic gattChar;
+        int mtu;
         synchronized (connectionLock) {
             out = activeOut;
             socket = activeSocket;
+            gatt = activeGatt;
+            gattChar = activeGattChar;
+            mtu = activeGattMtu;
         }
+
+        if (gatt != null && gattChar != null) {
+            int maxChunk = Math.max(20, Math.min(180, mtu - 3));
+            int props = gattChar.getProperties();
+            int writeType = (props & BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
+                ? BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                : BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;
+            appendLog("Mengirim via BLE GATT " + data.length + " byte (chunk " + maxChunk + " byte)...");
+            for (int i = 0; i < data.length; i += maxChunk) {
+                int len = Math.min(maxChunk, data.length - i);
+                byte[] chunk = new byte[len];
+                System.arraycopy(data, i, chunk, 0, len);
+                boolean ok;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ok = gatt.writeCharacteristic(gattChar, chunk, writeType) == 0;
+                } else {
+                    gattChar.setWriteType(writeType);
+                    gattChar.setValue(chunk);
+                    ok = gatt.writeCharacteristic(gattChar);
+                }
+                if (!ok) {
+                    throw new IOException("BLE writeCharacteristic gagal pada offset " + i);
+                }
+                sleepQuietly(writeType == BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE ? 24L : 45L);
+            }
+            sleepQuietly(POST_WRITE_FLUSH_WAIT_MS);
+            return;
+        }
+
         if (socket == null || !socket.isConnected() || out == null) {
             throw new IOException("Socket tidak aktif.");
         }
@@ -574,15 +663,13 @@ public class ThermalPrinterPlugin extends Plugin {
         boolean closedOld = false;
         synchronized (connectionLock) {
             if (!forceReconnect
-                && activeSocket != null
-                && activeSocket.isConnected()
-                && activeOut != null
+                && isActiveConnectionAliveLocked()
                 && mac.equalsIgnoreCase(activeAddress)) {
-                appendLog("Menggunakan kembali socket aktif ke " + activeName + " (" + activeMethod + ").");
+                appendLog("Menggunakan kembali koneksi aktif ke " + activeName + " (" + activeMethod + ").");
                 return new ConnectResult(activeAddress, activeName, activeMethod);
             }
-            if (activeSocket != null) {
-                appendLog("Menutup socket lama sebelum membuat koneksi baru...");
+            if (activeSocket != null || activeGatt != null) {
+                appendLog("Menutup koneksi lama sebelum membuat koneksi baru...");
                 closeActiveConnectionLocked("", "");
                 closedOld = true;
             }
@@ -631,10 +718,14 @@ public class ThermalPrinterPlugin extends Plugin {
         }
 
         if (devType == BluetoothDevice.DEVICE_TYPE_LE) {
-            String msg = "Perangkat " + devName + " terdeteksi sebagai BLE-only (bukan Bluetooth Classic SPP). Coba hapus pairing lalu pair mode Classic (biasanya muncul sebagai dua perangkat).";
-            appendLog(msg);
-            closeActiveConnection("BLE_ONLY_DEVICE", msg);
-            throw new PrinterException("BLE_ONLY_DEVICE", msg);
+            appendLog("Perangkat BLE terdeteksi — langsung mencoba koneksi BLE GATT...");
+            try {
+                return connectBleGatt(device, mac, devName);
+            } catch (PrinterException bleErr) {
+                appendLog("BLE GATT gagal: " + bleErr.getMessage());
+                closeActiveConnection(bleErr.code, bleErr.getMessage());
+                throw bleErr;
+            }
         }
 
         // Cancel active discovery cleanly (requires BLUETOOTH_SCAN on Android 12+)
@@ -648,6 +739,17 @@ public class ThermalPrinterPlugin extends Plugin {
             }
         } catch (SecurityException e) {
             appendLog("BLUETOOTH_SCAN tidak diberikan, melewati cancelDiscovery.");
+        }
+
+        String preferred = getPreferredStrategy(mac);
+        if ("ble_gatt".equals(preferred)) {
+            appendLog("Mencoba strategi pemenang sebelumnya: BLE GATT...");
+            try {
+                return connectBleGatt(device, mac, devName);
+            } catch (PrinterException bleErr) {
+                appendLog("BLE GATT gagal, mencoba Classic RFCOMM...");
+                clearPreferredStrategy(mac);
+            }
         }
 
         List<ConnectStrategy> strategies = buildStrategies(mac, sdpUuids);
@@ -689,6 +791,8 @@ public class ThermalPrinterPlugin extends Plugin {
                 synchronized (connectionLock) {
                     activeSocket = candidate;
                     activeOut = out;
+                    activeGatt = null;
+                    activeGattChar = null;
                     activeAddress = mac;
                     activeName = devName;
                     activeMethod = st.label;
@@ -718,21 +822,169 @@ public class ThermalPrinterPlugin extends Plugin {
             }
         }
 
+        // Last automatic fallback: try native BLE GATT (works for dual-mode RPP02N batches!)
+        appendLog("Classic RFCOMM gagal, mencoba fallback otomatis BLE GATT...");
+        try {
+            return connectBleGatt(device, mac, devName);
+        } catch (PrinterException bleErr) {
+            appendLog("Fallback BLE GATT gagal: " + bleErr.getMessage());
+            failureSummaries.add("ble_gatt: " + bleErr.getMessage());
+        }
+
         // All strategies exhausted
         clearPreferredStrategy(mac);
-        String joined = String.join(" | ", failureSummaries);
         String errCode = sawTimeout ? "SOCKET_TIMEOUT" : "SOCKET_CLOSED";
-        String userMessage;
-        if (sawTimeout) {
-            userMessage = "Koneksi RFCOMM ke " + devName + " timeout setelah " + strategies.size()
-                + " metode (insecure/secure SPP & channel 1–2). Pastikan printer tidak sedang terkoneksi ke app lain (RawBT/Thermer/HP lain) dan jarak dekat.";
-        } else {
-            userMessage = "Socket RFCOMM ditolak/tertutup oleh " + devName + " (" + joined
-                + "). Kemungkinan printer sedang dipegang app lain (RawBT/Thermer), atau perlu restart printer (matikan 5 detik lalu nyalakan ulang).";
-        }
-        appendLog("SEMUA metode gagal: " + errCode);
+        String userMessage = "Belum bisa terhubung ke " + devName
+            + ". Coba matikan printer 5 detik lalu nyalakan lagi, tutup app printer lain (RawBT/Thermer), lalu tekan Sambungkan.";
+        appendLog("SEMUA metode (RFCOMM & BLE) gagal: " + errCode + " | " + String.join(" | ", failureSummaries));
         closeActiveConnection(errCode, userMessage);
         throw new PrinterException(errCode, userMessage);
+    }
+
+    @SuppressLint("MissingPermission")
+    private ConnectResult connectBleGatt(BluetoothDevice device, String mac, String devName) throws PrinterException {
+        CountDownLatch readyLatch = new CountDownLatch(1);
+        AtomicReference<BluetoothGattCharacteristic> foundChar = new AtomicReference<>(null);
+        AtomicReference<String> bleError = new AtomicReference<>(null);
+        AtomicReference<Integer> negotiatedMtu = new AtomicReference<>(23);
+        AtomicReference<BluetoothGatt> gattRef = new AtomicReference<>(null);
+
+        BluetoothGattCallback cb = new BluetoothGattCallback() {
+            @Override
+            public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
+                if (status != BluetoothGatt.GATT_SUCCESS && newState != BluetoothProfile.STATE_CONNECTED) {
+                    bleError.compareAndSet(null, "GATT status " + status);
+                    readyLatch.countDown();
+                    return;
+                }
+                if (newState == BluetoothProfile.STATE_CONNECTED) {
+                    appendLog("BLE GATT connected, meminta MTU & discover services...");
+                    try {
+                        gatt.requestMtu(247);
+                    } catch (Exception ignored) {
+                    }
+                    try {
+                        gatt.discoverServices();
+                    } catch (Exception e) {
+                        bleError.compareAndSet(null, "discoverServices gagal: " + safeMsg(e));
+                        readyLatch.countDown();
+                    }
+                } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                    synchronized (connectionLock) {
+                        if (activeGatt == gatt) {
+                            appendLog("BLE GATT terputus dari " + mac);
+                            closeActiveConnectionLocked("SOCKET_DISCONNECTED", "Koneksi printer terputus.");
+                            emitStatusChange();
+                        }
+                    }
+                    bleError.compareAndSet(null, "BLE terputus");
+                    readyLatch.countDown();
+                }
+            }
+
+            @Override
+            public void onMtuChanged(BluetoothGatt gatt, int mtu, int status) {
+                if (status == BluetoothGatt.GATT_SUCCESS && mtu >= 23) {
+                    negotiatedMtu.set(mtu);
+                    appendLog("BLE MTU: " + mtu);
+                }
+            }
+
+            @Override
+            public void onServicesDiscovered(BluetoothGatt gatt, int status) {
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    bleError.compareAndSet(null, "Services discovery gagal (" + status + ")");
+                    readyLatch.countDown();
+                    return;
+                }
+                BluetoothGattCharacteristic chosen = pickBlePrintCharacteristic(gatt.getServices());
+                if (chosen == null) {
+                    bleError.compareAndSet(null, "Tidak menemukan karakteristik cetak BLE");
+                } else {
+                    foundChar.set(chosen);
+                }
+                readyLatch.countDown();
+            }
+        };
+
+        BluetoothGatt gatt;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                gatt = device.connectGatt(getContext(), false, cb, BluetoothDevice.TRANSPORT_LE);
+            } else {
+                gatt = device.connectGatt(getContext(), false, cb);
+            }
+        } catch (Exception e) {
+            throw new PrinterException("BLE_FAILED", "Gagal memulai koneksi BLE: " + safeMsg(e));
+        }
+
+        if (gatt == null) {
+            throw new PrinterException("BLE_FAILED", "connectGatt mengembalikan null.");
+        }
+        gattRef.set(gatt);
+
+        boolean finished;
+        try {
+            finished = readyLatch.await(BLE_CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            finished = false;
+            Thread.currentThread().interrupt();
+        }
+
+        BluetoothGattCharacteristic ch = foundChar.get();
+        if (!finished || ch == null) {
+            try { gatt.disconnect(); } catch (Exception ignored) {}
+            try { gatt.close(); } catch (Exception ignored) {}
+            String why = !finished ? "timeout" : (bleError.get() != null ? bleError.get() : "karakteristik tidak cocok");
+            throw new PrinterException("BLE_FAILED", why);
+        }
+
+        synchronized (connectionLock) {
+            activeSocket = null;
+            activeOut = null;
+            activeGatt = gatt;
+            activeGattChar = ch;
+            activeGattMtu = negotiatedMtu.get();
+            activeAddress = mac;
+            activeName = devName;
+            activeMethod = "BLE GATT";
+            connectionState = "connected";
+            lastErrorCode = "";
+            lastErrorMessage = "";
+        }
+        savePreferredStrategy(mac, "ble_gatt");
+        appendLog("BERHASIL terhubung ke " + devName + " via BLE GATT (" + ch.getUuid().toString().substring(0, 8) + ")");
+        emitStatusChange();
+        return new ConnectResult(mac, devName, "BLE GATT");
+    }
+
+    private BluetoothGattCharacteristic pickBlePrintCharacteristic(List<BluetoothGattService> services) {
+        if (services == null) return null;
+        List<BluetoothGattCharacteristic> writable = new ArrayList<>();
+        // First pass: check known thermal printer services
+        for (BluetoothGattService svc : services) {
+            String sUuid = svc.getUuid() != null ? svc.getUuid().toString().toLowerCase() : "";
+            boolean knownSvc = false;
+            for (String target : BLE_PRINT_SERVICES) {
+                if (target.equalsIgnoreCase(sUuid)) {
+                    knownSvc = true;
+                    break;
+                }
+            }
+            for (BluetoothGattCharacteristic ch : svc.getCharacteristics()) {
+                int props = ch.getProperties();
+                boolean canWrite = (props & (BluetoothGattCharacteristic.PROPERTY_WRITE
+                    | BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE)) != 0;
+                if (!canWrite) continue;
+                String cUuid = ch.getUuid() != null ? ch.getUuid().toString().toLowerCase() : "";
+                for (String pref : BLE_PREF_CHARS) {
+                    if (pref.equalsIgnoreCase(cUuid)) return ch;
+                }
+                if (knownSvc) return ch;
+                writable.add(ch);
+            }
+        }
+        return writable.isEmpty() ? null : writable.get(0);
     }
 
     private List<ConnectStrategy> buildStrategies(String mac, ParcelUuid[] sdpUuids) {

@@ -96,17 +96,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.2.3
+          name: Kasir Dapur Cilok APK v2.3.0
           body: |
-            <!-- version:2.2.3+7 -->
-            File APK **Kasir Dapur Cilok v2.2.3** (Release Signed — bisa langsung timpa v2.2.1/v2.2.2 tanpa uninstall!).
+            <!-- version:2.3.0+8 -->
+            File APK **Kasir Dapur Cilok v2.3.0** (Release Signed — bisa langsung timpa v2.2.x tanpa uninstall!).
 
-            ### Yang Baru di v2.2.3
-            - **Ikon APK & Splash Screen Dapur Cilok baru**: mengganti ikon bawaan biru Capacitor dengan logo resmi **Dapur Cilok** di seluruh resolusi Android (`mdpi`–`xxxhdpi`, adaptive + round + splash screen `#F7EFE3`)
-            - **Toast notification baru**: kartu notifikasi modern dengan ikon berwarna otomatis (`sukses`, `error`, `peringatan`, `keranjang`, `printer`, `info`), tombol tutup, dukungan multi-baris di HP, dan progress bar animasi
+            ### Yang Baru di v2.3.0
+            - **Ikon APK simpel & bersih baru**: emblem minimalis mangkuk cilok di atas gradien merah-oranye Dapur Cilok (tajam di ukuran kecil!)
+            - **Auto-fallback BLE GATT native untuk RPP02N**: jika Classic RFCOMM SPP ditolak/gagal (sering terjadi di RPP02N batch baru & HarmonyOS), app otomatis beralih ke mode **BLE GATT native** tanpa perlu setting manual & tanpa perlu baca log
+            - **Pesan error ramah pengguna** untuk kasir/client
 
             ### Catatan Update
-            - Dari **v2.2.1 / v2.2.2 → v2.2.3** bisa langsung ditimpa tanpa uninstall!
+            - Dari **v2.2.1 / v2.2.2 / v2.2.3 → v2.3.0** bisa langsung ditimpa tanpa uninstall!
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:
