@@ -8,7 +8,15 @@ import {
 } from '../utils/format';
 import { buildQrPayload } from '../utils/qr';
 import { applyPrintPageSize } from '../utils/print';
-import { cloudOps, pullOrSeedCloud, pushAllToCloud, subscribeRealtime } from '../utils/cloudSync';
+import {
+  cloudOps,
+  flushSyncQueue,
+  pullOrSeedCloud,
+  pushAllToCloud,
+  subscribeRealtime,
+  subscribeSyncQueue
+} from '../utils/cloudSync';
+import { feedbackAdd, feedbackPaySuccess } from '../utils/feedback';
 import { createDefaultState, storageAdapter } from '../utils/storage';
 
 export function usePosState() {
@@ -17,9 +25,13 @@ export function usePosState() {
   const [toast, setToast] = useState(null);
   const [cloudStatus, setCloudStatus] = useState('connecting');
   const [cloudError, setCloudError] = useState('');
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [shiftSchemaMissing, setShiftSchemaMissing] = useState(false);
   const toastTimer = useRef(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  useEffect(() => subscribeSyncQueue(setPendingSyncCount), []);
 
   const persist = useCallback((next) => {
     storageAdapter.save(next);
@@ -44,13 +56,16 @@ export function usePosState() {
       if (res.status === 'connected') {
         setCloudStatus('connected');
         setCloudError('');
+        setShiftSchemaMissing(!!res.shiftSchemaMissing);
         updateState((prev) => ({
           ...prev,
           store: { ...prev.store, ...res.store },
           ownerPin: res.ownerPin || prev.ownerPin,
           products: res.products?.length ? res.products : prev.products,
           txns: res.txns || prev.txns,
-          heldOrders: res.heldOrders || prev.heldOrders
+          heldOrders: res.heldOrders || prev.heldOrders,
+          shifts: res.shiftSchemaMissing ? prev.shifts : (res.shifts || prev.shifts),
+          cashMovements: res.shiftSchemaMissing ? prev.cashMovements : (res.cashMovements || prev.cashMovements)
         }));
         if (showFeedback) {
           clearTimeout(toastTimer.current);
@@ -78,9 +93,33 @@ export function usePosState() {
     syncFromCloud(false);
   }, [syncFromCloud]);
 
+  // Auto-retry offline sync queue when back online, focused, or periodically
+  useEffect(() => {
+    const tryFlush = () => {
+      flushSyncQueue().then((res) => {
+        if (res?.flushed > 0) {
+          setCloudStatus('connected');
+          setCloudError('');
+        }
+        if (res?.shiftSchemaMissing) setShiftSchemaMissing(true);
+      }).catch(() => {});
+    };
+    window.addEventListener('online', tryFlush);
+    window.addEventListener('focus', tryFlush);
+    const id = setInterval(() => {
+      if (navigator.onLine !== false) tryFlush();
+    }, 30000);
+    return () => {
+      window.removeEventListener('online', tryFlush);
+      window.removeEventListener('focus', tryFlush);
+      clearInterval(id);
+    };
+  }, []);
+
   useEffect(() => {
     if (cloudStatus !== 'connected') return;
     const unsub = subscribeRealtime({
+      includeShifts: !shiftSchemaMissing,
       onStore: (data) => {
         if (!data) return;
         updateState((prev) => ({
@@ -133,10 +172,36 @@ export function usePosState() {
               : [held, ...prev.heldOrders]
           };
         });
+      },
+      onShift: (eventType, shift, oldId) => {
+        updateState((prev) => {
+          if (eventType === 'DELETE' && oldId) {
+            return { ...prev, shifts: prev.shifts.filter((s) => s.id !== oldId) };
+          }
+          if (!shift) return prev;
+          const exists = prev.shifts.some((s) => s.id === shift.id);
+          const next = exists
+            ? prev.shifts.map((s) => (s.id === shift.id ? shift : s))
+            : [shift, ...prev.shifts];
+          return { ...prev, shifts: next.sort((a, b) => b.openedAt - a.openedAt) };
+        });
+      },
+      onCash: (eventType, cash, oldId) => {
+        updateState((prev) => {
+          if (eventType === 'DELETE' && oldId) {
+            return { ...prev, cashMovements: prev.cashMovements.filter((c) => c.id !== oldId) };
+          }
+          if (!cash) return prev;
+          const exists = prev.cashMovements.some((c) => c.id === cash.id);
+          const next = exists
+            ? prev.cashMovements.map((c) => (c.id === cash.id ? cash : c))
+            : [cash, ...prev.cashMovements];
+          return { ...prev, cashMovements: next.sort((a, b) => b.at - a.at) };
+        });
       }
     });
     return () => unsub();
-  }, [cloudStatus, updateState]);
+  }, [cloudStatus, shiftSchemaMissing, updateState]);
 
   useEffect(() => {
     document.documentElement.dataset.paper = state.store.paper || '58';
@@ -263,6 +328,7 @@ export function usePosState() {
         }
         return { ...prev, cartLines: nextLines };
       });
+      feedbackAdd(stateRef.current.store.soundFeedback !== false);
     },
     [productMap, updateState, showToast]
   );
@@ -515,6 +581,7 @@ export function usePosState() {
       }));
 
       cloudOps.upsertTxn(createdTxn).catch(() => {});
+      feedbackPaySuccess(state.store.soundFeedback !== false);
       return createdTxn;
     },
     [state, cartSummary, session, updateState]
@@ -654,12 +721,178 @@ export function usePosState() {
     showToast('Data demo dipulihkan');
   }, [updateState, showToast]);
 
+  const activeShift = useMemo(
+    () => (state.shifts || []).find((s) => s.status === 'open') || null,
+    [state.shifts]
+  );
+
+  const shiftSummary = useMemo(() => {
+    const today = dayKey();
+    const relevantTxns = activeShift
+      ? state.txns.filter((t) => t.at >= activeShift.openedAt)
+      : state.txns.filter((t) => dayKey(t.at) === today);
+    const activeTxns = relevantTxns.filter((t) => !t.voided);
+    const voidTxns = relevantTxns.filter((t) => t.voided);
+    const salesTunai = activeTxns
+      .filter((t) => t.method !== 'QRIS')
+      .reduce((s, t) => s + t.total, 0);
+    const salesQris = activeTxns
+      .filter((t) => t.method === 'QRIS')
+      .reduce((s, t) => s + t.total, 0);
+    const salesTotal = salesTunai + salesQris;
+
+    const movements = activeShift
+      ? (state.cashMovements || []).filter(
+          (cm) => cm.shiftId === activeShift.id || (!cm.shiftId && cm.at >= activeShift.openedAt)
+        )
+      : (state.cashMovements || []).filter((cm) => dayKey(cm.at) === today);
+
+    const cashOutTotal = movements
+      .filter((cm) => cm.type !== 'in')
+      .reduce((s, cm) => s + cm.amount, 0);
+    const cashInTotal = movements
+      .filter((cm) => cm.type === 'in')
+      .reduce((s, cm) => s + cm.amount, 0);
+
+    const openingCash = activeShift ? activeShift.openingCash : 0;
+    const expectedCash = openingCash + salesTunai + cashInTotal - cashOutTotal;
+
+    return {
+      status: activeShift ? 'open' : 'preview',
+      openedAt: activeShift ? activeShift.openedAt : new Date().setHours(0, 0, 0, 0),
+      openedBy: activeShift ? activeShift.openedBy : session?.name || 'Kasir',
+      openingCash,
+      salesTunai,
+      salesQris,
+      salesTotal,
+      txnCount: activeTxns.length,
+      voidCount: voidTxns.length,
+      cashOutTotal,
+      cashInTotal,
+      expectedCash,
+      movements
+    };
+  }, [activeShift, state.txns, state.cashMovements, session]);
+
+  const openShift = useCallback(
+    (openingCash, note = '') => {
+      const now = Date.now();
+      const created = {
+        id: uid('sh'),
+        openedAt: now,
+        closedAt: null,
+        queueDate: dayKey(now),
+        openedBy: session?.name || 'Kasir',
+        closedBy: '',
+        openingCash: Math.max(0, Math.round(Number(openingCash) || 0)),
+        expectedCash: null,
+        actualCash: null,
+        diffCash: null,
+        salesTunai: 0,
+        salesQris: 0,
+        salesTotal: 0,
+        txnCount: 0,
+        voidCount: 0,
+        cashOutTotal: 0,
+        note: String(note || '').slice(0, 100),
+        status: 'open'
+      };
+      updateState((prev) => ({
+        ...prev,
+        shifts: [created, ...(prev.shifts || [])]
+      }));
+      cloudOps.upsertShift(created).catch(() => {});
+      showToast(`Shift dibuka dengan modal Rp ${Math.round(created.openingCash).toLocaleString('id-ID')}`);
+      return created;
+    },
+    [session, updateState, showToast]
+  );
+
+  const closeShift = useCallback(
+    (actualCash, note = '') => {
+      if (!activeShift) return null;
+      const actual = Math.max(0, Math.round(Number(actualCash) || 0));
+      const diff = actual - shiftSummary.expectedCash;
+      const closed = {
+        ...activeShift,
+        closedAt: Date.now(),
+        closedBy: session?.name || 'Kasir',
+        expectedCash: shiftSummary.expectedCash,
+        actualCash: actual,
+        diffCash: diff,
+        salesTunai: shiftSummary.salesTunai,
+        salesQris: shiftSummary.salesQris,
+        salesTotal: shiftSummary.salesTotal,
+        txnCount: shiftSummary.txnCount,
+        voidCount: shiftSummary.voidCount,
+        cashOutTotal: shiftSummary.cashOutTotal,
+        note: String(note || activeShift.note || '').slice(0, 120),
+        status: 'closed'
+      };
+      updateState((prev) => ({
+        ...prev,
+        shifts: (prev.shifts || []).map((s) => (s.id === closed.id ? closed : s))
+      }));
+      cloudOps.upsertShift(closed).catch(() => {});
+      showToast('Shift ditutup — Z-Report siap dicetak');
+      return { ...closed, movements: shiftSummary.movements, cashInTotal: shiftSummary.cashInTotal };
+    },
+    [activeShift, shiftSummary, session, updateState, showToast]
+  );
+
+  const addCashMovement = useCallback(
+    ({ type = 'out', category = 'Lainnya', amount = 0, note = '' }) => {
+      const cleanAmt = Math.max(0, Math.round(Number(amount) || 0));
+      if (cleanAmt <= 0) return null;
+      const now = Date.now();
+      const created = {
+        id: uid('cm'),
+        shiftId: activeShift?.id || null,
+        at: now,
+        queueDate: dayKey(now),
+        type: type === 'in' ? 'in' : 'out',
+        category: category || 'Lainnya',
+        amount: cleanAmt,
+        note: String(note || '').slice(0, 100),
+        cashier: session?.name || 'Kasir'
+      };
+      updateState((prev) => ({
+        ...prev,
+        cashMovements: [created, ...(prev.cashMovements || [])]
+      }));
+      cloudOps.upsertCash(created).catch(() => {});
+      showToast(`${created.type === 'in' ? 'Kas masuk' : 'Kas keluar'} disimpan`);
+      return created;
+    },
+    [activeShift, session, updateState, showToast]
+  );
+
+  const deleteCashMovement = useCallback(
+    (id) => {
+      updateState((prev) => ({
+        ...prev,
+        cashMovements: (prev.cashMovements || []).filter((cm) => cm.id !== id)
+      }));
+      cloudOps.deleteCash(id).catch(() => {});
+      showToast('Catatan kas dihapus');
+    },
+    [updateState, showToast]
+  );
+
   return {
     state,
     session,
     toast,
     cloudStatus,
     cloudError,
+    pendingSyncCount,
+    shiftSchemaMissing,
+    activeShift,
+    shiftSummary,
+    openShift,
+    closeShift,
+    addCashMovement,
+    deleteCashMovement,
     syncFromCloud,
     forcePushCloud,
     dismissToast,

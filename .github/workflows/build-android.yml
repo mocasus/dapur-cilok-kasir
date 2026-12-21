@@ -69,15 +69,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK (Terbaru)
+          name: Kasir Dapur Cilok APK v2.1.0
           body: |
-            File APK **Kasir Dapur Cilok** siap install di **Huawei Tab / Android** (tanpa perlu Google Play / Chrome).
+            <!-- version:2.1.0+2 -->
+            File APK **Kasir Dapur Cilok v2.1.0** siap install di **Huawei Tab / Android** (tanpa perlu Google Play / Chrome).
+
+            ### Yang Baru di v2.1.0
+            - **Auto-print thermal** (Pembeli / Dapur / Keduanya) & tombol **Test Print** di Pengaturan
+            - **Shift & Kas Keluar** (buka shift, catat pengeluaran, tutup shift, & cetak **Z-Report**)
+            - **Antrian sync offline** otomatis ke Supabase begitu sinyal kembali
+            - **Layar tetap menyala**, nada/getar konfirmasi, & **Cek Update APK** langsung dari dalam app
 
             ### Cara Install di Huawei Tab
             1. Unduh **`KasirDapurCilok.apk`** di bawah.
             2. Pair printer thermal Bluetooth dulu di **Pengaturan -> Bluetooth** tablet (PIN biasanya `0000` atau `1234`).
             3. Buka file `.apk` -> izinkan **Instal aplikasi dari sumber ini**.
-            4. Buka **Kasir Dapur Cilok** -> saat cetak struk pilih **`Printer Bluetooth (App)`** -> pilih nama printer -> **1-tap cetak langsung**!
+            4. Buka **Kasir Dapur Cilok** -> atur printer default di **Kelola -> Toko & Sistem** -> **1-tap cetak langsung**!
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:

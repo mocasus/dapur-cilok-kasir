@@ -1,20 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bluetooth,
+  CheckCircle2,
   Cloud,
   Download,
   Edit3,
   KeyRound,
   Plus,
+  Printer,
   RefreshCw,
   RotateCcw,
   Store,
   Trash2,
   Upload,
-  UtensilsCrossed
+  UtensilsCrossed,
+  Volume2
 } from 'lucide-react';
-import { CATEGORY_META, CATS, PAPER_DESC, PAPERS } from '../data/defaults';
+import { APP_VERSION, AUTO_PRINT_MODES, CATEGORY_META, CATS, PAPER_DESC, PAPERS } from '../data/defaults';
+import { checkForApkUpdate, getInstalledVersion, openApkDownload } from '../utils/appUpdate';
 import { dayKey, fmtRp } from '../utils/format';
+import {
+  getSavedNativePrinter,
+  isNativeAndroid,
+  listPairedNativePrinters,
+  printTestViaNativeBluetooth,
+  saveNativePrinter
+} from '../utils/nativePrint';
 import { btConnect, subscribeBt } from '../utils/print';
 import { downloadTextFile, storageAdapter } from '../utils/storage';
 import { CategoryIcon } from './Icons';
@@ -29,6 +40,8 @@ export function ManageModal({
   fullState,
   cloudStatus,
   cloudError,
+  pendingSyncCount = 0,
+  shiftSchemaMissing = false,
   onSyncNow,
   onPushCloud,
   onClose,
@@ -53,6 +66,17 @@ export function ManageModal({
   const [storeDirty, setStoreDirty] = useState(false);
   const [btInfo, setBtInfo] = useState({ supported: false, connected: false, name: '' });
   const [btBusy, setBtBusy] = useState(false);
+
+  // Native Android printer & update checker state
+  const nativeApp = isNativeAndroid();
+  const [nativePrinters, setNativePrinters] = useState([]);
+  const [selectedPrinter, setSelectedPrinter] = useState(() => getSavedNativePrinter());
+  const [nativeLoading, setNativeLoading] = useState(false);
+  const [testPrintBusy, setTestPrintBusy] = useState(false);
+  const [installedVer, setInstalledVer] = useState(APP_VERSION);
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState(null);
+  const [updateErr, setUpdateErr] = useState('');
 
   // Change PIN form
   const [oldPin, setOldPin] = useState('');
@@ -79,9 +103,70 @@ export function ManageModal({
       setNewPin('');
       setNewPin2('');
       setPinMsg('');
+      setUpdateErr('');
+      getInstalledVersion().then((v) => setInstalledVer(v.versionName)).catch(() => {});
+      if (nativeApp) {
+        refreshNativePrinters();
+      }
     }
     return () => clearTimeout(resetTimer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, store]);
+
+  const refreshNativePrinters = async () => {
+    if (!nativeApp) return;
+    setNativeLoading(true);
+    try {
+      const list = await listPairedNativePrinters();
+      setNativePrinters(list);
+      const saved = getSavedNativePrinter();
+      if (saved && list.some((p) => p.address === saved.address)) {
+        setSelectedPrinter(saved);
+      } else if (!saved && list.length > 0) {
+        const best = list.find((p) => p.isPrinterLikely) || list[0];
+        setSelectedPrinter(best);
+        saveNativePrinter(best);
+      }
+    } catch (err) {
+      onToast(err?.message || 'Gagal membaca daftar printer Bluetooth.');
+    } finally {
+      setNativeLoading(false);
+    }
+  };
+
+  const handleTestPrint = async () => {
+    if (!selectedPrinter?.address) {
+      onToast('Pilih printer Bluetooth terlebih dahulu.');
+      return;
+    }
+    setTestPrintBusy(true);
+    try {
+      const name = await printTestViaNativeBluetooth(form, form.paper || '58', selectedPrinter.address);
+      onToast(`Test print berhasil ke ${name}`);
+    } catch (err) {
+      onToast(err?.message || 'Test print gagal. Cek koneksi printer.');
+    } finally {
+      setTestPrintBusy(false);
+    }
+  };
+
+  const handleCheckUpdate = async () => {
+    setUpdateChecking(true);
+    setUpdateErr('');
+    try {
+      const info = await checkForApkUpdate();
+      setUpdateInfo(info);
+      onToast(
+        info.hasUpdate
+          ? `Tersedia APK baru v${info.remoteVersion}!`
+          : `Sudah versi terbaru (v${info.installedVersion})`
+      );
+    } catch (err) {
+      setUpdateErr(err?.message || 'Gagal memeriksa update APK.');
+    } finally {
+      setUpdateChecking(false);
+    }
+  };
 
   const filteredProducts = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -440,7 +525,7 @@ export function ManageModal({
             </div>
 
             <div className="store-card">
-              <h3>Kertas & Printer Thermal</h3>
+              <h3>Kertas, Auto-Print & Printer Thermal</h3>
               <div className="paper-chips">
                 {PAPERS.map((p) => (
                   <button
@@ -454,23 +539,112 @@ export function ManageModal({
                 ))}
               </div>
               <p className="hint">{PAPER_DESC[form.paper] || PAPER_DESC['58']}</p>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span className={`bt-status ${btInfo.connected ? 'on' : ''}`}>
-                  {!btInfo.supported
-                    ? 'Browser ini belum mendukung Web Bluetooth'
-                    : btInfo.connected
-                      ? `Terhubung: ${btInfo.name || 'Printer Bluetooth'}`
-                      : 'Bluetooth belum terhubung'}
+
+              <div className="field" style={{ marginTop: 4 }}>
+                <label>Auto-Print setelah bayar (APK Android)</label>
+                <div className="seg seg-brand" role="group" aria-label="Mode auto-print">
+                  {AUTO_PRINT_MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={(form.autoPrintMode || 'both') === m.id}
+                      onClick={() => patchForm({ autoPrintMode: m.id })}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="hint">
+                  Saat pembayaran dikonfirmasi di APK, struk otomatis tercetak ke printer default (Pembeli → Dapur).
                 </span>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={!btInfo.supported || btBusy}
-                  onClick={handleBtConnect}
-                >
-                  <Bluetooth size={15} /> {btBusy ? 'Mencari...' : btInfo.connected ? 'Ganti printer' : 'Hubungkan Bluetooth'}
-                </button>
               </div>
+
+              <label className="check-row" style={{ marginTop: 4 }}>
+                <input
+                  type="checkbox"
+                  checked={form.soundFeedback !== false}
+                  onChange={(e) => patchForm({ soundFeedback: e.target.checked })}
+                />
+                <Volume2 size={14} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} />
+                Nada & getar konfirmasi saat tambah menu / bayar selesai
+              </label>
+
+              {nativeApp ? (
+                <div className="print-help-box" style={{ background: '#fcfaf7', borderColor: 'var(--line)', marginTop: 6 }}>
+                  <div className="print-help-title" style={{ color: 'var(--ink)', justifyContent: 'space-between' }}>
+                    <span>Printer Bluetooth Default</span>
+                    <button
+                      type="button"
+                      className="btn-text"
+                      onClick={refreshNativePrinters}
+                      disabled={nativeLoading}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                    >
+                      <RefreshCw size={12} /> {nativeLoading ? 'Muat...' : 'Segarkan'}
+                    </button>
+                  </div>
+                  {nativePrinters.length === 0 ? (
+                    <span className="hint">
+                      Belum ada printer ter-pair. Pair dulu di <strong>Pengaturan → Bluetooth</strong> tablet (PIN 0000 / 1234), lalu tekan <strong>Segarkan</strong>.
+                    </span>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      {nativePrinters.map((p) => {
+                        const active = selectedPrinter?.address === p.address;
+                        return (
+                          <button
+                            key={p.address}
+                            type="button"
+                            className="topping-btn"
+                            aria-pressed={active}
+                            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '9px 11px' }}
+                            onClick={() => {
+                              setSelectedPrinter(p);
+                              saveNativePrinter(p);
+                            }}
+                          >
+                            <span>
+                              <strong>{p.name}</strong>
+                              <span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)' }}>{p.address}</span>
+                            </span>
+                            <span className={`opt-badge ${active ? 'ok' : ''}`}>
+                              {active ? 'Default' : p.isPrinterLikely ? 'Printer' : 'Pilih'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={testPrintBusy || !selectedPrinter?.address}
+                      onClick={handleTestPrint}
+                    >
+                      <Printer size={14} /> {testPrintBusy ? 'Mencetak...' : 'Test Print'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span className={`bt-status ${btInfo.connected ? 'on' : ''}`}>
+                    {!btInfo.supported
+                      ? 'Browser ini belum mendukung Web Bluetooth'
+                      : btInfo.connected
+                        ? `Terhubung: ${btInfo.name || 'Printer Bluetooth'}`
+                        : 'Bluetooth belum terhubung'}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={!btInfo.supported || btBusy}
+                    onClick={handleBtConnect}
+                  >
+                    <Bluetooth size={15} /> {btBusy ? 'Mencari...' : btInfo.connected ? 'Ganti printer' : 'Hubungkan Bluetooth'}
+                  </button>
+                </div>
+              )}
             </div>
 
             <form className="store-card" onSubmit={handleChangePin}>
@@ -541,7 +715,17 @@ export function ManageModal({
                         ? 'Menghubungkan...'
                         : 'Mode lokal / offline'}
                 </span>
+                {pendingSyncCount > 0 && (
+                  <span className="opt-badge warn">
+                    {pendingSyncCount} data antri dikirim
+                  </span>
+                )}
               </div>
+              {shiftSchemaMissing && (
+                <p className="hint" style={{ color: 'var(--amber)' }}>
+                  Tabel <strong>shifts</strong> / <strong>cash_movements</strong> belum ada di Supabase — jalankan ulang <strong>supabase/schema.sql</strong> agar data shift ikut tersinkron antar perangkat.
+                </p>
+              )}
               {cloudError ? (
                 <p className="hint" style={{ color: 'var(--amber)' }}>{cloudError}</p>
               ) : (
@@ -583,6 +767,45 @@ export function ManageModal({
                 >
                   <Upload size={14} /> Kirim data lokal ke Cloud
                 </button>
+              </div>
+            </div>
+
+            <div className="store-card">
+              <h3>Versi & Update APK</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span className="opt-badge ok">Versi saat ini: v{installedVer}</span>
+                {updateInfo?.hasUpdate && (
+                  <span className="opt-badge warn">Tersedia: v{updateInfo.remoteVersion}</span>
+                )}
+                {updateInfo && !updateInfo.hasUpdate && (
+                  <span className="opt-badge ok">
+                    <CheckCircle2 size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 3 }} />
+                    Terbaru
+                  </span>
+                )}
+              </div>
+              {updateErr && <p className="form-error">{updateErr}</p>}
+              <p className="hint">
+                Cek rilis terbaru langsung dari GitHub publik <strong>mocasus/dapur-cilok-kasir</strong>.
+              </p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={updateChecking}
+                  onClick={handleCheckUpdate}
+                >
+                  <RefreshCw size={14} /> {updateChecking ? 'Memeriksa...' : 'Cek Update APK'}
+                </button>
+                {updateInfo?.downloadUrl && (
+                  <button
+                    type="button"
+                    className={updateInfo.hasUpdate ? 'btn-primary' : 'btn-secondary'}
+                    onClick={() => openApkDownload(updateInfo.downloadUrl).catch((err) => onToast(err?.message || 'Gagal membuka tautan'))}
+                  >
+                    <Download size={14} /> {updateInfo.hasUpdate ? `Unduh APK v${updateInfo.remoteVersion}` : 'Buka halaman APK'}
+                  </button>
+                )}
               </div>
             </div>
 

@@ -372,6 +372,122 @@ export function escposKitchenBytes(txn, paper = '58') {
   return new Uint8Array(w.bytes);
 }
 
+export function escposTestPrintBytes(store = {}, paper = '58') {
+  const safePaper = PAPERS.includes(paper) ? paper : '58';
+  const cols = PAPER_COLS[safePaper] || 32;
+  const w = createWriter(cols);
+  const now = Date.now();
+
+  w.push([0x1b, 0x40]);
+  w.push([0x1b, 0x61, 1, 0x1b, 0x45, 1]);
+  w.line('TEST PRINT OK');
+  w.push([0x1b, 0x45, 0]);
+  w.line((store.name || 'Dapur Cilok').toUpperCase());
+  w.push([0x1b, 0x61, 0]);
+  w.rule('=');
+  w.row('Tanggal', dateReceipt(now));
+  w.row('Jam', timeOf(now));
+  w.row('Kertas', safePaper === 'a4' ? 'A4' : `${safePaper}mm (${cols} col)`);
+  w.row('Auto-Print', store.autoPrintMode || 'both');
+  w.rule('-');
+  w.center('Koneksi printer thermal siap');
+  w.center('dipakai untuk Kasir Dapur Cilok');
+  w.rule('=');
+  w.push([0x1b, 0x64, 4, 0x1d, 0x56, 0x42, 0x00]);
+  return new Uint8Array(w.bytes);
+}
+
+export function escposShiftReportBytes(report, store = {}, paper = '58') {
+  const safePaper = PAPERS.includes(paper) ? paper : '58';
+  const cols = PAPER_COLS[safePaper] || 32;
+  const w = createWriter(cols);
+  const now = report.closedAt || Date.now();
+
+  w.push([0x1b, 0x40]);
+  w.push([0x1b, 0x61, 1, 0x1b, 0x45, 1]);
+  w.line('*** Z-REPORT / REKAP KAS ***');
+  w.line((store.name || 'Dapur Cilok').toUpperCase());
+  w.push([0x1b, 0x45, 0, 0x1b, 0x61, 0]);
+  w.rule('=');
+  w.row('Status', report.status === 'closed' ? 'TUTUP SHIFT' : 'SEMENTARA');
+  w.row('Tanggal', dateReceipt(report.openedAt || now));
+  w.row('Buka', `${timeOf(report.openedAt || now)} (${report.openedBy || '-'})`);
+  if (report.closedAt) {
+    w.row('Tutup', `${timeOf(report.closedAt)} (${report.closedBy || '-'})`);
+  }
+  w.rule('-');
+  w.row('Modal Awal', fmtRp(report.openingCash || 0));
+  w.row('Penjualan Tunai', fmtRp(report.salesTunai || 0));
+  w.row('Penjualan QRIS', fmtRp(report.salesQris || 0));
+  w.push([0x1b, 0x45, 1]);
+  w.row('Total Omzet', fmtRp(report.salesTotal || 0));
+  w.push([0x1b, 0x45, 0]);
+  w.row('Trx Aktif / Void', `${report.txnCount || 0} / ${report.voidCount || 0}`);
+  w.rule('-');
+  w.row('Kas Keluar', '-' + fmtRp(report.cashOutTotal || 0));
+  if (Array.isArray(report.movements) && report.movements.length > 0) {
+    report.movements.forEach((cm) => {
+      const sign = cm.type === 'in' ? '+' : '-';
+      const label = `${cm.category || 'Lainnya'}${cm.note ? ': ' + cm.note : ''}`;
+      w.row(`  ${label}`, `${sign}${fmtNum(cm.amount || 0)}`);
+    });
+  }
+  w.rule('=');
+  w.push([0x1b, 0x45, 1]);
+  w.row('Est. Uang Laci', fmtRp(report.expectedCash || 0));
+  w.push([0x1b, 0x45, 0]);
+  if (report.actualCash !== null && report.actualCash !== undefined) {
+    w.row('Uang Fisik', fmtRp(report.actualCash));
+    const diff = Number(report.diffCash ?? (report.actualCash - (report.expectedCash || 0)));
+    const diffTxt = diff === 0 ? 'PAS (Rp 0)' : diff > 0 ? `+${fmtRp(diff)}` : `-${fmtRp(-diff)}`;
+    w.push([0x1b, 0x45, 1]);
+    w.row('Selisih', diffTxt);
+    w.push([0x1b, 0x45, 0]);
+  }
+  if (report.note) {
+    w.rule('-');
+    wrapText(asciiText('Catatan: ' + report.note), cols).forEach((ln) => w.line(ln));
+  }
+  w.rule('-');
+  w.push([0x1b, 0x61, 1]);
+  w.line(`Dicetak: ${dateReceipt(Date.now())} ${timeOf(Date.now())}`);
+  w.push([0x1b, 0x61, 0, 0x1b, 0x64, 4, 0x1d, 0x56, 0x42, 0x00]);
+  return new Uint8Array(w.bytes);
+}
+
+export function formatPlainShiftText(report, store = {}) {
+  const lines = [];
+  lines.push(`=== REKAP SHIFT / Z-REPORT ===`);
+  lines.push((store.name || 'Dapur Cilok').toUpperCase());
+  lines.push(`Status: ${report.status === 'closed' ? 'TUTUP SHIFT' : 'SEMENTARA'}`);
+  lines.push(`Tanggal: ${dateReceipt(report.openedAt || Date.now())}`);
+  lines.push(`Buka: ${timeOf(report.openedAt || Date.now())} (${report.openedBy || '-'})`);
+  if (report.closedAt) lines.push(`Tutup: ${timeOf(report.closedAt)} (${report.closedBy || '-'})`);
+  lines.push('-------------------');
+  lines.push(`Modal Awal: ${fmtRp(report.openingCash || 0)}`);
+  lines.push(`Penjualan Tunai: ${fmtRp(report.salesTunai || 0)}`);
+  lines.push(`Penjualan QRIS: ${fmtRp(report.salesQris || 0)}`);
+  lines.push(`Total Omzet: ${fmtRp(report.salesTotal || 0)}`);
+  lines.push(`Transaksi: ${report.txnCount || 0} aktif, ${report.voidCount || 0} void`);
+  lines.push(`Kas Keluar: -${fmtRp(report.cashOutTotal || 0)}`);
+  if (Array.isArray(report.movements) && report.movements.length > 0) {
+    report.movements.forEach((cm) => {
+      const sign = cm.type === 'in' ? '+' : '-';
+      lines.push(`  • ${cm.category}${cm.note ? ` (${cm.note})` : ''}: ${sign}${fmtRp(cm.amount || 0)}`);
+    });
+  }
+  lines.push('-------------------');
+  lines.push(`Estimasi Uang Laci: ${fmtRp(report.expectedCash || 0)}`);
+  if (report.actualCash !== null && report.actualCash !== undefined) {
+    const diff = Number(report.diffCash ?? (report.actualCash - (report.expectedCash || 0)));
+    const diffTxt = diff === 0 ? 'PAS' : diff > 0 ? `+${fmtRp(diff)}` : `-${fmtRp(-diff)}`;
+    lines.push(`Uang Fisik: ${fmtRp(report.actualCash)}`);
+    lines.push(`Selisih: ${diffTxt}`);
+  }
+  if (report.note) lines.push(`Catatan: ${report.note}`);
+  return lines.join('\n');
+}
+
 export function concatBytes(a, b) {
   const out = new Uint8Array(a.length + b.length);
   out.set(a, 0);

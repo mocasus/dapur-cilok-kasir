@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChefHat, Printer, ReceiptText } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChefHat, Loader2, Printer, ReceiptText, RotateCw } from 'lucide-react';
 import { padNo } from '../utils/format';
 import { Modal } from './Modal';
 import { ReceiptView } from './ReceiptView';
@@ -10,6 +10,8 @@ export function ReceiptModal({
   paper,
   fromHistory,
   initialMode = 'customer',
+  autoPrintStatus = null,
+  onRetryAutoPrint,
   onClose,
   onOpenPrint
 }) {
@@ -48,6 +50,61 @@ export function ReceiptModal({
         </div>
       }
     >
+      {autoPrintStatus && autoPrintStatus.state !== 'idle' && (
+        <div
+          className="print-help-box"
+          style={{
+            background:
+              autoPrintStatus.state === 'ok'
+                ? 'var(--green-soft)'
+                : autoPrintStatus.state === 'error'
+                  ? 'var(--danger-soft)'
+                  : 'var(--brand-soft)',
+            borderColor:
+              autoPrintStatus.state === 'ok'
+                ? '#bbf7d0'
+                : autoPrintStatus.state === 'error'
+                  ? '#fecaca'
+                  : 'var(--brand-border)',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8
+          }}
+        >
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 7,
+              fontSize: 12.5,
+              fontWeight: 600,
+              color:
+                autoPrintStatus.state === 'ok'
+                  ? 'var(--green)'
+                  : autoPrintStatus.state === 'error'
+                    ? 'var(--danger)'
+                    : 'var(--brand)'
+            }}
+          >
+            {autoPrintStatus.state === 'printing' && <Loader2 size={15} className="spin" />}
+            {autoPrintStatus.state === 'ok' && <CheckCircle2 size={15} />}
+            {autoPrintStatus.state === 'error' && <AlertCircle size={15} />}
+            <span>{autoPrintStatus.message}</span>
+          </span>
+          {autoPrintStatus.state === 'error' && onRetryAutoPrint && (
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ height: 30, padding: '0 10px', fontSize: 12 }}
+              onClick={onRetryAutoPrint}
+            >
+              <RotateCw size={12} /> Coba lagi
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="seg seg-brand" role="tablist" aria-label="Jenis struk">
         <button
           type="button"

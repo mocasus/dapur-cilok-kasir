@@ -1,5 +1,10 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { buildEscposPayloadAsync, bytesToBase64 } from './print';
+import {
+  buildEscposPayloadAsync,
+  bytesToBase64,
+  escposShiftReportBytes,
+  escposTestPrintBytes
+} from './print';
 
 const LAST_PRINTER_KEY = 'kasir.dapurcilok.nativePrinter';
 
@@ -40,17 +45,57 @@ export async function listPairedNativePrinters() {
   return Array.isArray(res?.printers) ? res.printers : [];
 }
 
-export async function printViaNativeBluetooth(txn, mode = 'customer', paper = '58', address = null) {
+export async function printRawBytesViaNativeBluetooth(bytes, address = null) {
   if (!isNativeAndroid()) {
     throw new Error('Fitur ini hanya tersedia di aplikasi Android Kasir Dapur Cilok.');
   }
   const saved = getSavedNativePrinter();
   const targetAddress = address || saved?.address;
   if (!targetAddress) {
-    throw new Error('Pilih printer Bluetooth terlebih dahulu.');
+    throw new Error('Pilih printer Bluetooth default di Kelola -> Toko & Sistem.');
   }
-  const bytes = await buildEscposPayloadAsync(txn, mode, paper);
   const base64 = bytesToBase64(bytes);
   await ThermalPrinter.printRawBase64({ address: targetAddress, base64 });
   return saved?.name || targetAddress;
+}
+
+export async function printViaNativeBluetooth(txn, mode = 'customer', paper = '58', address = null) {
+  const bytes = await buildEscposPayloadAsync(txn, mode, paper);
+  return printRawBytesViaNativeBluetooth(bytes, address);
+}
+
+export async function printTestViaNativeBluetooth(store = {}, paper = '58', address = null) {
+  const bytes = escposTestPrintBytes(store, paper);
+  return printRawBytesViaNativeBluetooth(bytes, address);
+}
+
+export async function printShiftReportViaNativeBluetooth(report, store = {}, paper = '58', address = null) {
+  const bytes = escposShiftReportBytes(report, store, paper);
+  return printRawBytesViaNativeBluetooth(bytes, address);
+}
+
+export async function getNativeAppInfo() {
+  if (!isNativeAndroid()) return null;
+  try {
+    return await ThermalPrinter.getAppInfo();
+  } catch {
+    return null;
+  }
+}
+
+export async function nativeVibrate(durationMs = 30) {
+  if (!isNativeAndroid()) return;
+  try {
+    await ThermalPrinter.vibrate({ durationMs });
+  } catch {
+    // ignore
+  }
+}
+
+export async function openExternalUrl(url) {
+  if (!isNativeAndroid()) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  await ThermalPrinter.openUrl({ url });
 }

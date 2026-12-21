@@ -16,9 +16,15 @@ create table if not exists public.store_settings (
   qr_url text not null default '',
   paper text not null default '58',
   show_logo_in_receipt boolean not null default true,
+  auto_print_mode text not null default 'both',
+  sound_feedback boolean not null default true,
   owner_pin text not null default '',
   updated_at timestamptz not null default now()
 );
+
+-- Migrasi aman untuk database lama
+alter table public.store_settings add column if not exists auto_print_mode text not null default 'both';
+alter table public.store_settings add column if not exists sound_feedback boolean not null default true;
 
 -- 2. Katalog produk / menu
 create table if not exists public.products (
@@ -83,11 +89,54 @@ create table if not exists public.held_orders (
   created_at timestamptz not null default now()
 );
 
+-- 4b. Shift kasir (buka/tutup laci kas & Z-report)
+create table if not exists public.shifts (
+  id text primary key,
+  opened_at_ms bigint not null,
+  closed_at_ms bigint,
+  queue_date text not null default '',
+  opened_by text not null default '',
+  closed_by text not null default '',
+  opening_cash integer not null default 0,
+  expected_cash integer,
+  actual_cash integer,
+  diff_cash integer,
+  sales_tunai integer not null default 0,
+  sales_qris integer not null default 0,
+  sales_total integer not null default 0,
+  txn_count integer not null default 0,
+  void_count integer not null default 0,
+  cash_out_total integer not null default 0,
+  note text not null default '',
+  status text not null default 'open',
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists shifts_opened_at_ms_idx on public.shifts (opened_at_ms desc);
+
+-- 4c. Kas keluar / pergerakan kas laci
+create table if not exists public.cash_movements (
+  id text primary key,
+  shift_id text,
+  at_ms bigint not null,
+  queue_date text not null default '',
+  type text not null default 'out',
+  category text not null default 'Lainnya',
+  amount integer not null default 0,
+  note text not null default '',
+  cashier text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists cash_movements_at_ms_idx on public.cash_movements (at_ms desc);
+
 -- 5. RLS (untuk aplikasi kasir 1 warung berbasis PIN owner)
 alter table public.store_settings enable row level security;
 alter table public.products enable row level security;
 alter table public.transactions enable row level security;
 alter table public.held_orders enable row level security;
+alter table public.shifts enable row level security;
+alter table public.cash_movements enable row level security;
 
 drop policy if exists "public_all_store_settings" on public.store_settings;
 create policy "public_all_store_settings" on public.store_settings for all using (true) with check (true);
@@ -100,6 +149,12 @@ create policy "public_all_transactions" on public.transactions for all using (tr
 
 drop policy if exists "public_all_held_orders" on public.held_orders;
 create policy "public_all_held_orders" on public.held_orders for all using (true) with check (true);
+
+drop policy if exists "public_all_shifts" on public.shifts;
+create policy "public_all_shifts" on public.shifts for all using (true) with check (true);
+
+drop policy if exists "public_all_cash_movements" on public.cash_movements;
+create policy "public_all_cash_movements" on public.cash_movements for all using (true) with check (true);
 
 -- 6. Storage bucket foto menu (public read, bebas upload dari app kasir)
 insert into storage.buckets (id, name, public)
@@ -148,5 +203,17 @@ begin
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'held_orders'
   ) then
     alter publication supabase_realtime add table public.held_orders;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'shifts'
+  ) then
+    alter publication supabase_realtime add table public.shifts;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'cash_movements'
+  ) then
+    alter publication supabase_realtime add table public.cash_movements;
   end if;
 end $$;

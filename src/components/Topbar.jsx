@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Clock, Download, History, Settings, User } from 'lucide-react';
+import { Clock, Download, History, Settings, User, Wallet } from 'lucide-react';
 import { timeOf } from '../utils/format';
 
 export function Topbar({
   storeName,
   session,
   heldCount,
+  shiftOpen,
   cloudStatus,
+  pendingSyncCount = 0,
   showInstall,
   onInstall,
   onOpenHeld,
+  onOpenShift,
   onOpenHistory,
   onOpenManage,
   onSwitchSession
@@ -22,13 +25,15 @@ export function Topbar({
   }, []);
 
   const cloudLabel =
-    cloudStatus === 'connected'
-      ? 'Cloud'
-      : cloudStatus === 'needs_schema'
-        ? 'Setup SQL'
-        : cloudStatus === 'connecting'
-          ? 'Sync...'
-          : 'Lokal';
+    pendingSyncCount > 0
+      ? `Antri (${pendingSyncCount})`
+      : cloudStatus === 'connected'
+        ? 'Cloud'
+        : cloudStatus === 'needs_schema'
+          ? 'Setup SQL'
+          : cloudStatus === 'connecting'
+            ? 'Sync...'
+            : 'Lokal';
 
   return (
     <header className="topbar">
@@ -68,6 +73,23 @@ export function Topbar({
             <span className="btn-top-label">Pasang</span>
           </button>
         )}
+
+        <button
+          type="button"
+          className="btn-top btn-top-outline"
+          onClick={onOpenShift}
+          aria-label="Shift dan kas laci"
+        >
+          <Wallet size={16} />
+          <span className="btn-top-label">Shift</span>
+          {shiftOpen && (
+            <span
+              className="top-badge"
+              style={{ background: 'var(--green)', minWidth: 8, width: 8, height: 8, padding: 0 }}
+              aria-label="Shift aktif"
+            />
+          )}
+        </button>
 
         <button
           type="button"

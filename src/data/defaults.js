@@ -1,5 +1,8 @@
 export const STORAGE_KEY = 'kasir.dapurcilok.v3';
 export const LEGACY_STORAGE_KEY = 'kasir.dapurcilok.v2';
+export const APP_VERSION = '2.1.0';
+export const APP_VERSION_CODE = 2;
+export const GITHUB_REPO = 'mocasus/dapur-cilok-kasir';
 
 export const CATS = [
   'Seblak & Cilok',
@@ -185,8 +188,18 @@ export const DEFAULT_STORE = {
   qrPass: 'followdapurcilok',
   qrUrl: 'https://dapurcilok.lovable.app',
   paper: '58',
-  showLogoInReceipt: true
+  showLogoInReceipt: true,
+  autoPrintMode: 'both',
+  soundFeedback: true
 };
+
+export const AUTO_PRINT_MODES = [
+  { id: 'off', label: 'Mati' },
+  { id: 'customer', label: 'Pembeli' },
+  { id: 'kitchen', label: 'Dapur' },
+  { id: 'both', label: 'Keduanya' }
+];
+export const CASH_OUT_CATEGORIES = ['Bahan', 'Gas', 'Es/Plastik', 'Operasional', 'Lainnya'];
 
 export const PAPERS = ['58', '76', '80', 'a4'];
 export const PAPER_COLS = { '58': 32, '76': 42, '80': 48, a4: 48 };

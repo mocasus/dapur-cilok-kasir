@@ -11,11 +11,14 @@ import { PrintModal } from './components/PrintModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { ReceiptView } from './components/ReceiptView';
 import { SessionGate } from './components/SessionGate';
+import { ShiftModal } from './components/ShiftModal';
+import { ShiftReportView } from './components/ShiftReportView';
 import { Toast } from './components/Toast';
 import { Topbar } from './components/Topbar';
 import { VariantSheet } from './components/VariantSheet';
 import { usePosState } from './hooks/usePosState';
 import { fmtRp, isProductCustomizable, padNo } from './utils/format';
+import { isNativeAndroid, printViaNativeBluetooth } from './utils/nativePrint';
 import {
   applyPrintPageSize,
   printViaBluetooth
@@ -29,12 +32,15 @@ export function App() {
   const [variantState, setVariantState] = useState({ open: false, product: null, initialLine: null });
   const [payOpen, setPayOpen] = useState(false);
   const [heldOpen, setHeldOpen] = useState(false);
+  const [shiftOpen, setShiftOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [installOpen, setInstallOpen] = useState(false);
   const [receiptState, setReceiptState] = useState({ open: false, txn: null, fromHistory: false, mode: 'customer' });
+  const [autoPrintStatus, setAutoPrintStatus] = useState({ state: 'idle', message: '' });
   const [printState, setPrintState] = useState({ open: false, txn: null, mode: 'customer' });
   const [printJob, setPrintJob] = useState(null);
+  const [shiftPrintReport, setShiftPrintReport] = useState(null);
 
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const searchRef = useRef(null);
@@ -88,6 +94,7 @@ export function App() {
         variantState.open ||
         payOpen ||
         heldOpen ||
+        shiftOpen ||
         historyOpen ||
         manageOpen ||
         installOpen ||
@@ -117,6 +124,7 @@ export function App() {
     variantState.open,
     payOpen,
     heldOpen,
+    shiftOpen,
     historyOpen,
     manageOpen,
     installOpen,
@@ -152,18 +160,59 @@ export function App() {
     setVariantState({ open: false, product: null, initialLine: null });
   };
 
+  const runAutoPrint = useCallback(
+    async (txn) => {
+      const apMode = state.store.autoPrintMode || 'both';
+      if (!txn || apMode === 'off' || !isNativeAndroid()) {
+        setAutoPrintStatus({ state: 'idle', message: '' });
+        return;
+      }
+      const modeLabel =
+        apMode === 'both' ? 'Pembeli + Dapur' : apMode === 'kitchen' ? 'Dapur' : 'Pembeli';
+      setAutoPrintStatus({ state: 'printing', message: `Mencetak otomatis (${modeLabel})...` });
+      try {
+        const printerName = await printViaNativeBluetooth(txn, apMode, state.store.paper || '58');
+        setAutoPrintStatus({ state: 'ok', message: `Tercetak otomatis ke ${printerName} (${modeLabel})` });
+      } catch (err) {
+        setAutoPrintStatus({
+          state: 'error',
+          message: err?.message || 'Gagal auto-print. Pastikan printer nyala.'
+        });
+      }
+    },
+    [state.store.autoPrintMode, state.store.paper]
+  );
+
   const handleConfirmPayment = ({ method, cash }) => {
     const txn = pos.completePayment({ method, cash });
     setPayOpen(false);
     setCartOpen(false);
     if (txn) {
+      setAutoPrintStatus({ state: 'idle', message: '' });
       setReceiptState({ open: true, txn, fromHistory: false, mode: 'customer' });
+      runAutoPrint(txn);
     }
   };
 
   const triggerBrowserPrint = useCallback(
     (txn, mode) => {
+      setShiftPrintReport(null);
       setPrintJob({ txn, mode });
+      setTimeout(() => {
+        const px = measureRef.current?.getBoundingClientRect().height || 0;
+        applyPrintPageSize(state.store.paper || '58', px);
+        setTimeout(() => {
+          window.print();
+        }, 60);
+      }, 60);
+    },
+    [state.store.paper]
+  );
+
+  const triggerShiftBrowserPrint = useCallback(
+    (report) => {
+      setPrintJob(null);
+      setShiftPrintReport(report);
       setTimeout(() => {
         const px = measureRef.current?.getBoundingClientRect().height || 0;
         applyPrintPageSize(state.store.paper || '58', px);
@@ -215,10 +264,13 @@ export function App() {
             storeName={state.store.name}
             session={session}
             heldCount={state.heldOrders.length}
+            shiftOpen={!!pos.activeShift}
             cloudStatus={pos.cloudStatus}
+            pendingSyncCount={pos.pendingSyncCount}
             showInstall={showInstall}
             onInstall={handleInstallClick}
             onOpenHeld={() => setHeldOpen(true)}
+            onOpenShift={() => setShiftOpen(true)}
             onOpenHistory={() => setHistoryOpen(true)}
             onOpenManage={() => setManageOpen(true)}
             onSwitchSession={() => {
@@ -226,6 +278,7 @@ export function App() {
               setManageOpen(false);
               setHistoryOpen(false);
               setHeldOpen(false);
+              setShiftOpen(false);
               pos.switchSession();
             }}
           />
@@ -315,9 +368,12 @@ export function App() {
         paper={state.store.paper}
         fromHistory={receiptState.fromHistory}
         initialMode={receiptState.mode}
+        autoPrintStatus={receiptState.fromHistory ? null : autoPrintStatus}
+        onRetryAutoPrint={() => runAutoPrint(receiptState.txn)}
         onClose={() => {
           const wasNew = !receiptState.fromHistory && receiptState.txn;
           setReceiptState({ open: false, txn: null, fromHistory: false, mode: 'customer' });
+          setAutoPrintStatus({ state: 'idle', message: '' });
           if (wasNew) pos.showToast(`Transaksi #${padNo(wasNew.no)} selesai`);
         }}
         onOpenPrint={(txn, mode) => handleOpenPrintDialog(txn, mode)}
@@ -343,6 +399,24 @@ export function App() {
         onDelete={pos.deleteHeldOrder}
       />
 
+      <ShiftModal
+        open={shiftOpen}
+        activeShift={pos.activeShift}
+        summary={pos.shiftSummary}
+        shifts={state.shifts}
+        cashMovements={state.cashMovements}
+        store={state.store}
+        paper={state.store.paper}
+        shiftSchemaMissing={pos.shiftSchemaMissing}
+        onClose={() => setShiftOpen(false)}
+        onOpenShift={pos.openShift}
+        onCloseShift={pos.closeShift}
+        onAddCashMovement={pos.addCashMovement}
+        onDeleteCashMovement={pos.deleteCashMovement}
+        onPrintReportBrowser={triggerShiftBrowserPrint}
+        onToast={pos.showToast}
+      />
+
       <HistoryModal
         open={historyOpen}
         txns={state.txns}
@@ -361,6 +435,8 @@ export function App() {
         fullState={state}
         cloudStatus={pos.cloudStatus}
         cloudError={pos.cloudError}
+        pendingSyncCount={pos.pendingSyncCount}
+        shiftSchemaMissing={pos.shiftSchemaMissing}
         onSyncNow={() => pos.syncFromCloud(true)}
         onPushCloud={pos.forcePushCloud}
         onClose={() => setManageOpen(false)}
@@ -386,6 +462,16 @@ export function App() {
           </div>
           <div className="measure-box" ref={measureRef} aria-hidden="true">
             <ReceiptView txn={printJob.txn} mode={printJob.mode} paper={state.store.paper} />
+          </div>
+        </>
+      )}
+      {shiftPrintReport && (
+        <>
+          <div className="print-area">
+            <ShiftReportView report={shiftPrintReport} store={state.store} paper={state.store.paper} />
+          </div>
+          <div className="measure-box" ref={measureRef} aria-hidden="true">
+            <ShiftReportView report={shiftPrintReport} store={state.store} paper={state.store.paper} />
           </div>
         </>
       )}

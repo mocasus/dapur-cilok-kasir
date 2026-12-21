@@ -1,4 +1,5 @@
 import {
+  AUTO_PRINT_MODES,
   DEFAULT_PRODUCTS,
   DEFAULT_STORE,
   LEGACY_STORAGE_KEY,
@@ -24,6 +25,8 @@ export function createDefaultState() {
     queueDate: dayKey(),
     queueSeq: 0,
     txns: [],
+    shifts: [],
+    cashMovements: [],
     ownerPin: '',
     lastCashier: '',
     lastRole: 'karyawan'
@@ -72,6 +75,10 @@ export function normalizeState(raw) {
     base.store.qrUrl = typeof s.qrUrl === 'string' ? s.qrUrl : base.store.qrUrl;
     base.store.paper = PAPERS.includes(s.paper) ? s.paper : base.store.paper;
     base.store.showLogoInReceipt = typeof s.showLogoInReceipt === 'boolean' ? s.showLogoInReceipt : true;
+    base.store.autoPrintMode = AUTO_PRINT_MODES.some((m) => m.id === s.autoPrintMode)
+      ? s.autoPrintMode
+      : base.store.autoPrintMode;
+    base.store.soundFeedback = typeof s.soundFeedback === 'boolean' ? s.soundFeedback : true;
   }
 
   if (Array.isArray(raw.products) && raw.products.length) {
@@ -143,6 +150,49 @@ export function normalizeState(raw) {
         voidAt: t.voidAt ? Number(t.voidAt) : null,
         voidBy: typeof t.voidBy === 'string' ? t.voidBy : ''
       }));
+  }
+
+  if (Array.isArray(raw.shifts)) {
+    base.shifts = raw.shifts
+      .filter((sh) => sh && typeof sh === 'object' && sh.id)
+      .map((sh) => ({
+        id: String(sh.id),
+        openedAt: Number(sh.openedAt) || Date.now(),
+        closedAt: sh.closedAt ? Number(sh.closedAt) : null,
+        queueDate: typeof sh.queueDate === 'string' ? sh.queueDate : dayKey(sh.openedAt || Date.now()),
+        openedBy: typeof sh.openedBy === 'string' ? sh.openedBy : '',
+        closedBy: typeof sh.closedBy === 'string' ? sh.closedBy : '',
+        openingCash: Math.max(0, Math.round(Number(sh.openingCash) || 0)),
+        expectedCash: sh.expectedCash === null || sh.expectedCash === undefined ? null : Math.round(Number(sh.expectedCash) || 0),
+        actualCash: sh.actualCash === null || sh.actualCash === undefined ? null : Math.round(Number(sh.actualCash) || 0),
+        diffCash: sh.diffCash === null || sh.diffCash === undefined ? null : Math.round(Number(sh.diffCash) || 0),
+        salesTunai: Math.round(Number(sh.salesTunai) || 0),
+        salesQris: Math.round(Number(sh.salesQris) || 0),
+        salesTotal: Math.round(Number(sh.salesTotal) || 0),
+        txnCount: Math.round(Number(sh.txnCount) || 0),
+        voidCount: Math.round(Number(sh.voidCount) || 0),
+        cashOutTotal: Math.round(Number(sh.cashOutTotal) || 0),
+        note: typeof sh.note === 'string' ? sh.note : '',
+        status: sh.status === 'closed' ? 'closed' : 'open'
+      }))
+      .sort((a, b) => b.openedAt - a.openedAt);
+  }
+
+  if (Array.isArray(raw.cashMovements)) {
+    base.cashMovements = raw.cashMovements
+      .filter((cm) => cm && typeof cm === 'object' && cm.id)
+      .map((cm) => ({
+        id: String(cm.id),
+        shiftId: cm.shiftId ? String(cm.shiftId) : null,
+        at: Number(cm.at) || Date.now(),
+        queueDate: typeof cm.queueDate === 'string' ? cm.queueDate : dayKey(cm.at || Date.now()),
+        type: cm.type === 'in' ? 'in' : 'out',
+        category: typeof cm.category === 'string' && cm.category ? cm.category : 'Lainnya',
+        amount: Math.max(0, Math.round(Number(cm.amount) || 0)),
+        note: typeof cm.note === 'string' ? cm.note : '',
+        cashier: typeof cm.cashier === 'string' ? cm.cashier : ''
+      }))
+      .sort((a, b) => b.at - a.at);
   }
 
   base.ownerPin = typeof raw.ownerPin === 'string' && /^\d{4,6}$/.test(raw.ownerPin) ? raw.ownerPin : '';
