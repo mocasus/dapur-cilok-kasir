@@ -774,10 +774,42 @@
   opacity: 0.72;
 }
 
-.product-card:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: var(--cat-border, var(--line-strong));
-  box-shadow: var(--shadow-md);
+/* Gesture handle (shown on mobile bottom sheets) */
+.sheet-grab {
+  display: none;
+}
+
+.modal[data-swiping],
+.cart[data-swiping],
+.toast[data-swiping] {
+  transition: none !important;
+  animation: none !important;
+}
+
+.modal[data-swiping] {
+  will-change: transform;
+}
+
+/* Gate hover styling so touch screens (iPhone, Huawei Tab, Android) never stick phantom hovers */
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: var(--cat-border, var(--line-strong));
+    box-shadow: var(--shadow-md);
+  }
+}
+
+@media (hover: none) {
+  .product-card:hover:not(:disabled) {
+    transform: none;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .product-card:hover:not(:disabled) .pc-add,
+  .product-card:hover:not(:disabled) .pc-add.custom {
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
 }
 
 .product-card:active:not(:disabled) {
@@ -2274,7 +2306,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: none;
   animation: toastIn 0.22s var(--ease-out) both;
 }
 
@@ -2416,7 +2449,8 @@
     bottom: 0;
     width: min(94vw, 400px);
     transform: translateX(100%);
-    transition: transform 0.28s var(--ease-out);
+    transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+    touch-action: pan-y;
     box-shadow: var(--shadow-lg);
     z-index: 50;
   }
@@ -2486,7 +2520,31 @@
     max-height: calc(var(--app-vh, 1vh) * 92);
     max-height: 92dvh;
     border-radius: 22px 22px 0 0;
-    animation: sheetIn 0.26s var(--ease-out) both;
+    transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+    animation: sheetIn 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .sheet-grab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding-top: 8px;
+    flex: none;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .sheet-grab span {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+
+  .modal-head {
+    touch-action: none;
+    padding-top: 8px;
   }
 
   .pc-price {

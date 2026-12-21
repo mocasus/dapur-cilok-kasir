@@ -1,5 +1,5 @@
 /* Service worker Kasir Dapur Cilok v6: offline-first untuk Vite + PWA. */
-const CACHE = 'dapur-cilok-v9';
+const CACHE = 'dapur-cilok-v10';
 const CORE = [
   '/',
   '/index.html',

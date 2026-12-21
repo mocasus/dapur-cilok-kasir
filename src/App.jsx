@@ -39,6 +39,7 @@ export function App() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const searchRef = useRef(null);
   const measureRef = useRef(null);
+  const scrimRef = useRef(null);
 
   // PWA install prompt
   useEffect(() => {
@@ -240,6 +241,7 @@ export function App() {
 
             <CartPanel
               open={cartOpen}
+              scrimRef={scrimRef}
               onClose={() => setCartOpen(false)}
               orderType={state.orderType}
               customerName={state.customerName}
@@ -281,6 +283,7 @@ export function App() {
           )}
 
           <div
+            ref={scrimRef}
             className={`scrim ${cartOpen ? 'show' : ''}`}
             onClick={() => setCartOpen(false)}
           />

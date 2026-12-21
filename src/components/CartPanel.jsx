@@ -1,8 +1,11 @@
+import { useRef } from 'react';
 import { Clock, Edit3, ShoppingBag, Trash2, Utensils, X } from 'lucide-react';
+import { useSwipeDismiss } from '../hooks/useSwipeDismiss';
 import { fmtNum, fmtRp } from '../utils/format';
 
 export function CartPanel({
   open,
+  scrimRef,
   onClose,
   orderType,
   customerName,
@@ -17,9 +20,21 @@ export function CartPanel({
   onPay
 }) {
   const { lines, count, subtotal, discount, total } = cartSummary;
+  const cartRef = useRef(null);
+
+  useSwipeDismiss({
+    axis: 'x',
+    enabled: true,
+    isOpen: open,
+    onDismiss: onClose,
+    containerRef: cartRef,
+    backdropRef: scrimRef,
+    thresholdRatio: 0.32,
+    velocityThreshold: 0.5
+  });
 
   return (
-    <aside className={`cart ${open ? 'open' : ''}`} aria-label="Keranjang pesanan">
+    <aside ref={cartRef} className={`cart ${open ? 'open' : ''}`} aria-label="Keranjang pesanan">
       <div className="cart-head">
         <div className="cart-title-row">
           <h2>

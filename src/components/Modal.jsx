@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useSwipeDismiss } from '../hooks/useSwipeDismiss';
 
 const openStack = [];
 
@@ -16,6 +17,20 @@ export function Modal({
 }) {
   const modalId = useId();
   const cardRef = useRef(null);
+  const backdropRef = useRef(null);
+
+  useSwipeDismiss({
+    axis: 'y',
+    enabled: !hideClose,
+    isOpen: open,
+    onDismiss: onClose,
+    containerRef: cardRef,
+    backdropRef,
+    handleSelector: '.sheet-grab, .modal-head',
+    scrollContainerSelector: '.modal-body',
+    thresholdRatio: 0.3,
+    velocityThreshold: 0.5
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -62,6 +77,7 @@ export function Modal({
 
   return (
     <div
+      ref={backdropRef}
       className="modal-backdrop"
       style={{ zIndex }}
       onMouseDown={(e) => {
@@ -75,6 +91,11 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
       >
+        {!hideClose && (
+          <div className="sheet-grab" aria-hidden="true">
+            <span />
+          </div>
+        )}
         <div className="modal-head">
           <div>
             <h2>{title}</h2>
@@ -84,6 +105,7 @@ export function Modal({
             <button
               type="button"
               className="icon-btn"
+              data-no-drag
               onClick={onClose}
               aria-label="Tutup dialog"
             >
