@@ -2596,3 +2596,350 @@
     font-size: 13.5px;
   }
 }
+
+/* Native APK Printer Panel & Auto-Update Banner */
+.update-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(90deg, #fff1ea 0%, #ffe8db 100%);
+  border-bottom: 1px solid var(--brand-border);
+  color: var(--ink);
+  font-size: 12.5px;
+  z-index: 25;
+}
+
+.update-banner-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.update-banner-copy strong {
+  color: var(--brand);
+  font-weight: 800;
+}
+
+.update-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.printer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--r-m);
+  background: #fcfaf7;
+  border: 1px solid var(--line);
+}
+
+.printer-hero {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.printer-hero-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface-2);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  transition: all 0.2s var(--ease-out);
+}
+
+.printer-hero-ic.is-connected {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: #bbf7d0;
+}
+
+.printer-hero-ic.is-busy {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-color: var(--brand-border);
+}
+
+.printer-hero-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.printer-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.printer-hero-name {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.printer-hero-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.printer-state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.printer-state-pill.ready {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.printer-state-pill.busy {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.printer-state-pill.on {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.printer-state-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.printer-refresh-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+}
+
+.printer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.printer-act-btn {
+  flex: 1;
+  height: 38px;
+  font-size: 13px;
+}
+
+.printer-error-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  border: 1px solid #fecaca;
+  color: var(--danger);
+}
+
+.printer-error-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.printer-log-details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  list-style: none;
+}
+
+.printer-log-pre {
+  margin: 6px 0 4px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #f2d7d7;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  max-height: 130px;
+  overflow: auto;
+}
+
+.printer-copy-log {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.printer-list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px dashed var(--line);
+  padding-top: 9px;
+}
+
+.printer-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.printer-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.printer-empty strong {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.printer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.printer-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.printer-row:hover {
+  border-color: var(--line-strong);
+}
+
+.printer-row.is-selected {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.printer-row-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  flex: none;
+}
+
+.printer-row.is-selected .printer-row-ic {
+  background: var(--surface);
+  color: var(--brand);
+}
+
+.printer-row-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.printer-row-copy strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.printer-row-copy span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.printer-row-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--muted);
+  flex: none;
+}
+
+.printer-row-check.selected {
+  background: #ffe0d1;
+  color: var(--brand);
+}
+
+.printer-row-check.on {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.gate {
+  padding-top: max(20px, env(safe-area-inset-top, 20px));
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 20px));
+}
+
+.gate-version {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+}

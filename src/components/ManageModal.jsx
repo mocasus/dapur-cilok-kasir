@@ -33,6 +33,7 @@ import { btConnect, subscribeBt } from '../utils/print';
 import { downloadTextFile, storageAdapter } from '../utils/storage';
 import { CategoryIcon } from './Icons';
 import { Modal } from './Modal';
+import { NativePrinterPanel } from './NativePrinterPanel';
 import { ProductEditorModal } from './ProductEditorModal';
 
 export function ManageModal({
@@ -133,12 +134,14 @@ export function ManageModal({
       setNativePrinters(list);
       if (status) setNativeStatus(status);
       const saved = getSavedNativePrinter();
+      const thermalOnly = list.filter((p) => p.isPrinterLikely);
       if (saved && list.some((p) => p.address === saved.address)) {
         setSelectedPrinter(saved);
-      } else if (!saved && list.length > 0) {
-        const best = list.find((p) => p.isPrinterLikely) || list[0];
-        setSelectedPrinter(best);
-        saveNativePrinter(best);
+      } else if (thermalOnly.length > 0) {
+        setSelectedPrinter(thermalOnly[0]);
+        saveNativePrinter(thermalOnly[0]);
+      } else {
+        setSelectedPrinter(null);
       }
     } catch (err) {
       setNativeErr(err?.message || 'Gagal membaca daftar printer Bluetooth.');
@@ -492,6 +495,53 @@ export function ManageModal({
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="store-card" style={{ borderColor: updateInfo?.hasUpdate ? 'var(--brand)' : undefined, background: updateInfo?.hasUpdate ? 'var(--brand-soft)' : undefined }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <h3 style={{ margin: 0 }}>Versi & Update APK</h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span className="opt-badge ok">v{installedVer}</span>
+                  {updateInfo?.hasUpdate && (
+                    <span className="opt-badge warn">Baru: v{updateInfo.remoteVersion}</span>
+                  )}
+                  {updateInfo && !updateInfo.hasUpdate && (
+                    <span className="opt-badge ok">
+                      <CheckCircle2 size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 3 }} />
+                      Terbaru
+                    </span>
+                  )}
+                </div>
+              </div>
+              {updateErr && <p className="form-error">{updateErr}</p>}
+              <p className="hint">
+                {updateInfo?.hasUpdate
+                  ? `Tersedia update Kasir Dapur Cilok v${updateInfo.remoteVersion} — ketuk Unduh untuk memperbarui.`
+                  : 'Cek & unduh rilis terbaru langsung dari GitHub publik mocasus/dapur-cilok-kasir.'}
+              </p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={updateChecking}
+                  onClick={handleCheckUpdate}
+                >
+                  <RefreshCw size={14} className={updateChecking ? 'spin' : ''} /> {updateChecking ? 'Memeriksa...' : 'Cek Update APK'}
+                </button>
+                <button
+                  type="button"
+                  className={updateInfo?.hasUpdate ? 'btn-primary' : 'btn-secondary'}
+                  onClick={() =>
+                    openApkDownload(
+                      updateInfo?.downloadUrl ||
+                        'https://github.com/mocasus/dapur-cilok-kasir/releases/download/android-latest/KasirDapurCilok.apk'
+                    ).catch((err) => onToast(err?.message || 'Gagal membuka tautan'))
+                  }
+                >
+                  <Download size={14} />{' '}
+                  {updateInfo?.hasUpdate ? `Unduh APK v${updateInfo.remoteVersion}` : 'Unduh APK Terbaru'}
+                </button>
+              </div>
+            </div>
+
             <div className="store-card">
               <h3>Identitas Toko</h3>
               <div className="form-grid-2">
@@ -615,93 +665,28 @@ export function ManageModal({
               </label>
 
               {nativeApp ? (
-                <div className="print-help-box" style={{ background: '#fcfaf7', borderColor: 'var(--line)', marginTop: 6 }}>
-                  <div className="print-help-title" style={{ color: 'var(--ink)', justifyContent: 'space-between' }}>
-                    <span>Printer Bluetooth Default</span>
-                    <button
-                      type="button"
-                      className="btn-text"
-                      onClick={refreshNativePrinters}
-                      disabled={nativeLoading}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                    >
-                      <RefreshCw size={12} /> {nativeLoading ? 'Muat...' : 'Segarkan'}
-                    </button>
-                  </div>
-                  {nativeErr && <p className="form-error">{nativeErr}</p>}
-                  {nativeErrLogs.length > 0 && (
-                    <details style={{ fontSize: 10.5, color: 'var(--muted)' }}>
-                      <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Lihat log diagnostik ({nativeErrLogs.length})</summary>
-                      <pre style={{ whiteSpace: 'pre-wrap', margin: '4px 0 0', fontFamily: 'var(--mono)', fontSize: 10, maxHeight: 130, overflow: 'auto', background: '#f4eee6', padding: 6, borderRadius: 6 }}>
-                        {nativeErrLogs.join('\n')}
-                      </pre>
-                    </details>
-                  )}
-                  {nativePrinters.length === 0 ? (
-                    <span className="hint">
-                      Belum ada printer ter-pair. Pair dulu di <strong>Pengaturan → Bluetooth</strong> tablet (PIN 0000 / 1234), lalu tekan <strong>Segarkan</strong>.
-                    </span>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                      {nativePrinters.map((p) => {
-                        const active = selectedPrinter?.address === p.address;
-                        const isConn =
-                          nativeStatus.connected &&
-                          nativeStatus.address?.toUpperCase() === String(p.address || '').toUpperCase();
-                        return (
-                          <button
-                            key={p.address}
-                            type="button"
-                            className="topping-btn"
-                            aria-pressed={active}
-                            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '9px 11px' }}
-                            onClick={() => {
-                              setSelectedPrinter(p);
-                              saveNativePrinter(p);
-                              setNativeErr('');
-                              setNativeErrLogs([]);
-                            }}
-                          >
-                            <span>
-                              <strong>{p.name}</strong>
-                              <span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)' }}>
-                                {p.address}{p.type && p.type !== 'UNKNOWN' ? ` · ${p.type}` : ''}
-                              </span>
-                            </span>
-                            <span className={`opt-badge ${isConn ? 'ok' : active ? 'warn' : ''}`}>
-                              {isConn ? `Terhubung${nativeStatus.method ? ` · ${nativeStatus.method}` : ''}` : active ? 'Dipilih' : p.isPrinterLikely ? 'Printer' : 'Pilih'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      disabled={nativeConnecting || testPrintBusy || !selectedPrinter?.address}
-                      onClick={handleNativeConnectToggle}
-                    >
-                      <Bluetooth size={14} />{' '}
-                      {nativeConnecting
-                        ? 'Menghubungkan...'
-                        : nativeStatus.connected &&
-                            selectedPrinter?.address &&
-                            nativeStatus.address?.toUpperCase() === selectedPrinter.address.toUpperCase()
-                          ? 'Putuskan'
-                          : 'Sambungkan'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      disabled={testPrintBusy || nativeConnecting || !selectedPrinter?.address}
-                      onClick={handleTestPrint}
-                    >
-                      <Printer size={14} /> {testPrintBusy ? 'Mencetak...' : 'Test Print'}
-                    </button>
-                  </div>
-                </div>
+                <NativePrinterPanel
+                  printers={nativePrinters}
+                  selectedPrinter={selectedPrinter}
+                  status={nativeStatus}
+                  loading={nativeLoading}
+                  connecting={nativeConnecting}
+                  printing={false}
+                  error={nativeErr}
+                  errorLogs={nativeErrLogs}
+                  showTestPrint
+                  testPrintBusy={testPrintBusy}
+                  onSelectPrinter={(p) => {
+                    setSelectedPrinter(p);
+                    saveNativePrinter(p);
+                    setNativeErr('');
+                    setNativeErrLogs([]);
+                  }}
+                  onRefresh={refreshNativePrinters}
+                  onConnectToggle={handleNativeConnectToggle}
+                  onTestPrint={handleTestPrint}
+                  onToast={onToast}
+                />
               ) : (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span className={`bt-status ${btInfo.connected ? 'on' : ''}`}>
@@ -843,45 +828,6 @@ export function ManageModal({
                 >
                   <Upload size={14} /> Kirim data lokal ke Cloud
                 </button>
-              </div>
-            </div>
-
-            <div className="store-card">
-              <h3>Versi & Update APK</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span className="opt-badge ok">Versi saat ini: v{installedVer}</span>
-                {updateInfo?.hasUpdate && (
-                  <span className="opt-badge warn">Tersedia: v{updateInfo.remoteVersion}</span>
-                )}
-                {updateInfo && !updateInfo.hasUpdate && (
-                  <span className="opt-badge ok">
-                    <CheckCircle2 size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 3 }} />
-                    Terbaru
-                  </span>
-                )}
-              </div>
-              {updateErr && <p className="form-error">{updateErr}</p>}
-              <p className="hint">
-                Cek rilis terbaru langsung dari GitHub publik <strong>mocasus/dapur-cilok-kasir</strong>.
-              </p>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={updateChecking}
-                  onClick={handleCheckUpdate}
-                >
-                  <RefreshCw size={14} /> {updateChecking ? 'Memeriksa...' : 'Cek Update APK'}
-                </button>
-                {updateInfo?.downloadUrl && (
-                  <button
-                    type="button"
-                    className={updateInfo.hasUpdate ? 'btn-primary' : 'btn-secondary'}
-                    onClick={() => openApkDownload(updateInfo.downloadUrl).catch((err) => onToast(err?.message || 'Gagal membuka tautan'))}
-                  >
-                    <Download size={14} /> {updateInfo.hasUpdate ? `Unduh APK v${updateInfo.remoteVersion}` : 'Buka halaman APK'}
-                  </button>
-                )}
               </div>
             </div>
 

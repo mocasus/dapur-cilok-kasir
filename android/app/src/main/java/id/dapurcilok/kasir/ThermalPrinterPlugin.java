@@ -221,22 +221,43 @@ public class ThermalPrinterPlugin extends Plugin {
     }
 
     private boolean looksLikePrinter(String name, BluetoothDevice device) {
+        try {
+            BluetoothClass btClass = device.getBluetoothClass();
+            if (btClass != null) {
+                int major = btClass.getMajorDeviceClass();
+                if (major == BluetoothClass.Device.Major.IMAGING) {
+                    return true;
+                }
+                // Explicitly exclude headphones, speakers, phones, laptops, wearables, health & toys
+                if (major == BluetoothClass.Device.Major.AUDIO_VIDEO
+                    || major == BluetoothClass.Device.Major.PHONE
+                    || major == BluetoothClass.Device.Major.COMPUTER
+                    || major == BluetoothClass.Device.Major.WEARABLE
+                    || major == BluetoothClass.Device.Major.HEALTH
+                    || major == BluetoothClass.Device.Major.TOY) {
+                    return false;
+                }
+            }
+        } catch (SecurityException ignored) {
+        }
         if (name != null) {
             String low = name.toLowerCase();
             if (low.contains("print") || low.contains("pos") || low.contains("rpp")
-                || low.contains("eppos") || low.contains("vsc") || low.contains("panda")
-                || low.contains("iware") || low.contains("mtp") || low.contains("thermal")
-                || low.contains("zj-") || low.contains("pt-") || low.contains("mpt")
-                || low.contains("inner") || low.contains("epson") || low.contains("xprinter")) {
+                || low.contains("rp58") || low.contains("rp80") || low.contains("eppos")
+                || low.contains("vsc") || low.contains("panda") || low.contains("iware")
+                || low.contains("mtp") || low.contains("mpt") || low.contains("thermal")
+                || low.contains("zj-") || low.contains("zj58") || low.contains("zj80")
+                || low.contains("pt-") || low.contains("bt-58") || low.contains("bt58")
+                || low.contains("58mm") || low.contains("80mm") || low.contains("m58")
+                || low.contains("m80") || low.contains("tm-t") || low.contains("tm-p")
+                || low.contains("inner") || low.contains("epson") || low.contains("xprinter")
+                || low.contains("gprinter") || low.contains("rongta") || low.contains("hoin")
+                || low.contains("bixolon") || low.contains("sunmi") || low.contains("goojprt")
+                || low.contains("peripage") || low.contains("phomemo") || low.contains("walkprint")
+                || low.contains("funprint") || low.contains("munbyn") || low.contains("qsprinter")
+                || low.contains("ab-320") || low.contains("star ")) {
                 return true;
             }
-        }
-        try {
-            BluetoothClass btClass = device.getBluetoothClass();
-            if (btClass != null && btClass.getMajorDeviceClass() == BluetoothClass.Device.Major.IMAGING) {
-                return true;
-            }
-        } catch (SecurityException ignored) {
         }
         return false;
     }

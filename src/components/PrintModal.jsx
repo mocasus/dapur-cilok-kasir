@@ -9,7 +9,6 @@ import {
   Info,
   Printer,
   ReceiptText,
-  RefreshCw,
   Share2,
   Smartphone
 } from 'lucide-react';
@@ -33,6 +32,7 @@ import {
 } from '../utils/print';
 import { renderReceiptPngBlob } from '../utils/receiptImage';
 import { Modal } from './Modal';
+import { NativePrinterPanel } from './NativePrinterPanel';
 
 export function PrintModal({
   open,
@@ -93,12 +93,14 @@ export function PrintModal({
       setNativePrinters(list);
       if (status) setNativeStatus(status);
       const saved = getSavedNativePrinter();
+      const thermalOnly = list.filter((p) => p.isPrinterLikely);
       if (saved && list.some((p) => p.address === saved.address)) {
         setSelectedPrinter(saved);
-      } else if (!saved && list.length > 0) {
-        const best = list.find((p) => p.isPrinterLikely) || list[0];
-        setSelectedPrinter(best);
-        saveNativePrinter(best);
+      } else if (thermalOnly.length > 0) {
+        setSelectedPrinter(thermalOnly[0]);
+        saveNativePrinter(thermalOnly[0]);
+      } else {
+        setSelectedPrinter(null);
       }
     } catch (err) {
       setNativeErr(err?.message || 'Gagal membaca daftar printer Bluetooth.');
@@ -354,85 +356,25 @@ export function PrintModal({
               </span>
             </button>
 
-            <div className="print-help-box" style={{ background: '#fcfaf7', borderColor: 'var(--line)' }}>
-              <div className="print-help-title" style={{ color: 'var(--ink)', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                <span>Daftar printer Bluetooth (paired)</span>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                  {selectedPrinter?.address && (
-                    <button
-                      type="button"
-                      className="btn-text"
-                      disabled={nativeConnecting || nativePrinting}
-                      onClick={() => handleNativeConnectToggle()}
-                    >
-                      {nativeConnecting
-                        ? 'Proses...'
-                        : nativeStatus.connected &&
-                            nativeStatus.address?.toUpperCase() === selectedPrinter.address.toUpperCase()
-                          ? 'Putuskan'
-                          : 'Sambungkan'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn-text"
-                    onClick={refreshNativePrinters}
-                    disabled={nativeLoading}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                  >
-                    <RefreshCw size={12} /> {nativeLoading ? 'Muat...' : 'Segarkan'}
-                  </button>
-                </div>
-              </div>
-              {nativeErr && <p className="form-error">{nativeErr}</p>}
-              {nativeErrLogs.length > 0 && (
-                <details style={{ fontSize: 10.5, color: 'var(--muted)' }}>
-                  <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Lihat log diagnostik ({nativeErrLogs.length})</summary>
-                  <pre style={{ whiteSpace: 'pre-wrap', margin: '4px 0 0', fontFamily: 'var(--mono)', fontSize: 10, maxHeight: 130, overflow: 'auto', background: '#f4eee6', padding: 6, borderRadius: 6 }}>
-                    {nativeErrLogs.join('\n')}
-                  </pre>
-                </details>
-              )}
-              {nativePrinters.length === 0 ? (
-                <span className="hint">
-                  Belum ada printer ter-pair. Buka <strong>Pengaturan → Bluetooth</strong> di tablet Huawei, hubungkan printer thermal (PIN biasanya 0000 / 1234), lalu tekan <strong>Segarkan</strong>.
-                </span>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  {nativePrinters.map((p) => {
-                    const active = selectedPrinter?.address === p.address;
-                    const isConn =
-                      nativeStatus.connected &&
-                      nativeStatus.address?.toUpperCase() === String(p.address || '').toUpperCase();
-                    return (
-                      <button
-                        key={p.address}
-                        type="button"
-                        className="topping-btn"
-                        aria-pressed={active}
-                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '9px 11px' }}
-                        onClick={() => {
-                          setSelectedPrinter(p);
-                          saveNativePrinter(p);
-                          setNativeErr('');
-                          setNativeErrLogs([]);
-                        }}
-                      >
-                        <span>
-                          <strong>{p.name}</strong>
-                          <span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)' }}>
-                            {p.address}{p.type && p.type !== 'UNKNOWN' ? ` · ${p.type}` : ''}
-                          </span>
-                        </span>
-                        <span className={`opt-badge ${isConn ? 'ok' : active ? 'warn' : ''}`}>
-                          {isConn ? 'Terhubung' : active ? 'Dipilih' : p.isPrinterLikely ? 'Printer' : 'Pilih'}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <NativePrinterPanel
+              printers={nativePrinters}
+              selectedPrinter={selectedPrinter}
+              status={nativeStatus}
+              loading={nativeLoading}
+              connecting={nativeConnecting}
+              printing={nativePrinting}
+              error={nativeErr}
+              errorLogs={nativeErrLogs}
+              onSelectPrinter={(p) => {
+                setSelectedPrinter(p);
+                saveNativePrinter(p);
+                setNativeErr('');
+                setNativeErrLogs([]);
+              }}
+              onRefresh={refreshNativePrinters}
+              onConnectToggle={() => handleNativeConnectToggle()}
+              onToast={onToast}
+            />
           </>
         )}
 

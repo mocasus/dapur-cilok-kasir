@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Lock, User } from 'lucide-react';
+import { APP_VERSION } from '../data/defaults';
 
 export function SessionGate({ storeName, lastCashier, ownerPin, onStart }) {
   const [name, setName] = useState(lastCashier || '');
@@ -187,6 +188,7 @@ export function SessionGate({ storeName, lastCashier, ownerPin, onStart }) {
               ? 'Mode owner: akses penuh katalog, keranjang, antrian, laporan omzet, void transaksi, kelola menu & pengaturan toko.'
               : 'Mode karyawan: jualan, antrian (Hold), cetak struk & dapur, serta tandai stok habis cepat.'}
         </p>
+        <div className="gate-version">Kasir Dapur Cilok · v{APP_VERSION}</div>
       </div>
     </div>
   );

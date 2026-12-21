@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronRight, ShoppingBag } from 'lucide-react';
+import { ChevronRight, Download, ShoppingBag, X } from 'lucide-react';
 import { CartPanel } from './components/CartPanel';
 import { Catalog } from './components/Catalog';
 import { HeldOrdersModal } from './components/HeldOrdersModal';
@@ -17,6 +17,7 @@ import { Toast } from './components/Toast';
 import { Topbar } from './components/Topbar';
 import { VariantSheet } from './components/VariantSheet';
 import { usePosState } from './hooks/usePosState';
+import { checkForApkUpdate, openApkDownload } from './utils/appUpdate';
 import { fmtRp, isProductCustomizable, padNo } from './utils/format';
 import { isNativeAndroid, printViaNativeBluetooth } from './utils/nativePrint';
 import {
@@ -43,9 +44,30 @@ export function App() {
   const [shiftPrintReport, setShiftPrintReport] = useState(null);
 
   const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [apkUpdate, setApkUpdate] = useState(null);
+  const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const searchRef = useRef(null);
   const measureRef = useRef(null);
   const scrimRef = useRef(null);
+
+  // Silent background check for newer APK on GitHub Releases
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      checkForApkUpdate()
+        .then((info) => {
+          if (active && info?.hasUpdate) {
+            setApkUpdate(info);
+          }
+        })
+        .catch(() => {});
+    }, 2500);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, []);
 
   // PWA install prompt
   useEffect(() => {
@@ -282,6 +304,40 @@ export function App() {
               pos.switchSession();
             }}
           />
+
+          {apkUpdate?.hasUpdate && !updateBannerDismissed && (
+            <div className="update-banner" role="status">
+              <div className="update-banner-copy">
+                <Download size={15} color="var(--brand)" />
+                <span>
+                  Update APK <strong>v{apkUpdate.remoteVersion}</strong> tersedia!
+                </span>
+              </div>
+              <div className="update-banner-actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ height: 30, padding: '0 10px', fontSize: 12 }}
+                  onClick={() =>
+                    openApkDownload(apkUpdate.downloadUrl).catch((err) =>
+                      pos.showToast(err?.message || 'Gagal membuka unduhan')
+                    )
+                  }
+                >
+                  Unduh
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 28, height: 28 }}
+                  aria-label="Tutup pemberitahuan update"
+                  onClick={() => setUpdateBannerDismissed(true)}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          )}
 
           <main className="workspace">
             <Catalog

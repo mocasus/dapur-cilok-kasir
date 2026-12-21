@@ -69,22 +69,21 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.1.1
+          name: Kasir Dapur Cilok APK v2.2.0
           body: |
-            <!-- version:2.1.1+3 -->
-            File APK **Kasir Dapur Cilok v2.1.1** siap install di **Huawei Tab / Android** (tanpa perlu Google Play / Chrome).
+            <!-- version:2.2.0+4 -->
+            File APK **Kasir Dapur Cilok v2.2.0** siap install di **Huawei Tab / Android** (tanpa perlu Google Play / Chrome).
 
-            ### Perbaikan di v2.1.1 (Bluetooth RPP02N)
-            - **Multi-strategy RFCOMM ladder**: otomatis mencoba Insecure SPP UUID, Secure SPP UUID, reflection Insecure/Secure channel 1 & 2, dan SDP UUID (mengingat strategi pemenang per MAC address!)
-            - **Fix `read failed, socket might closed or timeout, read ret: -1`**: jeda settle setelah `cancelDiscovery()` & antar percobaan socket, timeout 6.5 detik per percobaan, dan deteksi otomatis perangkat BLE-only
-            - **Keep-alive connection & auto-reconnect**: tidak lagi buka-tutup socket tiap cetak; chunk kirim diperkecil ke **256 byte / 20ms** agar buffer printer 58mm tidak overflow
-            - **Status koneksi nyata** (`Terhubung` / `Menghubungkan...` / `Dipilih`) + tombol **Sambungkan / Putuskan** + panel **Log Diagnostik**
+            ### Yang Baru di v2.2.0
+            - **Auto-detect printer thermal saja**: menyembunyikan perangkat non-printer (headset, speaker, HP, laptop, smartwatch) dari daftar Bluetooth default, dengan tombol opsional `Lainnya (+N)` jika perlu
+            - **Polish UI/UX APK**: kartu status printer Bluetooth native yang bersih (`Terhubung` / `Menghubungkan...` / `Siap`), tombol **Sambungkan / Putuskan** & **Test Print**, panel **Log teknis** + **Salin log**, serta safe-area layar penuh Android
+            - **Auto-update banner**: otomatis cek update APK saat app dibuka dan menampilkan tombol **Unduh** di atas layar (termasuk kartu **Versi & Update APK** dipindah ke paling atas menu **Kelola → Toko & Sistem**)
 
             ### Cara Install di Huawei Tab
             1. Unduh **`KasirDapurCilok.apk`** di bawah.
             2. Pair printer thermal Bluetooth dulu di **Pengaturan -> Bluetooth** tablet (PIN biasanya `0000` atau `1234`).
             3. Buka file `.apk` -> izinkan **Instal aplikasi dari sumber ini**.
-            4. Buka **Kasir Dapur Cilok** -> atur printer default di **Kelola -> Toko & Sistem** -> tekan **Sambungkan** lalu **Test Print**!
+            4. Buka **Kasir Dapur Cilok** -> printer thermal otomatis terdeteksi di **Kelola -> Toko & Sistem** -> tekan **Sambungkan** lalu **Test Print**!
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:
