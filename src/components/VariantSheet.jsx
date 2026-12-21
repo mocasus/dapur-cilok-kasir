@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Flame, Minus, Plus } from 'lucide-react';
+import { ChevronDown, ChevronUp, Flame, Minus, Plus } from 'lucide-react';
 import { LEVELS, MIE_FLAVORS, QUICK_NOTES_BY_CAT } from '../data/defaults';
 import { fmtNum, fmtRp, isMieProduct } from '../utils/format';
 import { Modal } from './Modal';
@@ -22,6 +22,7 @@ export function VariantSheet({
   const [selectedToppings, setSelectedToppings] = useState(() => initialLine?.toppings || []);
   const [note, setNote] = useState(initialLine?.note || '');
   const [qty, setQty] = useState(initialLine?.qty || 1);
+  const [showToppings, setShowToppings] = useState(() => (initialLine?.toppings?.length || 0) > 0);
 
   const quickNotes = useMemo(() => {
     if (!product) return QUICK_NOTES_BY_CAT.default;
@@ -79,6 +80,7 @@ export function VariantSheet({
       title={product.name}
       subtitle={`${product.cat} · Dasar ${fmtRp(product.price)}`}
       onClose={onClose}
+      size="wide"
       footer={
         <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10 }}>
           <div className="stepper" aria-label="Jumlah porsi">
@@ -148,33 +150,6 @@ export function VariantSheet({
         </div>
       )}
 
-      {toppingProducts?.length > 0 && (
-        <div>
-          <div className="sheet-section-title">
-            <span>Topping tambahan</span>
-            <span className="num">{selectedToppings.length > 0 ? `+${fmtRp(toppingSum)}` : 'Opsional'}</span>
-          </div>
-          <div className="topping-grid">
-            {toppingProducts.map((tp) => {
-              const active = selectedToppings.some((t) => t.id === tp.id);
-              return (
-                <button
-                  key={tp.id}
-                  type="button"
-                  className="topping-btn"
-                  aria-pressed={active}
-                  disabled={tp.soldOut && !active}
-                  onClick={() => toggleTopping(tp)}
-                >
-                  <strong>{tp.name}</strong>
-                  <span>+{fmtNum(tp.price)}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       <div>
         <div className="sheet-section-title"><span>Catatan cepat</span></div>
         <div className="quick-note-wrap">
@@ -191,6 +166,48 @@ export function VariantSheet({
           ))}
         </div>
       </div>
+
+      {toppingProducts?.length > 0 && (
+        <div className="topping-section">
+          <button
+            type="button"
+            className="topping-toggle"
+            aria-expanded={showToppings}
+            onClick={() => setShowToppings((v) => !v)}
+          >
+            <span>
+              <strong>Topping tambahan</strong>
+              <span className="topping-toggle-meta num">
+                {selectedToppings.length > 0
+                  ? `${selectedToppings.length} dipilih · +${fmtRp(toppingSum)}`
+                  : `${toppingProducts.length} pilihan · opsional`}
+              </span>
+            </span>
+            {showToppings ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+          </button>
+
+          {showToppings && (
+            <div className="topping-grid">
+              {toppingProducts.map((tp) => {
+                const active = selectedToppings.some((t) => t.id === tp.id);
+                return (
+                  <button
+                    key={tp.id}
+                    type="button"
+                    className="topping-btn"
+                    aria-pressed={active}
+                    disabled={tp.soldOut && !active}
+                    onClick={() => toggleTopping(tp)}
+                  >
+                    <strong>{tp.name}</strong>
+                    <span>+{fmtNum(tp.price)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="field">
         <label htmlFor="variantNote">Catatan tambahan (opsional)</label>

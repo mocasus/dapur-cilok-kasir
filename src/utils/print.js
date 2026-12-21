@@ -171,6 +171,34 @@ export function loadLogoEscposBytes(paper = '58') {
         ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
         const { data } = ctx.getImageData(0, 0, w, h);
+        // Build grayscale luminance buffer + slight brightness lift so red/orange logo doesn't crush to solid black
+        const gray = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          const idx = i * 4;
+          const a = data[idx + 3] / 255;
+          const r = data[idx] * a + 255 * (1 - a);
+          const g = data[idx + 1] * a + 255 * (1 - a);
+          const bl = data[idx + 2] * a + 255 * (1 - a);
+          // Slight gamma lift keeps cilok bowl & flames readable on monochrome thermal paper
+          const lum = 0.299 * r + 0.587 * g + 0.114 * bl;
+          gray[i] = Math.min(255, Math.pow(lum / 255, 0.72) * 255);
+        }
+        // Floyd-Steinberg dithering to crisp 1-bit monochrome
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const p = y * w + x;
+            const old = gray[p];
+            const val = old < 165 ? 0 : 255;
+            const err = old - val;
+            gray[p] = val;
+            if (x + 1 < w) gray[p + 1] += (err * 7) / 16;
+            if (y + 1 < h) {
+              if (x > 0) gray[p + w - 1] += (err * 3) / 16;
+              gray[p + w] += (err * 5) / 16;
+              if (x + 1 < w) gray[p + w + 1] += (err * 1) / 16;
+            }
+          }
+        }
         const widthBytes = w / 8;
         const out = [0x1d, 0x76, 0x30, 0x00, widthBytes & 0xff, (widthBytes >> 8) & 0xff, h & 0xff, (h >> 8) & 0xff];
         for (let y = 0; y < h; y++) {
@@ -178,13 +206,7 @@ export function loadLogoEscposBytes(paper = '58') {
             let b = 0;
             for (let bit = 0; bit < 8; bit++) {
               const x = xb * 8 + bit;
-              const idx = (y * w + x) * 4;
-              const r = data[idx];
-              const g = data[idx + 1];
-              const bl = data[idx + 2];
-              const a = data[idx + 3] / 255;
-              const lum = (0.299 * r + 0.587 * g + 0.114 * bl) * a + 255 * (1 - a);
-              if (lum < 190) b |= 1 << (7 - bit);
+              if (gray[y * w + x] < 128) b |= 1 << (7 - bit);
             }
             out.push(b);
           }
