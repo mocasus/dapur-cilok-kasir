@@ -18,13 +18,21 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.ParcelUuid;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.util.Log;
 import androidx.core.content.ContextCompat;
@@ -51,6 +59,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -114,9 +123,16 @@ public class ThermalPrinterPlugin extends Plugin {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ExecutorService downloadExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor();
     private final ScheduledExecutorService timeoutScheduler = Executors.newSingleThreadScheduledExecutor();
     private final Object connectionLock = new Object();
+    private final Object ttsLock = new Object();
     private final AtomicBoolean isDownloadingApk = new AtomicBoolean(false);
+    private TextToSpeech ttsEngine = null;
+    private volatile boolean ttsReady = false;
+    private volatile int savedMusicVolume = -1;
+    private ScheduledFuture<?> volumeRestoreTask = null;
+    private AudioFocusRequest activeAudioFocusRequest = null;
 
     private BluetoothSocket activeSocket = null;
     private OutputStream activeOut = null;
@@ -1434,6 +1450,250 @@ public class ThermalPrinterPlugin extends Plugin {
         notifyListeners("apkDownloadProgress", obj);
     }
 
+    @PluginMethod
+    public void speakQueue(PluginCall call) {
+        final String text = call.getString("text");
+        if (text == null || text.trim().isEmpty()) {
+            call.reject("Teks panggilan kosong.");
+            return;
+        }
+        final float rate = Math.max(0.6f, Math.min(1.4f, call.getFloat("rate", 0.92f)));
+        final boolean boostVolume = call.getBoolean("boostVolume", true);
+        final boolean playChime = call.getBoolean("chime", true);
+
+        audioExecutor.execute(() -> {
+            AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            requestAnnouncementAudioFocus(am);
+            if (boostVolume) {
+                boostMusicVolume(am);
+            }
+            if (playChime) {
+                playLoudDoorbellChime();
+            }
+
+            boolean initOk = ensureTtsReady();
+            if (!initOk) {
+                scheduleVolumeRestore(am, 400L);
+                JSObject ret = new JSObject();
+                ret.put("ok", true);
+                ret.put("voiceReady", false);
+                ret.put("message", "Suara Indonesia belum siap di perangkat — lonceng diputar.");
+                call.resolve(ret);
+                return;
+            }
+
+            synchronized (ttsLock) {
+                try {
+                    ttsEngine.setSpeechRate(rate);
+                    ttsEngine.setPitch(1.0f);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        AudioAttributes attrs = new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build();
+                        ttsEngine.setAudioAttributes(attrs);
+                        Bundle params = new Bundle();
+                        params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+                        params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
+                        String uttId = "queue_" + System.currentTimeMillis();
+                        ttsEngine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                            @Override
+                            public void onStart(String utteranceId) {
+                            }
+
+                            @Override
+                            public void onDone(String utteranceId) {
+                                scheduleVolumeRestore(am, 350L);
+                            }
+
+                            @Override
+                            public void onError(String utteranceId) {
+                                scheduleVolumeRestore(am, 350L);
+                            }
+                        });
+                        ttsEngine.speak(text.trim(), TextToSpeech.QUEUE_FLUSH, params, uttId);
+                    } else {
+                        java.util.HashMap<String, String> params = new java.util.HashMap<>();
+                        params.put(TextToSpeech.Engine.KEY_PARAM_VOLUME, "1.0");
+                        params.put(TextToSpeech.Engine.KEY_PARAM_STREAM, String.valueOf(AudioManager.STREAM_MUSIC));
+                        ttsEngine.speak(text.trim(), TextToSpeech.QUEUE_FLUSH, params);
+                    }
+                    // Safety restore timer in case an OEM TTS engine never invokes onDone
+                    scheduleVolumeRestore(am, 12000L);
+                    JSObject ret = new JSObject();
+                    ret.put("ok", true);
+                    ret.put("voiceReady", true);
+                    call.resolve(ret);
+                } catch (Exception e) {
+                    scheduleVolumeRestore(am, 200L);
+                    call.reject("Gagal memutar suara panggilan: " + safeMsg(e));
+                }
+            }
+        });
+    }
+
+    private boolean ensureTtsReady() {
+        synchronized (ttsLock) {
+            if (ttsEngine != null && ttsReady) {
+                return true;
+            }
+        }
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicBoolean ok = new AtomicBoolean(false);
+        try {
+            final TextToSpeech[] holder = new TextToSpeech[1];
+            holder[0] = new TextToSpeech(getContext(), (status) -> {
+                if (status == TextToSpeech.SUCCESS && holder[0] != null) {
+                    int langRes = holder[0].setLanguage(new Locale("id", "ID"));
+                    if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        // Fall back to default Indonesian / Malay / device language so it still speaks!
+                        langRes = holder[0].setLanguage(new Locale("id"));
+                        if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
+                            holder[0].setLanguage(Locale.getDefault());
+                        }
+                    }
+                    ok.set(true);
+                }
+                latch.countDown();
+            });
+            boolean finished = latch.await(4500L, TimeUnit.MILLISECONDS);
+            if (finished && ok.get()) {
+                synchronized (ttsLock) {
+                    ttsEngine = holder[0];
+                    ttsReady = true;
+                }
+                return true;
+            }
+            if (holder[0] != null) {
+                try { holder[0].shutdown(); } catch (Exception ignored) {}
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Init TTS gagal: " + e.getMessage());
+        }
+        return false;
+    }
+
+    private void boostMusicVolume(AudioManager am) {
+        if (am == null) return;
+        try {
+            if (volumeRestoreTask != null) {
+                volumeRestoreTask.cancel(false);
+                volumeRestoreTask = null;
+            }
+            int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            if (savedMusicVolume < 0) {
+                savedMusicVolume = cur;
+            }
+            if (max > 0 && cur < max) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, max, 0);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void scheduleVolumeRestore(AudioManager am, long delayMs) {
+        if (am == null) return;
+        if (volumeRestoreTask != null) {
+            volumeRestoreTask.cancel(false);
+        }
+        volumeRestoreTask = timeoutScheduler.schedule(() -> {
+            try {
+                if (savedMusicVolume >= 0) {
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, savedMusicVolume, 0);
+                    savedMusicVolume = -1;
+                }
+            } catch (Exception ignored) {
+            }
+            abandonAnnouncementAudioFocus(am);
+        }, delayMs, TimeUnit.MILLISECONDS);
+    }
+
+    private void requestAnnouncementAudioFocus(AudioManager am) {
+        if (am == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build();
+                activeAudioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(attrs)
+                    .build();
+                am.requestAudioFocus(activeAudioFocusRequest);
+            } else {
+                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void abandonAnnouncementAudioFocus(AudioManager am) {
+        if (am == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activeAudioFocusRequest != null) {
+                am.abandonAudioFocusRequest(activeAudioFocusRequest);
+                activeAudioFocusRequest = null;
+            } else {
+                am.abandonAudioFocus(null);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void playLoudDoorbellChime() {
+        // Bright "TING-TONG" chime tuned in 880–1760Hz where tablet speakers are physically loudest
+        int sampleRate = 22050;
+        double dur1 = 0.22;
+        double dur2 = 0.34;
+        double gap = 0.04;
+        int n1 = (int) (sampleRate * dur1);
+        int ng = (int) (sampleRate * gap);
+        int n2 = (int) (sampleRate * dur2);
+        int total = n1 + ng + n2;
+        short[] pcm = new short[total];
+
+        fillBellNote(pcm, 0, n1, sampleRate, 1318.51);       // E6
+        fillBellNote(pcm, n1 + ng, n2, sampleRate, 1046.50); // C6
+
+        AudioTrack track = null;
+        try {
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+            AudioFormat format = new AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(sampleRate)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build();
+            int bufBytes = pcm.length * 2;
+            track = new AudioTrack(attrs, format, bufBytes, AudioTrack.MODE_STATIC, AudioManager.AUDIO_SESSION_ID_GENERATE);
+            track.write(pcm, 0, pcm.length);
+            track.setVolume(1.0f);
+            track.play();
+            sleepQuietly((long) ((dur1 + gap + dur2) * 1000) + 90L);
+        } catch (Exception ignored) {
+        } finally {
+            if (track != null) {
+                try { track.stop(); } catch (Exception ignored) {}
+                try { track.release(); } catch (Exception ignored) {}
+            }
+        }
+    }
+
+    private void fillBellNote(short[] pcm, int offset, int length, int sampleRate, double freq) {
+        for (int i = 0; i < length; i++) {
+            double t = (double) i / sampleRate;
+            double attack = Math.min(1.0, i / (sampleRate * 0.008));
+            double decay = Math.exp(-5.2 * t);
+            double wave = 0.72 * Math.sin(2.0 * Math.PI * freq * t)
+                + 0.28 * Math.sin(2.0 * Math.PI * (freq * 1.5) * t);
+            double sample = wave * attack * decay * 0.92;
+            pcm[offset + i] = (short) Math.max(-32767, Math.min(32767, (int) (sample * 32767)));
+        }
+    }
+
     @Override
     protected void handleOnDestroy() {
         super.handleOnDestroy();
@@ -1447,8 +1707,17 @@ public class ThermalPrinterPlugin extends Plugin {
         synchronized (connectionLock) {
             closeActiveConnectionLocked("", "");
         }
+        synchronized (ttsLock) {
+            if (ttsEngine != null) {
+                try { ttsEngine.stop(); } catch (Exception ignored) {}
+                try { ttsEngine.shutdown(); } catch (Exception ignored) {}
+                ttsEngine = null;
+                ttsReady = false;
+            }
+        }
         timeoutScheduler.shutdownNow();
         downloadExecutor.shutdownNow();
+        audioExecutor.shutdownNow();
         executor.shutdownNow();
     }
 

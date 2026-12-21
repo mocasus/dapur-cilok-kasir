@@ -79,6 +79,18 @@ export function normalizeState(raw) {
       ? s.autoPrintMode
       : base.store.autoPrintMode;
     base.store.soundFeedback = typeof s.soundFeedback === 'boolean' ? s.soundFeedback : true;
+    base.store.ttsTemplate = typeof s.ttsTemplate === 'string' && s.ttsTemplate.trim()
+      ? s.ttsTemplate.slice(0, 180)
+      : base.store.ttsTemplate;
+    base.store.ttsRate = Number.isFinite(Number(s.ttsRate))
+      ? Math.max(0.6, Math.min(1.4, Number(s.ttsRate)))
+      : base.store.ttsRate;
+    base.store.ttsBoostVolume = typeof s.ttsBoostVolume === 'boolean' ? s.ttsBoostVolume : true;
+    base.store.timerWarnMin = Math.max(1, Math.min(120, Math.round(Number(s.timerWarnMin) || 10)));
+    base.store.timerDangerMin = Math.max(
+      base.store.timerWarnMin + 1,
+      Math.min(180, Math.round(Number(s.timerDangerMin) || 15))
+    );
   }
 
   if (Array.isArray(raw.products) && raw.products.length) {

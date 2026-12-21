@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, ShoppingBag, X } from 'lucide-react';
 import { CartPanel } from './components/CartPanel';
 import { Catalog } from './components/Catalog';
+import { CustomerViewModal } from './components/CustomerViewModal';
 import { HeldOrdersModal } from './components/HeldOrdersModal';
 import { HistoryModal } from './components/HistoryModal';
 import { InstallModal } from './components/InstallModal';
@@ -24,6 +25,7 @@ import {
   subscribeApkDownloadProgress
 } from './utils/appUpdate';
 import { fmtRp, isProductCustomizable, padNo } from './utils/format';
+import { announceQueueOrder } from './utils/queueCall';
 import {
   isNativeAndroid,
   printViaNativeBluetooth,
@@ -41,6 +43,7 @@ export function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [variantState, setVariantState] = useState({ open: false, product: null, initialLine: null });
   const [payOpen, setPayOpen] = useState(false);
+  const [customerViewState, setCustomerViewState] = useState({ open: false, showQris: false, fromPay: false });
   const [heldOpen, setHeldOpen] = useState(false);
   const [shiftOpen, setShiftOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -167,6 +170,7 @@ export function App() {
       const anyModal =
         variantState.open ||
         payOpen ||
+        customerViewState.open ||
         heldOpen ||
         shiftOpen ||
         historyOpen ||
@@ -197,6 +201,7 @@ export function App() {
     session,
     variantState.open,
     payOpen,
+    customerViewState.open,
     heldOpen,
     shiftOpen,
     historyOpen,
@@ -312,6 +317,22 @@ export function App() {
   const handleOpenPrintDialog = (txn, mode = 'customer') => {
     setPrintState({ open: true, txn, mode });
   };
+
+  const handleCallQueue = useCallback(
+    async ({ no, customerName }) => {
+      try {
+        const res = await announceQueueOrder({ no, customerName, store: state.store });
+        if (res?.voiceReady === false) {
+          pos.showToast(res.message || 'Lonceng diputar (paket suara Indonesia belum aktif)');
+        } else {
+          pos.showToast(`Memanggil antrian #${padNo(no)}${customerName ? ` · ${customerName}` : ''}`);
+        }
+      } catch (err) {
+        pos.showToast(err?.message || 'Gagal memanggil antrian');
+      }
+    },
+    [state.store, pos]
+  );
 
   const handlePrintHeldKitchen = (held) => {
     const pseudoTxn = {
@@ -435,6 +456,9 @@ export function App() {
                 setCartOpen(false);
                 setPayOpen(true);
               }}
+              onShowCustomerView={() =>
+                setCustomerViewState({ open: true, showQris: false, fromPay: false })
+              }
             />
           </main>
 
@@ -480,6 +504,27 @@ export function App() {
         itemCount={cartSummary.count}
         onClose={() => setPayOpen(false)}
         onConfirm={handleConfirmPayment}
+        onShowCustomerView={(showQris) =>
+          setCustomerViewState({ open: true, showQris, fromPay: true })
+        }
+      />
+
+      <CustomerViewModal
+        open={customerViewState.open}
+        storeName={state.store.name}
+        orderType={state.orderType}
+        customerName={state.customerName}
+        cartSummary={cartSummary}
+        defaultShowQris={customerViewState.showQris}
+        onClose={() => setCustomerViewState({ open: false, showQris: false, fromPay: false })}
+        onConfirmQris={
+          customerViewState.fromPay
+            ? () => {
+                setCustomerViewState({ open: false, showQris: false, fromPay: false });
+                handleConfirmPayment({ method: 'qris', cash: cartSummary.total });
+              }
+            : null
+        }
       />
 
       <ReceiptModal
@@ -513,9 +558,11 @@ export function App() {
       <HeldOrdersModal
         open={heldOpen}
         heldOrders={state.heldOrders}
+        store={state.store}
         onClose={() => setHeldOpen(false)}
         onResume={pos.resumeHeldOrder}
         onPrintKitchen={handlePrintHeldKitchen}
+        onCallQueue={handleCallQueue}
         onDelete={pos.deleteHeldOrder}
       />
 
@@ -545,6 +592,7 @@ export function App() {
         onClose={() => setHistoryOpen(false)}
         onSelectTxn={(txn) => setReceiptState({ open: true, txn, fromHistory: true, mode: 'customer' })}
         onVoidTxn={pos.voidTransaction}
+        onCallQueue={handleCallQueue}
       />
 
       <ManageModal

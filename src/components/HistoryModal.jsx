@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, Ban, Download, ListOrdered } from 'lucide-react';
+import { BarChart3, Ban, Download, ListOrdered, Volume2 } from 'lucide-react';
 import { dateLong, dayKey, fmtRp, getOrderTypeLabel, padNo, timeOf } from '../utils/format';
 import { buildTransactionsCsv, downloadTextFile } from '../utils/storage';
 import { Modal } from './Modal';
@@ -11,7 +11,8 @@ export function HistoryModal({
   ownerPin,
   onClose,
   onSelectTxn,
-  onVoidTxn
+  onVoidTxn,
+  onCallQueue
 }) {
   const [tab, setTab] = useState('list');
   const [period, setPeriod] = useState('today');
@@ -253,6 +254,19 @@ export function HistoryModal({
                           <div style={{ fontSize: 11.5, color: 'var(--danger)' }}>Alasan: {t.voidReason}</div>
                         )}
                       </button>
+
+                      {!t.voided && dayKey(t.at) === today && onCallQueue && (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          style={{ alignSelf: 'center', border: '1px solid var(--line)', borderRadius: 10 }}
+                          title="Panggil nomor antrian dengan suara"
+                          aria-label={`Panggil antrian #${padNo(t.no)}`}
+                          onClick={() => onCallQueue({ no: t.no, customerName: t.customerName })}
+                        >
+                          <Volume2 size={16} />
+                        </button>
+                      )}
 
                       {isOwner && !t.voided && (
                         <button

@@ -3275,3 +3275,244 @@
   color: var(--muted);
   font-family: var(--mono);
 }
+
+/* Cooking timer badge inside Held Orders */
+.timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid transparent;
+}
+
+.timer-pill.is-ok {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: #bbf7d0;
+}
+
+.timer-pill.is-warn {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border-color: #f5dcb0;
+}
+
+.timer-pill.is-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: #fecaca;
+}
+
+/* Customer Facing View (Full-screen Total & QRIS) */
+.cv-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 0.2s var(--ease-out) both;
+}
+
+.cv-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 16px)) max(16px, env(safe-area-inset-bottom, 16px)) max(16px, env(safe-area-inset-left, 16px));
+  gap: 14px;
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.cv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cv-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cv-brand img {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+}
+
+.cv-brand strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.cv-brand span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.cv-close {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.cv-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: stretch;
+  overflow-y: auto;
+}
+
+.cv-body.with-qris {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+}
+
+.cv-total-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+  min-height: 0;
+}
+
+.cv-total-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cv-total-amount {
+  font-family: var(--display);
+  font-size: clamp(36px, 7vw, 62px);
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--brand);
+  letter-spacing: -0.03em;
+}
+
+.cv-items {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.cv-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cv-item-left {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cv-item-left strong {
+  color: var(--brand);
+  flex: none;
+}
+
+.cv-item-left small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.cv-disc {
+  color: var(--muted);
+  font-size: 14px;
+  padding-top: 4px;
+  border-top: 1px dotted var(--line);
+}
+
+.cv-qris-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cv-qris-card {
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.cv-qris-card img {
+  width: min(100%, 340px);
+  border-radius: 14px;
+  display: block;
+}
+
+.cv-qris-card span {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.cv-foot {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cv-btn {
+  flex: 1;
+  min-width: 180px;
+  height: 48px;
+  font-size: 15px;
+}
+
+@media (max-width: 720px) {
+  .cv-body.with-qris {
+    grid-template-columns: 1fr;
+  }
+
+  .cv-total-panel {
+    padding: 18px;
+  }
+}

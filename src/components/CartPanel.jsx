@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Clock, Edit3, ShoppingBag, Trash2, Utensils, X } from 'lucide-react';
+import { Clock, Edit3, Monitor, ShoppingBag, Trash2, Utensils, X } from 'lucide-react';
 import { useSwipeDismiss } from '../hooks/useSwipeDismiss';
 import { fmtNum, fmtRp } from '../utils/format';
 
@@ -17,7 +17,8 @@ export function CartPanel({
   onDiscountChange,
   onClear,
   onHold,
-  onPay
+  onPay,
+  onShowCustomerView
 }) {
   const { lines, count, subtotal, discount, total } = cartSummary;
   const cartRef = useRef(null);
@@ -41,6 +42,16 @@ export function CartPanel({
             Keranjang <span className="cart-count-pill num">{count}</span>
           </h2>
           <div className="cart-head-actions">
+            <button
+              type="button"
+              className="icon-btn"
+              disabled={!count}
+              onClick={onShowCustomerView}
+              aria-label="Tunjukkan total ke pelanggan"
+              title="Tunjukkan total ke pelanggan"
+            >
+              <Monitor size={16} />
+            </button>
             <button
               type="button"
               className="icon-btn danger"

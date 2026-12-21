@@ -1,7 +1,7 @@
 export const STORAGE_KEY = 'kasir.dapurcilok.v3';
 export const LEGACY_STORAGE_KEY = 'kasir.dapurcilok.v2';
-export const APP_VERSION = '2.4.0';
-export const APP_VERSION_CODE = 11;
+export const APP_VERSION = '2.5.0';
+export const APP_VERSION_CODE = 12;
 export const GITHUB_REPO = 'mocasus/dapur-cilok-kasir';
 
 export const CATS = [
@@ -190,7 +190,12 @@ export const DEFAULT_STORE = {
   paper: '58',
   showLogoInReceipt: true,
   autoPrintMode: 'both',
-  soundFeedback: true
+  soundFeedback: true,
+  ttsTemplate: 'Nomor antrian {no}, atas nama {nama}, pesanan sudah siap, silakan diambil.',
+  ttsRate: 0.92,
+  ttsBoostVolume: true,
+  timerWarnMin: 10,
+  timerDangerMin: 15
 };
 
 export const AUTO_PRINT_MODES = [

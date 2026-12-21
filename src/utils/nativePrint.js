@@ -221,3 +221,8 @@ export async function downloadAndInstallNativeApk(url) {
   }
   return ThermalPrinter.downloadAndInstallApk({ url });
 }
+
+export async function speakQueueNative({ text, rate = 0.92, boostVolume = true, chime = true }) {
+  if (!isNativeAndroid()) return { ok: false, fallback: true };
+  return ThermalPrinter.speakQueue({ text, rate, boostVolume, chime });
+}

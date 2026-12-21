@@ -29,6 +29,7 @@ import {
   saveNativePrinter,
   subscribeNativePrinterStatus
 } from '../utils/nativePrint';
+import { announceQueueOrder } from '../utils/queueCall';
 import { btConnect, subscribeBt } from '../utils/print';
 import { downloadTextFile, storageAdapter } from '../utils/storage';
 import { CategoryIcon } from './Icons';
@@ -747,6 +748,95 @@ export function ManageModal({
                   </button>
                 </div>
               )}
+            </div>
+
+            <div className="store-card">
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Volume2 size={15} /> Panggil Antrian Suara (TTS) & Timer Masak
+              </h3>
+              <div className="field">
+                <label htmlFor="ttsTpl">Template kalimat panggilan</label>
+                <input
+                  id="ttsTpl"
+                  className="input"
+                  maxLength={180}
+                  value={form.ttsTemplate || ''}
+                  onChange={(e) => patchForm({ ttsTemplate: e.target.value })}
+                />
+                <span className="hint">Gunakan <code>{'{no}'}</code> untuk nomor antrian dan <code>{'{nama}'}</code> untuk nama pemesan.</span>
+              </div>
+              <div className="field">
+                <label>Kecepatan bicara</label>
+                <div className="seg seg-brand" role="group">
+                  {[
+                    { label: 'Lambat', rate: 0.8 },
+                    { label: 'Normal', rate: 0.92 },
+                    { label: 'Cepat', rate: 1.05 }
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      aria-pressed={Math.abs((Number(form.ttsRate) || 0.92) - opt.rate) < 0.05}
+                      onClick={() => patchForm({ ttsRate: opt.rate })}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={form.ttsBoostVolume !== false}
+                  onChange={(e) => patchForm({ ttsBoostVolume: e.target.checked })}
+                />
+                Otomatis naikkan volume Media ke 100% saat memanggil (kembali otomatis sesudahnya)
+              </label>
+              <div className="form-grid-2">
+                <div className="field">
+                  <label htmlFor="timerWarn">Timer kuning (menit)</label>
+                  <input
+                    id="timerWarn"
+                    className="input num"
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={form.timerWarnMin ?? 10}
+                    onChange={(e) => patchForm({ timerWarnMin: Math.max(1, Number(e.target.value) || 10) })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="timerDanger">Timer merah (menit)</label>
+                  <input
+                    id="timerDanger"
+                    className="input num"
+                    type="number"
+                    min={2}
+                    max={180}
+                    value={form.timerDangerMin ?? 15}
+                    onChange={(e) => patchForm({ timerDangerMin: Math.max(2, Number(e.target.value) || 15) })}
+                  />
+                </div>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    announceQueueOrder({ no: 7, customerName: 'Budi', store: form })
+                      .then((res) => {
+                        if (res?.voiceReady === false) {
+                          onToast(res.message || 'Suara Indonesia belum terpasang — lonceng diputar.');
+                        } else {
+                          onToast('Memutar tes suara panggilan #007...');
+                        }
+                      })
+                      .catch((err) => onToast(err?.message || 'Gagal memutar tes suara'));
+                  }}
+                >
+                  <Volume2 size={14} /> Tes Suara (#007 · Budi)
+                </button>
+              </div>
             </div>
 
             <form className="store-card" onSubmit={handleChangePin}>

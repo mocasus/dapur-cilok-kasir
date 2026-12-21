@@ -471,7 +471,12 @@ export async function pullOrSeedCloud(localState) {
     ? {
         ...storeData.store,
         autoPrintMode: remoteHasAutoPrint ? storeData.store.autoPrintMode : localState.store.autoPrintMode,
-        soundFeedback: remoteHasSound ? storeData.store.soundFeedback : localState.store.soundFeedback
+        soundFeedback: remoteHasSound ? storeData.store.soundFeedback : localState.store.soundFeedback,
+        ttsTemplate: localState.store.ttsTemplate,
+        ttsRate: localState.store.ttsRate,
+        ttsBoostVolume: localState.store.ttsBoostVolume,
+        timerWarnMin: localState.store.timerWarnMin,
+        timerDangerMin: localState.store.timerDangerMin
       }
     : localState.store;
 

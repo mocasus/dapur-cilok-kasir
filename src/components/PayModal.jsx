@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Banknote, CheckCircle2, Delete, QrCode, X } from 'lucide-react';
+import { Banknote, CheckCircle2, Delete, Monitor, QrCode, X } from 'lucide-react';
 import { fmtNum, fmtRp, quickAmounts } from '../utils/format';
 import { Modal } from './Modal';
 
-export function PayModal({ open, total, itemCount, onClose, onConfirm }) {
+export function PayModal({ open, total, itemCount, onClose, onConfirm, onShowCustomerView }) {
   const [method, setMethod] = useState('tunai');
   const [cash, setCash] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -48,16 +48,29 @@ export function PayModal({ open, total, itemCount, onClose, onConfirm }) {
         subtitle={`${itemCount} item · ${method === 'tunai' ? 'Tunai' : 'QRIS'}`}
         onClose={onClose}
         footer={
-          <button
-            type="button"
-            className="btn-primary"
-            style={{ width: '100%' }}
-            disabled={!canConfirm}
-            onClick={handleSubmit}
-          >
-            <CheckCircle2 size={18} />
-            {method === 'tunai' ? 'Terima pembayaran' : 'Konfirmasi QRIS diterima'}
-          </button>
+          <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+            {onShowCustomerView && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => onShowCustomerView(method === 'qris')}
+                title="Tunjukkan total & QRIS layar penuh"
+                aria-label="Tunjukkan layar pelanggan"
+              >
+                <Monitor size={17} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ flex: 1 }}
+              disabled={!canConfirm}
+              onClick={handleSubmit}
+            >
+              <CheckCircle2 size={18} />
+              {method === 'tunai' ? 'Terima pembayaran' : 'Konfirmasi QRIS diterima'}
+            </button>
+          </div>
         }
       >
         <div className="seg seg-brand" role="tablist" aria-label="Metode pembayaran">
