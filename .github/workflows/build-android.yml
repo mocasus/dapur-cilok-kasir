@@ -96,18 +96,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.5.0
+          name: Kasir Dapur Cilok APK v2.5.1
           body: |
-            <!-- version:2.5.0+12 -->
-            File APK **Kasir Dapur Cilok v2.5.0** (Release Signed — update langsung via In-App OTA dari v2.4.0!).
+            <!-- version:2.5.1+13 -->
+            File APK **Kasir Dapur Cilok v2.5.1** (Release Signed — update langsung via In-App OTA dari v2.4.0+!).
 
-            ### Yang Baru di v2.5.0
-            - **Panggil Antrian Suara (TTS Android Keras & Jelas)**: tombol **Panggil** 1-tap di laci **Antrian** dan **Riwayat hari ini**, diawali lonceng *"ting-tong"* nyaring (1046–1318Hz), **auto-boost volume Media ke 100%** (otomatis kembali setelah bicara!), `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`, template & kecepatan bicara bisa diubah + tombol **Tes Suara** di **Kelola → Toko & Sistem**
-            - **Timer Lama Masak di Laci Antrian**: badge live `MM:SS` otomatis berubah **Hijau (<10m) · Kuning (10–15m) · Merah (>15m)** (batas menit bisa diubah)
-            - **Mode Layar Pelanggan (Customer View)**: tombol **Tunjukkan Total** di Keranjang & Layar Bayar menampilkan layar penuh Logo, **Total Besar**, rincian item, & **QRIS besar** (plus tombol **Konfirmasi QRIS diterima**)
+            ### Yang Baru di v2.5.1
+            - **Ikon APK baru (struk kasir minimalis datar)**: ikon struk thermal merah-oranye Dapur Cilok di atas latar krem bersih `#FAF6F1` — simpel, tajam, dan langsung terlihat sebagai aplikasi kasir!
 
             ### Catatan Update
-            - Pengguna **v2.4.0**: cukup ketuk **Update** langsung di dalam app!
+            - Pengguna **v2.4.0 / v2.5.0**: cukup ketuk **Update** langsung di dalam app!
             - Pengguna **v2.2.1 – v2.3.2**: unduh APK di bawah dan langsung timpa tanpa uninstall.
           files: KasirDapurCilok.apk
           make_latest: "true"
