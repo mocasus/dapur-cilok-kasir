@@ -46,6 +46,8 @@ export function ManageModal({
   cloudError,
   pendingSyncCount = 0,
   shiftSchemaMissing = false,
+  updateProgress = null,
+  onInstallUpdate,
   onSyncNow,
   onPushCloud,
   onClose,
@@ -512,16 +514,30 @@ export function ManageModal({
                 </div>
               </div>
               {updateErr && <p className="form-error">{updateErr}</p>}
+              {updateProgress?.phase === 'downloading' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700, color: 'var(--brand)' }}>
+                    <span>Mengunduh APK langsung di dalam app...</span>
+                    <span className="num">{updateProgress.percent >= 0 ? `${updateProgress.percent}%` : '...'}</span>
+                  </div>
+                  <div className="bar-track" style={{ height: 6 }}>
+                    <div
+                      className="bar-fill"
+                      style={{ width: `${Math.max(4, updateProgress.percent || 0)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
               <p className="hint">
                 {updateInfo?.hasUpdate
-                  ? `Tersedia update Kasir Dapur Cilok v${updateInfo.remoteVersion} — ketuk Unduh untuk memperbarui.`
-                  : 'Cek & unduh rilis terbaru langsung dari GitHub publik mocasus/dapur-cilok-kasir.'}
+                  ? `Tersedia update Kasir Dapur Cilok v${updateInfo.remoteVersion} — ketuk Update Sekarang untuk unduh & pasang langsung tanpa buka browser.`
+                  : 'Cek & pasang rilis terbaru langsung dari dalam aplikasi (tanpa buka GitHub manual).'}
               </p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn-secondary"
-                  disabled={updateChecking}
+                  disabled={updateChecking || updateProgress?.phase === 'downloading'}
                   onClick={handleCheckUpdate}
                 >
                   <RefreshCw size={14} className={updateChecking ? 'spin' : ''} /> {updateChecking ? 'Memeriksa...' : 'Cek Update APK'}
@@ -529,16 +545,41 @@ export function ManageModal({
                 <button
                   type="button"
                   className={updateInfo?.hasUpdate ? 'btn-primary' : 'btn-secondary'}
-                  onClick={() =>
-                    openApkDownload(
+                  disabled={updateProgress?.phase === 'downloading'}
+                  onClick={() => {
+                    const url =
                       updateInfo?.downloadUrl ||
-                        'https://github.com/mocasus/dapur-cilok-kasir/releases/download/android-latest/KasirDapurCilok.apk'
-                    ).catch((err) => onToast(err?.message || 'Gagal membuka tautan'))
-                  }
+                      'https://github.com/mocasus/dapur-cilok-kasir/releases/download/android-latest/KasirDapurCilok.apk';
+                    if (nativeApp && onInstallUpdate) {
+                      onInstallUpdate(url);
+                    } else {
+                      openApkDownload(url).catch((err) => onToast(err?.message || 'Gagal membuka tautan'));
+                    }
+                  }}
                 >
                   <Download size={14} />{' '}
-                  {updateInfo?.hasUpdate ? `Unduh APK v${updateInfo.remoteVersion}` : 'Unduh APK Terbaru'}
+                  {updateProgress?.phase === 'downloading'
+                    ? `Mengunduh ${updateProgress.percent >= 0 ? `${updateProgress.percent}%` : '...'}`
+                    : updateInfo?.hasUpdate
+                      ? `Update Sekarang (v${updateInfo.remoteVersion})`
+                      : nativeApp
+                        ? 'Pasang Ulang APK Terbaru'
+                        : 'Unduh APK Terbaru'}
                 </button>
+                {nativeApp && (
+                  <button
+                    type="button"
+                    className="btn-text"
+                    onClick={() =>
+                      openApkDownload(
+                        updateInfo?.downloadUrl ||
+                          'https://github.com/mocasus/dapur-cilok-kasir/releases/download/android-latest/KasirDapurCilok.apk'
+                      ).catch((err) => onToast(err?.message || 'Gagal membuka tautan'))
+                    }
+                  >
+                    Via browser
+                  </button>
+                )}
               </div>
             </div>
 

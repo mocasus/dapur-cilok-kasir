@@ -38,6 +38,7 @@
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Android 8–11 & HarmonyOS 2–4 Bluetooth Classic SPP -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />

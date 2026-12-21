@@ -17,7 +17,12 @@ import { Toast } from './components/Toast';
 import { Topbar } from './components/Topbar';
 import { VariantSheet } from './components/VariantSheet';
 import { usePosState } from './hooks/usePosState';
-import { checkForApkUpdate, openApkDownload } from './utils/appUpdate';
+import {
+  checkForApkUpdate,
+  downloadAndInstallNativeApk,
+  openApkDownload,
+  subscribeApkDownloadProgress
+} from './utils/appUpdate';
 import { fmtRp, isProductCustomizable, padNo } from './utils/format';
 import {
   isNativeAndroid,
@@ -50,6 +55,7 @@ export function App() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [apkUpdate, setApkUpdate] = useState(null);
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState(null); // { phase, percent, downloadedBytes, totalBytes }
   const [printerStatus, setPrinterStatus] = useState({ connected: false, name: '', address: '' });
   const searchRef = useRef(null);
   const measureRef = useRef(null);
@@ -57,8 +63,44 @@ export function App() {
 
   useEffect(() => {
     if (!isNativeAndroid()) return undefined;
-    return subscribeNativePrinterStatus((st) => setPrinterStatus(st));
+    const unsubBt = subscribeNativePrinterStatus((st) => setPrinterStatus(st));
+    const unsubDl = subscribeApkDownloadProgress((p) => {
+      if (p?.phase === 'error') setUpdateProgress(null);
+      else setUpdateProgress(p);
+    });
+    return () => {
+      unsubBt?.();
+      unsubDl?.();
+    };
   }, []);
+
+  const handleInAppUpdate = useCallback(
+    async (downloadUrl) => {
+      const targetUrl =
+        downloadUrl ||
+        'https://github.com/mocasus/dapur-cilok-kasir/releases/download/android-latest/KasirDapurCilok.apk';
+      if (!isNativeAndroid()) {
+        openApkDownload(targetUrl).catch(() => {});
+        return;
+      }
+      if (updateProgress?.phase === 'downloading') return;
+      setUpdateProgress({ phase: 'downloading', percent: 0, downloadedBytes: 0, totalBytes: 0 });
+      try {
+        const res = await downloadAndInstallNativeApk(targetUrl);
+        if (res?.needsPermission) {
+          setUpdateProgress(null);
+          pos.showToast(res.message || 'Aktifkan izin instal aplikasi dari sumber ini, lalu coba lagi.');
+          return;
+        }
+        setUpdateProgress(null);
+        pos.showToast('APK selesai diunduh — ketuk Update pada layar pemasang Android.');
+      } catch (err) {
+        setUpdateProgress(null);
+        pos.showToast(err?.message || 'Gagal mengunduh update APK.');
+      }
+    },
+    [updateProgress?.phase, pos]
+  );
 
   // Silent background check for newer APK on GitHub Releases
   useEffect(() => {
@@ -318,24 +360,35 @@ export function App() {
 
           {apkUpdate?.hasUpdate && !updateBannerDismissed && (
             <div className="update-banner" role="status">
-              <div className="update-banner-copy">
+              <div className="update-banner-copy" style={{ flex: 1 }}>
                 <Download size={15} color="var(--brand)" />
-                <span>
-                  Update APK <strong>v{apkUpdate.remoteVersion}</strong> tersedia!
-                </span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1, minWidth: 0 }}>
+                  <span>
+                    {updateProgress?.phase === 'downloading'
+                      ? `Mengunduh v${apkUpdate.remoteVersion}... ${updateProgress.percent >= 0 ? `${updateProgress.percent}%` : ''}`
+                      : updateProgress?.phase === 'installing'
+                        ? 'Membuka pemasang Android...'
+                        : <>Update APK <strong>v{apkUpdate.remoteVersion}</strong> siap dipasang!</>}
+                  </span>
+                  {updateProgress?.phase === 'downloading' && (
+                    <div className="bar-track" style={{ height: 5 }}>
+                      <div
+                        className="bar-fill"
+                        style={{ width: `${Math.max(4, updateProgress.percent || 0)}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="update-banner-actions">
                 <button
                   type="button"
                   className="btn-primary"
                   style={{ height: 30, padding: '0 10px', fontSize: 12 }}
-                  onClick={() =>
-                    openApkDownload(apkUpdate.downloadUrl).catch((err) =>
-                      pos.showToast(err?.message || 'Gagal membuka unduhan')
-                    )
-                  }
+                  disabled={updateProgress?.phase === 'downloading'}
+                  onClick={() => handleInAppUpdate(apkUpdate.downloadUrl)}
                 >
-                  Unduh
+                  {updateProgress?.phase === 'downloading' ? 'Unduh...' : 'Update'}
                 </button>
                 <button
                   type="button"
@@ -504,6 +557,8 @@ export function App() {
         cloudError={pos.cloudError}
         pendingSyncCount={pos.pendingSyncCount}
         shiftSchemaMissing={pos.shiftSchemaMissing}
+        updateProgress={updateProgress}
+        onInstallUpdate={handleInAppUpdate}
         onSyncNow={() => pos.syncFromCloud(true)}
         onPushCloud={pos.forcePushCloud}
         onClose={() => setManageOpen(false)}

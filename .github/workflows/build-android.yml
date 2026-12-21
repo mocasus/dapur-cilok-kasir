@@ -96,19 +96,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.3.2
+          name: Kasir Dapur Cilok APK v2.4.0
           body: |
-            <!-- version:2.3.2+10 -->
-            File APK **Kasir Dapur Cilok v2.3.2** (Release Signed — bisa langsung timpa v2.2.x / v2.3.x tanpa uninstall!).
+            <!-- version:2.4.0+11 -->
+            File APK **Kasir Dapur Cilok v2.4.0** (Release Signed — bisa langsung timpa v2.2.x / v2.3.x tanpa uninstall!).
 
-            ### Perbaikan di v2.3.2 (Stabilitas RPP02N DUAL di Tablet Huawei)
-            - **ACL link settle 900ms & timeout 8s** agar chip Bluetooth HarmonyOS selesai menutup socket lama sebelum fallback berikutnya
-            - **BLE GATT `TRANSPORT_LE` + retry otomatis `TRANSPORT_AUTO`** untuk menghindari error status `133` di tablet Huawei
-            - **Prioritas karakteristik BLE cetak yang benar** (scan `BLE_PREF_CHARS` di semua service, skip GAP/GATT/Device Info `1800`/`1801`/`180A`, log semua UUID service yang ditemukan)
-            - **Prioritas `WRITE_TYPE_DEFAULT` (ACK)** agar tidak ada byte struk/logo/QR hilang, dan fallback `WRITE_TYPE_NO_RESPONSE` berjeda aman tanpa macet menunggu callback
+            ### Yang Baru di v2.4.0
+            - **In-App Auto-Update langsung dari dalam APK**: ketuk **Update** di banner atas atau **Update Sekarang** di **Kelola → Toko & Sistem** → unduh APK dengan progress bar `%` langsung di dalam app → otomatis membuka pemasang Android (tanpa buka GitHub / browser!)
+            - Validasi integritas file APK (`PK` magic bytes) + izin `REQUEST_INSTALL_PACKAGES` ramah pengguna (cukup aktifkan sekali)
+            - Tetap menyertakan tombol opsional `Via browser` sebagai cadangan
 
             ### Catatan Update
-            - Dari **v2.2.1 – v2.3.1 → v2.3.2** bisa langsung ditimpa tanpa uninstall!
+            - Dari **v2.2.1 – v2.3.2 → v2.4.0** bisa langsung ditimpa tanpa uninstall!
+            - Mulai setelah **v2.4.0** terpasang, **semua update berikutnya cukup 1-tap langsung dari dalam app!**
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:

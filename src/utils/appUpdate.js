@@ -1,5 +1,11 @@
 import { APP_VERSION, APP_VERSION_CODE, GITHUB_REPO } from '../data/defaults';
-import { getNativeAppInfo, isNativeAndroid, openExternalUrl } from './nativePrint';
+import {
+  downloadAndInstallNativeApk,
+  getNativeAppInfo,
+  isNativeAndroid,
+  openExternalUrl,
+  subscribeApkDownloadProgress
+} from './nativePrint';
 
 function parseSemver(v) {
   const parts = String(v || '')
@@ -84,3 +90,5 @@ export async function openApkDownload(url) {
   }
   window.open(url, '_blank', 'noopener,noreferrer');
 }
+
+export { downloadAndInstallNativeApk, subscribeApkDownloadProgress };

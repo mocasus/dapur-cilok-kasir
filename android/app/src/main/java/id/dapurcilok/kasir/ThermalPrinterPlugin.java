@@ -24,9 +24,11 @@ import android.os.ParcelUuid;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.provider.Settings;
 import android.util.Base64;
 import android.util.Log;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -36,9 +38,15 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -105,8 +113,10 @@ public class ThermalPrinterPlugin extends Plugin {
     };
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService downloadExecutor = Executors.newSingleThreadExecutor();
     private final ScheduledExecutorService timeoutScheduler = Executors.newSingleThreadScheduledExecutor();
     private final Object connectionLock = new Object();
+    private final AtomicBoolean isDownloadingApk = new AtomicBoolean(false);
 
     private BluetoothSocket activeSocket = null;
     private OutputStream activeOut = null;
@@ -1252,6 +1262,178 @@ public class ThermalPrinterPlugin extends Plugin {
         }
     }
 
+    @PluginMethod
+    public void downloadAndInstallApk(PluginCall call) {
+        final String urlStr = call.getString("url");
+        if (urlStr == null || !urlStr.startsWith("https://")) {
+            call.reject("URL unduhan APK tidak valid.");
+            return;
+        }
+        String lower = urlStr.toLowerCase();
+        if (!lower.contains("github.com") && !lower.contains("githubusercontent.com")) {
+            call.reject("Sumber unduhan APK tidak diizinkan.");
+            return;
+        }
+
+        // Android 8+ requires explicit "Install unknown apps" permission per app
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                if (!getContext().getPackageManager().canRequestPackageInstalls()) {
+                    Intent permIntent = new Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getContext().getPackageName())
+                    );
+                    permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getContext().startActivity(permIntent);
+                    JSObject ret = new JSObject();
+                    ret.put("ok", false);
+                    ret.put("needsPermission", true);
+                    ret.put("message", "Aktifkan izin 'Instal aplikasi dari sumber ini', lalu tekan Update lagi.");
+                    call.resolve(ret);
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        if (!isDownloadingApk.compareAndSet(false, true)) {
+            call.reject("Unduhan APK sedang berjalan.");
+            return;
+        }
+
+        downloadExecutor.execute(() -> {
+            HttpURLConnection conn = null;
+            InputStream in = null;
+            FileOutputStream fos = null;
+            try {
+                emitApkProgress("downloading", 0, 0, 0);
+                conn = openFollowedConnection(urlStr, 6);
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    throw new IOException("Server menolak unduhan (HTTP " + code + ").");
+                }
+
+                long totalBytes = conn.getContentLengthLong();
+                File updatesDir = new File(getContext().getCacheDir(), "updates");
+                if (!updatesDir.exists() && !updatesDir.mkdirs()) {
+                    throw new IOException("Gagal menyiapkan folder cache update.");
+                }
+                File tempFile = new File(updatesDir, "KasirDapurCilok.apk.part");
+                File apkFile = new File(updatesDir, "KasirDapurCilok.apk");
+                if (tempFile.exists()) tempFile.delete();
+
+                in = conn.getInputStream();
+                fos = new FileOutputStream(tempFile);
+                byte[] buffer = new byte[16 * 1024];
+                long downloaded = 0;
+                int lastPercent = -1;
+                long lastEmitMs = 0;
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    fos.write(buffer, 0, read);
+                    downloaded += read;
+                    long now = System.currentTimeMillis();
+                    int pct = totalBytes > 0 ? (int) Math.min(100, (downloaded * 100L) / totalBytes) : -1;
+                    if (pct != lastPercent || now - lastEmitMs >= 180) {
+                        lastPercent = pct;
+                        lastEmitMs = now;
+                        emitApkProgress("downloading", pct, downloaded, totalBytes);
+                    }
+                }
+                fos.flush();
+                fos.close();
+                fos = null;
+                in.close();
+                in = null;
+
+                // Validate ZIP/APK magic bytes ("PK")
+                if (tempFile.length() < 10240) {
+                    tempFile.delete();
+                    throw new IOException("File APK yang diunduh terlalu kecil / rusak.");
+                }
+                try (FileInputStream check = new FileInputStream(tempFile)) {
+                    int b0 = check.read();
+                    int b1 = check.read();
+                    if (b0 != 0x50 || b1 != 0x4B) {
+                        tempFile.delete();
+                        throw new IOException("File yang diunduh bukan APK valid.");
+                    }
+                }
+
+                if (apkFile.exists()) apkFile.delete();
+                if (!tempFile.renameTo(apkFile)) {
+                    throw new IOException("Gagal memindahkan file APK update.");
+                }
+
+                emitApkProgress("installing", 100, downloaded, totalBytes > 0 ? totalBytes : downloaded);
+                Uri apkUri = FileProvider.getUriForFile(
+                    getContext(),
+                    getContext().getPackageName() + ".fileprovider",
+                    apkFile
+                );
+                Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(installIntent);
+
+                JSObject ret = new JSObject();
+                ret.put("ok", true);
+                ret.put("bytes", apkFile.length());
+                call.resolve(ret);
+            } catch (Exception e) {
+                emitApkProgress("error", 0, 0, 0);
+                call.reject("Gagal mengunduh update APK: " + safeMsg(e));
+            } finally {
+                isDownloadingApk.set(false);
+                if (in != null) {
+                    try { in.close(); } catch (IOException ignored) {}
+                }
+                if (fos != null) {
+                    try { fos.close(); } catch (IOException ignored) {}
+                }
+                if (conn != null) {
+                    conn.disconnect();
+                }
+            }
+        });
+    }
+
+    private HttpURLConnection openFollowedConnection(String startUrl, int maxRedirects) throws IOException {
+        String current = startUrl;
+        for (int i = 0; i <= maxRedirects; i++) {
+            HttpURLConnection conn = (HttpURLConnection) new URL(current).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.setRequestProperty("User-Agent", "KasirDapurCilok-Android");
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_TEMP
+                || code == HttpURLConnection.HTTP_MOVED_PERM
+                || code == HttpURLConnection.HTTP_SEE_OTHER
+                || code == 307
+                || code == 308) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.trim().isEmpty()) {
+                    throw new IOException("Redirect unduhan tanpa Location header.");
+                }
+                current = new URL(new URL(current), loc.trim()).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new IOException("Terlalu banyak redirect saat mengunduh APK.");
+    }
+
+    private void emitApkProgress(String phase, int percent, long downloadedBytes, long totalBytes) {
+        JSObject obj = new JSObject();
+        obj.put("phase", phase);
+        obj.put("percent", percent);
+        obj.put("downloadedBytes", downloadedBytes);
+        obj.put("totalBytes", totalBytes);
+        notifyListeners("apkDownloadProgress", obj);
+    }
+
     @Override
     protected void handleOnDestroy() {
         super.handleOnDestroy();
@@ -1266,6 +1448,7 @@ public class ThermalPrinterPlugin extends Plugin {
             closeActiveConnectionLocked("", "");
         }
         timeoutScheduler.shutdownNow();
+        downloadExecutor.shutdownNow();
         executor.shutdownNow();
     }
 

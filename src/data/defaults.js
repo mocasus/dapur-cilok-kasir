@@ -1,7 +1,7 @@
 export const STORAGE_KEY = 'kasir.dapurcilok.v3';
 export const LEGACY_STORAGE_KEY = 'kasir.dapurcilok.v2';
-export const APP_VERSION = '2.3.2';
-export const APP_VERSION_CODE = 10;
+export const APP_VERSION = '2.4.0';
+export const APP_VERSION_CODE = 11;
 export const GITHUB_REPO = 'mocasus/dapur-cilok-kasir';
 
 export const CATS = [

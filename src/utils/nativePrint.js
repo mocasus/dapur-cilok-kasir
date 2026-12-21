@@ -195,3 +195,29 @@ export async function openExternalUrl(url) {
   }
   await ThermalPrinter.openUrl({ url });
 }
+
+export function subscribeApkDownloadProgress(callback) {
+  if (!isNativeAndroid()) return () => {};
+  let handle = null;
+  let active = true;
+  ThermalPrinter.addListener('apkDownloadProgress', (data) => {
+    if (active) callback?.(data);
+  })
+    .then((listener) => {
+      if (active) handle = listener;
+      else listener?.remove?.();
+    })
+    .catch(() => {});
+  return () => {
+    active = false;
+    handle?.remove?.();
+  };
+}
+
+export async function downloadAndInstallNativeApk(url) {
+  if (!isNativeAndroid()) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+    return { ok: true, external: true };
+  }
+  return ThermalPrinter.downloadAndInstallApk({ url });
+}
