@@ -96,26 +96,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Kasir Dapur Cilok APK v2.2.1
+          name: Kasir Dapur Cilok APK v2.2.2
           body: |
-            <!-- version:2.2.1+5 -->
-            File APK **Kasir Dapur Cilok v2.2.1** (Release Signed dengan keystore permanen!).
+            <!-- version:2.2.2+6 -->
+            File APK **Kasir Dapur Cilok v2.2.2** (Release Signed — bisa langsung timpa v2.2.1 tanpa uninstall!).
 
-            ### Penting (Sekali Ini Saja)
-            - Mulai **v2.2.1**, APK sudah ditandatangani dengan **keystore tetap** (bukan debug key acak lagi).
-            - Jika sebelumnya masih pakai versi lama (debug), uninstall sekali untuk pindah ke v2.2.1.
-            - **Setelah v2.2.1 terpasang, semua update berikutnya bisa langsung ditimpa tanpa uninstall dan tanpa kehilangan data!**
+            ### Yang Baru di v2.2.2
+            - **Topbar baru lebih lega & penuh ikon**: chip status live dengan ikon (`Jam`, `Cloud/Online/Offline`, & status **Printer Bluetooth**), tombol aksi dengan **badge ikon berwarna** (`Antrian`, `Shift & Kas`, `Laporan/Riwayat`, `Kelola`), serta layout 2-baris nyaman di layar HP/tablet kecil supaya semua label & ikon tetap terbaca lega
+            - **Tinggi workspace fleksibel**: otomatis menyesuaikan tinggi topbar & banner auto-update
 
-            ### Fitur Utama
-            - **Auto-detect printer thermal saja** (RPP02N, POS, EPPOS, Xprinter, dll.) + multi-strategy RFCOMM ladder + auto-reconnect + log teknis
-            - **Auto-print** (Pembeli / Dapur / Keduanya), **Shift & Kas Keluar**, **Z-Report**, **Sync Offline Retry**
-            - **Auto-update banner** di atas layar saat ada versi baru
-
-            ### Cara Install di Huawei Tab
-            1. Unduh **`KasirDapurCilok.apk`** di bawah.
-            2. Pair printer thermal Bluetooth dulu di **Pengaturan -> Bluetooth** tablet (PIN biasanya `0000` atau `1234`).
-            3. Buka file `.apk` -> izinkan **Instal aplikasi dari sumber ini**.
-            4. Buka **Kasir Dapur Cilok** -> **Kelola -> Toko & Sistem** -> tekan **Sambungkan** lalu **Test Print**!
+            ### Catatan Update
+            - Dari **v2.2.1 → v2.2.2** bisa langsung ditimpa tanpa uninstall!
+            - Jika masih pakai versi lama sebelum v2.2.1 (debug), uninstall sekali dulu lalu pasang v2.2.2.
           files: KasirDapurCilok.apk
           make_latest: "true"
         env:

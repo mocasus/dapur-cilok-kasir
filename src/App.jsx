@@ -19,7 +19,11 @@ import { VariantSheet } from './components/VariantSheet';
 import { usePosState } from './hooks/usePosState';
 import { checkForApkUpdate, openApkDownload } from './utils/appUpdate';
 import { fmtRp, isProductCustomizable, padNo } from './utils/format';
-import { isNativeAndroid, printViaNativeBluetooth } from './utils/nativePrint';
+import {
+  isNativeAndroid,
+  printViaNativeBluetooth,
+  subscribeNativePrinterStatus
+} from './utils/nativePrint';
 import {
   applyPrintPageSize,
   printViaBluetooth
@@ -46,9 +50,15 @@ export function App() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [apkUpdate, setApkUpdate] = useState(null);
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
+  const [printerStatus, setPrinterStatus] = useState({ connected: false, name: '', address: '' });
   const searchRef = useRef(null);
   const measureRef = useRef(null);
   const scrimRef = useRef(null);
+
+  useEffect(() => {
+    if (!isNativeAndroid()) return undefined;
+    return subscribeNativePrinterStatus((st) => setPrinterStatus(st));
+  }, []);
 
   // Silent background check for newer APK on GitHub Releases
   useEffect(() => {
@@ -289,6 +299,7 @@ export function App() {
             shiftOpen={!!pos.activeShift}
             cloudStatus={pos.cloudStatus}
             pendingSyncCount={pos.pendingSyncCount}
+            printerStatus={printerStatus}
             showInstall={showInstall}
             onInstall={handleInstallClick}
             onOpenHeld={() => setHeldOpen(true)}
